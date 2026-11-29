@@ -224,13 +224,14 @@ const propertySlice = createSlice({
       .addCase(fetchProperties.pending, (state) => { state.loading = true; state.error = null; })
       .addCase(fetchProperties.fulfilled, (state, action) => {
         state.loading = false;
-        state.properties = action.payload.properties;
-        state.pagination = action.payload.pagination;
+        state.properties = action.payload?.properties || [];
+        state.pagination = action.payload?.pagination || null;
       })
       .addCase(fetchProperties.rejected, (state, action) => { state.loading = false; state.error = action.payload; })
 
       .addCase(fetchPropertyById.pending, (state) => { 
         state.detailLoading = true; 
+        state.error = null;
         state.selectedProperty = null;
       })
       .addCase(fetchPropertyById.fulfilled, (state, action) => {

@@ -55,7 +55,7 @@ const PropertyDetails = () => {
   const { id } = useParams();
   const dispatch = useDispatch();
   const navigate = useNavigate();
-  const { selectedProperty: property, detailLoading } = useSelector(s => s.properties);
+  const { selectedProperty: property, detailLoading, error: propertyError } = useSelector(s => s.properties);
   const { isAuthenticated, user } = useSelector(s => s.auth);
 
   const [checkIn, setCheckIn] = useState('');
@@ -479,7 +479,29 @@ const PropertyDetails = () => {
   }
 
   if (!property) {
-    return <div className="text-center py-20">Property not found</div>;
+    return (
+      <div className="max-w-xl mx-auto px-4 py-24 text-center">
+        <p className="text-4xl mb-3">🏡</p>
+        <h2 className="font-display text-2xl font-bold text-gray-900 dark:text-white mb-2">
+          {propertyError ? 'Unable to load this stay right now' : 'Property not found'}
+        </h2>
+        <p className="text-sm text-gray-600 dark:text-gray-400 mb-6">
+          {propertyError || 'This listing may have been removed or the server is still waking up.'}
+        </p>
+        <div className="flex items-center justify-center gap-3">
+          <button
+            type="button"
+            onClick={() => dispatch(fetchPropertyById(id))}
+            className="btn-primary !rounded-full cursor-pointer"
+          >
+            Try again
+          </button>
+          <Link to="/properties" className="btn-secondary !rounded-full">
+            Browse stays
+          </Link>
+        </div>
+      </div>
+    );
   }
 
   const images = property.images || [];

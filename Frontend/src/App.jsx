@@ -72,6 +72,13 @@ const AnimatedRoutes = () => {
 };
 
 function App() {
+  useEffect(() => {
+    if (import.meta.env.PROD) {
+      const base = (import.meta.env.VITE_API_URL || '/api').replace(/\/+$/, '');
+      fetch(`${base}/health`).catch(() => {});
+    }
+  }, []);
+
   return (
     <Router>
       <div className="min-h-screen flex flex-col pb-16 md:pb-0">

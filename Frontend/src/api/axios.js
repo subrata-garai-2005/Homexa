@@ -15,11 +15,32 @@ const api = axios.create({
   }
 });
 
+const isTokenExpired = (token) => {
+  try {
+    const parts = token.split('.');
+    if (parts.length !== 3) return false;
+    const base64 = parts[1].replace(/-/g, '+').replace(/_/g, '/');
+    const payload = JSON.parse(atob(base64));
+    if (!payload.exp) return false;
+    return payload.exp * 1000 <= Date.now();
+  } catch {
+    return false;
+  }
+};
+
 api.interceptors.request.use(
   (config) => {
     const token = localStorage.getItem('homely_token');
     if (token) {
-      config.headers.Authorization = `Bearer ${token}`;
+      if (isTokenExpired(token)) {
+        localStorage.removeItem('homely_token');
+        localStorage.removeItem('homely_user');
+        if (storeInstance) {
+          storeInstance.dispatch({ type: 'auth/logout' });
+        }
+      } else {
+        config.headers.Authorization = `Bearer ${token}`;
+      }
     }
     return config;
   },
@@ -28,7 +49,18 @@ api.interceptors.request.use(
 
 api.interceptors.response.use(
   (response) => response,
-  (error) => {
+  async (error) => {
+    const config = error.config;
+    const status = error.response?.status;
+    const isGet = (config?.method || '').toLowerCase() === 'get';
+    const isTransientColdStart = !error.response || status === 502 || status === 503 || status === 504;
+
+    if (import.meta.env.PROD && isGet && config && isTransientColdStart && !config._retriedColdStart) {
+      config._retriedColdStart = true;
+      await new Promise((r) => setTimeout(r, 1500));
+      return api.request(config);
+    }
+
     if (error.response?.status === 502 || error.response?.status === 503) {
       if (!error.response.data || typeof error.response.data !== 'object') {
         error.response.data = {};

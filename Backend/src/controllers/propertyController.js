@@ -2,13 +2,17 @@ import mongoose from 'mongoose';
 import Property from '../models/Property.js';
 import Booking from '../models/Booking.js';
 import { uploadToImageKit } from '../config/imagekit.js';
+import { ensureDBConnected } from '../config/db.js';
 
 const escapeRegex = (str) => String(str || '').replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
 export const getProperties = async (req, res) => {
   try {
     if (mongoose.connection.readyState === 0 || mongoose.connection.readyState === 3) {
-      return res.status(503).json({ success: false, message: 'Database is currently unavailable' });
+      const ok = await ensureDBConnected();
+      if (!ok) {
+        return res.status(503).json({ success: false, message: 'Database is currently unavailable' });
+      }
     }
     const {
       search,
@@ -125,7 +129,10 @@ export const getProperties = async (req, res) => {
 export const getPropertyById = async (req, res) => {
   try {
     if (mongoose.connection.readyState === 0 || mongoose.connection.readyState === 3) {
-      return res.status(503).json({ success: false, message: 'Database is currently unavailable' });
+      const ok = await ensureDBConnected();
+      if (!ok) {
+        return res.status(503).json({ success: false, message: 'Database is currently unavailable' });
+      }
     }
     const property = await Property.findById(req.params.id)
       .populate('host', 'name avatar email bio isHost')

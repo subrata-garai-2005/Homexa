@@ -99,10 +99,32 @@ export default {
       }
 
       try {
-        const response = await fetch(backendUrl, init);
+        let response = await fetch(backendUrl, init);
+        // Retry once on transient cold-start 502/503/504 for safe GET/HEAD requests
+        if ((request.method === 'GET' || request.method === 'HEAD') && [502, 503, 504].includes(response.status)) {
+          await new Promise((r) => setTimeout(r, 1200));
+          response = await fetch(backendUrl, init);
+        }
         // If backend returns 5xx for sitemap, fall back to static sitemap.xml so crawlers never see a 502/503
         if (response.status >= 500 && url.pathname === '/sitemap.xml' && env.ASSETS) {
           return env.ASSETS.fetch(request);
+        }
+        const contentType = response.headers.get('content-type') || '';
+        if ([502, 503, 504].includes(response.status) && !contentType.includes('application/json') && url.pathname.startsWith('/api')) {
+          return new Response(
+            JSON.stringify({
+              success: false,
+              message: 'Backend server is waking up or temporarily unavailable. Please try again in a moment.',
+            }),
+            {
+              status: response.status,
+              headers: {
+                'Content-Type': 'application/json',
+                'Access-Control-Allow-Origin': '*',
+                'Access-Control-Allow-Credentials': 'true',
+              },
+            }
+          );
         }
         const resHeaders = new Headers(response.headers);
         resHeaders.set('Access-Control-Allow-Origin', '*');
