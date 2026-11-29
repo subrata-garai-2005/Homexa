@@ -1,8 +1,85 @@
+import crypto from 'crypto';
+import mongoose from 'mongoose';
 import User from '../models/User.js';
 import Property from '../models/Property.js';
-import mongoose from 'mongoose';
-import { generateToken } from '../middleware/auth.js';
+import RefreshToken from '../models/RefreshToken.js';
+import { generateAccessToken, ACCESS_TOKEN_EXPIRE } from '../middleware/auth.js';
 import { sendWelcomeEmail } from '../utils/mailTemplates.js';
+import { logger } from '../utils/logger.js';
+import { sendAlert } from '../utils/monitor.js';
+
+export const REFRESH_COOKIE_NAME = 'homexa_refresh';
+
+const getRefreshTtlDays = () => {
+  const days = Number(process.env.REFRESH_TOKEN_TTL_DAYS || 30);
+  return Number.isFinite(days) && days > 0 ? days : 30;
+};
+
+export const hashRefreshToken = (rawToken) =>
+  crypto.createHash('sha256').update(String(rawToken || '')).digest('hex');
+
+const getCookieOptions = (req) => {
+  const isProd = process.env.NODE_ENV === 'production';
+  const forwardedProto = req?.headers?.['x-forwarded-proto']?.split(',')[0]?.trim();
+  const isHttps = isProd || forwardedProto === 'https' || req?.protocol === 'https';
+  const maxAge = getRefreshTtlDays() * 24 * 60 * 60 * 1000;
+  const sameSite = process.env.COOKIE_SAME_SITE || 'lax';
+
+  return {
+    httpOnly: true,
+    secure: sameSite === 'none' ? true : isHttps,
+    sameSite,
+    path: '/api/auth',
+    maxAge
+  };
+};
+
+const clearRefreshCookie = (req, res) => {
+  const opts = getCookieOptions(req);
+  res.clearCookie(REFRESH_COOKIE_NAME, {
+    httpOnly: opts.httpOnly,
+    secure: opts.secure,
+    sameSite: opts.sameSite,
+    path: opts.path
+  });
+};
+
+const formatUserPayload = (user) => ({
+  _id: user._id,
+  name: user.name,
+  email: user.email,
+  avatar: user.avatar,
+  role: user.role,
+  isHost: user.isHost,
+  phone: user.phone,
+  bio: user.bio,
+  wishlist: user.wishlist
+});
+
+const issueSession = async ({ user, req, res, familyId = crypto.randomUUID() }) => {
+  const accessToken = generateAccessToken(user._id);
+  const rawRefresh = crypto.randomBytes(48).toString('hex');
+  const tokenHash = hashRefreshToken(rawRefresh);
+  const expiresAt = new Date(Date.now() + getRefreshTtlDays() * 24 * 60 * 60 * 1000);
+
+  await RefreshToken.create({
+    user: user._id,
+    tokenHash,
+    familyId,
+    expiresAt,
+    createdByIp: req.headers['x-homexa-client-ip'] || req.ip || '',
+    userAgent: String(req.headers['user-agent'] || '').slice(0, 250)
+  });
+
+  res.cookie(REFRESH_COOKIE_NAME, rawRefresh, getCookieOptions(req));
+
+  return {
+    accessToken,
+    tokenHash,
+    familyId,
+    expiresIn: ACCESS_TOKEN_EXPIRE()
+  };
+};
 
 export const register = async (req, res) => {
   try {
@@ -33,27 +110,20 @@ export const register = async (req, res) => {
       phone: phone || ''
     });
 
-    // Send welcome email async
-    sendWelcomeEmail(user).catch(err => console.log('Welcome email failed:', err.message));
+    sendWelcomeEmail(user).catch(err => logger.warn('Welcome email failed', { errMessage: err.message }));
 
-    const token = generateToken(user._id);
+    const session = await issueSession({ user, req, res });
 
     res.status(201).json({
       success: true,
       message: 'Registration successful',
-      token,
-      user: {
-        _id: user._id,
-        name: user.name,
-        email: user.email,
-        avatar: user.avatar,
-        role: user.role,
-        isHost: user.isHost,
-        phone: user.phone
-      }
+      token: session.accessToken,
+      accessToken: session.accessToken,
+      expiresIn: session.expiresIn,
+      user: formatUserPayload(user)
     });
   } catch (error) {
-    console.error('Register error:', error);
+    logger.error('Register error', { errMessage: error.message });
     if (error.code === 11000) {
       return res.status(400).json({ success: false, message: 'An account with this email already exists' });
     }
@@ -61,7 +131,7 @@ export const register = async (req, res) => {
       const msg = Object.values(error.errors).map(e => e.message).join(', ');
       return res.status(400).json({ success: false, message: msg });
     }
-    res.status(500).json({ success: false, message: error.message || 'Registration failed' });
+    res.status(500).json({ success: false, message: 'Registration failed' });
   }
 };
 
@@ -73,7 +143,7 @@ export const login = async (req, res) => {
       return res.status(400).json({ success: false, message: 'Email and password are required' });
     }
 
-    const user = await User.findOne({ email: email.toLowerCase() }).select('+password');
+    const user = await User.findOne({ email: String(email).trim().toLowerCase() }).select('+password');
     if (!user) {
       return res.status(401).json({ success: false, message: 'Invalid credentials' });
     }
@@ -83,34 +153,154 @@ export const login = async (req, res) => {
       return res.status(401).json({ success: false, message: 'Invalid credentials' });
     }
 
-    const token = generateToken(user._id);
+    const session = await issueSession({ user, req, res });
 
     res.json({
       success: true,
       message: 'Login successful',
-      token,
-      user: {
-        _id: user._id,
-        name: user.name,
-        email: user.email,
-        avatar: user.avatar,
-        role: user.role,
-        isHost: user.isHost,
-        phone: user.phone,
-        bio: user.bio,
-        wishlist: user.wishlist
-      }
+      token: session.accessToken,
+      accessToken: session.accessToken,
+      expiresIn: session.expiresIn,
+      user: formatUserPayload(user)
     });
   } catch (error) {
-    console.error('Login error:', error);
+    logger.error('Login error', { errMessage: error.message });
     res.status(500).json({ success: false, message: 'Login failed' });
+  }
+};
+
+/**
+ * Refresh access token using HttpOnly refresh cookie with strict token rotation & reuse detection.
+ */
+export const refreshSession = async (req, res) => {
+  try {
+    const rawRefresh = req.cookies?.[REFRESH_COOKIE_NAME];
+    if (!rawRefresh) {
+      return res.status(401).json({
+        success: false,
+        code: 'REFRESH_TOKEN_MISSING',
+        message: 'Session expired or missing. Please log in again.'
+      });
+    }
+
+    const incomingHash = hashRefreshToken(rawRefresh);
+    const storedToken = await RefreshToken.findOne({ tokenHash: incomingHash });
+
+    if (!storedToken) {
+      clearRefreshCookie(req, res);
+      return res.status(401).json({
+        success: false,
+        code: 'REFRESH_TOKEN_INVALID',
+        message: 'Invalid session. Please log in again.'
+      });
+    }
+
+    // Reuse Detection: if a rotated/revoked token is presented again, revoke the entire token family
+    if (storedToken.revokedAt) {
+      await RefreshToken.updateMany(
+        { familyId: storedToken.familyId, revokedAt: null },
+        { $set: { revokedAt: new Date(), revokedReason: 'token_reuse_detected' } }
+      );
+      clearRefreshCookie(req, res);
+      logger.warn('Refresh token reuse detected; family revoked', {
+        userId: storedToken.user?.toString(),
+        familyId: storedToken.familyId
+      });
+      sendAlert(
+        `token_reuse_${storedToken.familyId}`,
+        'Refresh token reuse detected — session family revoked',
+        { userId: storedToken.user?.toString() },
+        'critical'
+      ).catch(() => {});
+
+      return res.status(401).json({
+        success: false,
+        code: 'REFRESH_TOKEN_REUSED',
+        message: 'Security alert: session invalidated. Please log in again.'
+      });
+    }
+
+    if (storedToken.expiresAt <= new Date()) {
+      storedToken.revokedAt = new Date();
+      storedToken.revokedReason = 'expired';
+      await storedToken.save();
+      clearRefreshCookie(req, res);
+      return res.status(401).json({
+        success: false,
+        code: 'REFRESH_TOKEN_EXPIRED',
+        message: 'Your session has expired. Please log in again.'
+      });
+    }
+
+    const user = await User.findById(storedToken.user);
+    if (!user) {
+      storedToken.revokedAt = new Date();
+      storedToken.revokedReason = 'user_not_found';
+      await storedToken.save();
+      clearRefreshCookie(req, res);
+      return res.status(401).json({
+        success: false,
+        code: 'USER_NOT_FOUND',
+        message: 'Account no longer exists. Please register or log in.'
+      });
+    }
+
+    // Rotate refresh token within the same family
+    const nextSession = await issueSession({ user, req, res, familyId: storedToken.familyId });
+    storedToken.revokedAt = new Date();
+    storedToken.revokedReason = 'rotated';
+    storedToken.replacedByHash = nextSession.tokenHash;
+    await storedToken.save();
+
+    return res.json({
+      success: true,
+      token: nextSession.accessToken,
+      accessToken: nextSession.accessToken,
+      expiresIn: nextSession.expiresIn,
+      user: formatUserPayload(user)
+    });
+  } catch (error) {
+    logger.error('Refresh session error', { errMessage: error.message });
+    return res.status(500).json({ success: false, message: 'Failed to refresh session' });
+  }
+};
+
+export const logout = async (req, res) => {
+  try {
+    const rawRefresh = req.cookies?.[REFRESH_COOKIE_NAME];
+    if (rawRefresh) {
+      const tokenHash = hashRefreshToken(rawRefresh);
+      await RefreshToken.updateOne(
+        { tokenHash, revokedAt: null },
+        { $set: { revokedAt: new Date(), revokedReason: 'logout' } }
+      );
+    }
+    clearRefreshCookie(req, res);
+    res.json({ success: true, message: 'Logged out successfully' });
+  } catch (error) {
+    clearRefreshCookie(req, res);
+    logger.error('Logout error', { errMessage: error.message });
+    res.status(500).json({ success: false, message: 'Logout failed' });
+  }
+};
+
+export const logoutAll = async (req, res) => {
+  try {
+    await RefreshToken.updateMany(
+      { user: req.user._id, revokedAt: null },
+      { $set: { revokedAt: new Date(), revokedReason: 'logout_all' } }
+    );
+    clearRefreshCookie(req, res);
+    res.json({ success: true, message: 'All active sessions revoked' });
+  } catch (error) {
+    logger.error('Logout all error', { errMessage: error.message });
+    res.status(500).json({ success: false, message: 'Failed to revoke all sessions' });
   }
 };
 
 export const getProfile = async (req, res) => {
   try {
     const user = await User.findById(req.user._id).populate('wishlist');
-    // BUG FIX: null check for user
     if (!user) {
       return res.status(404).json({ success: false, message: 'User not found' });
     }
@@ -139,16 +329,7 @@ export const updateProfile = async (req, res) => {
     res.json({
       success: true,
       message: 'Profile updated',
-      user: {
-        _id: user._id,
-        name: user.name,
-        email: user.email,
-        avatar: user.avatar,
-        role: user.role,
-        isHost: user.isHost,
-        phone: user.phone,
-        bio: user.bio
-      }
+      user: formatUserPayload(user)
     });
   } catch (error) {
     res.status(500).json({ success: false, message: 'Profile update failed' });
@@ -169,7 +350,6 @@ export const toggleWishlist = async (req, res) => {
     }
 
     const user = await User.findById(req.user._id);
-    // BUG FIX: null check
     if (!user) {
       return res.status(404).json({ success: false, message: 'User not found' });
     }
@@ -192,25 +372,14 @@ export const toggleWishlist = async (req, res) => {
 export const becomeHost = async (req, res) => {
   try {
     const user = await User.findById(req.user._id);
-    // BUG FIX: null check — user might be deleted between token issuance and this call
     if (!user) {
       return res.status(404).json({ success: false, message: 'User not found' });
     }
-    // BUG FIX: prevent redundant save if already a host
     if (user.isHost) {
       return res.json({
         success: true,
         message: 'You are already a host!',
-        user: {
-          _id: user._id,
-          name: user.name,
-          email: user.email,
-          avatar: user.avatar,
-          role: user.role,
-          isHost: user.isHost,
-          phone: user.phone,
-          bio: user.bio
-        }
+        user: formatUserPayload(user)
       });
     }
     user.isHost = true;
@@ -219,16 +388,7 @@ export const becomeHost = async (req, res) => {
     res.json({
       success: true,
       message: 'You are now a host!',
-      user: {
-        _id: user._id,
-        name: user.name,
-        email: user.email,
-        avatar: user.avatar,
-        role: user.role,
-        isHost: user.isHost,
-        phone: user.phone,
-        bio: user.bio
-      }
+      user: formatUserPayload(user)
     });
   } catch (error) {
     res.status(500).json({ success: false, message: 'Failed to become host' });
@@ -241,7 +401,6 @@ export const getWishlist = async (req, res) => {
       path: 'wishlist',
       populate: { path: 'host', select: 'name avatar' }
     });
-    // BUG FIX: null check
     if (!user) {
       return res.status(404).json({ success: false, message: 'User not found' });
     }

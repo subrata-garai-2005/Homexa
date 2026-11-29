@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { useDispatch, useSelector } from 'react-redux';
-import { loginUser, clearError } from '../../store/slices/authSlice';
+import { loginUser, clearError, clearSessionExpiredReason } from '../../store/slices/authSlice';
 import { toast } from '../../utils/toast';
 import { FiEye, FiEyeOff, FiArrowRight } from 'react-icons/fi';
 
@@ -13,7 +13,8 @@ const Login = () => {
   const navigate = useNavigate();
   const location = useLocation();
   const from = location.state?.from?.pathname || '/';
-  const { loading, error, isAuthenticated } = useSelector(s => s.auth);
+  const { loading, error, isAuthenticated, sessionExpiredReason } = useSelector(s => s.auth);
+  const expiredNotice = sessionExpiredReason || (location.state?.sessionExpired ? 'Your session expired after inactivity. Please sign in again.' : null);
 
   useEffect(() => {
     if (isAuthenticated) navigate(from, { replace: true });
@@ -27,6 +28,7 @@ const Login = () => {
     e.preventDefault();
     const result = await dispatch(loginUser({ email: email.trim(), password }));
     if (loginUser.fulfilled.match(result)) {
+      dispatch(clearSessionExpiredReason());
       toast.success('Welcome back!');
       navigate(from, { replace: true });
     } else if (result.payload) {
@@ -44,6 +46,11 @@ const Login = () => {
           </div>
 
           <form onSubmit={handleSubmit} className="space-y-5">
+            {expiredNotice && (
+              <div className="p-3 rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800 text-sm text-amber-800 dark:text-amber-300">
+                {expiredNotice}
+              </div>
+            )}
             {error && <div className="p-3 rounded-xl bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-800 text-sm text-red-700 dark:text-red-300">{error}</div>}
             
             <div>

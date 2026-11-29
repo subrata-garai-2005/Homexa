@@ -1,5 +1,16 @@
 import express from 'express';
-import { register, login, getProfile, updateProfile, toggleWishlist, becomeHost, getWishlist } from '../controllers/authController.js';
+import {
+  register,
+  login,
+  refreshSession,
+  logout,
+  logoutAll,
+  getProfile,
+  updateProfile,
+  toggleWishlist,
+  becomeHost,
+  getWishlist
+} from '../controllers/authController.js';
 import { protect } from '../middleware/auth.js';
 import { validateObjectId } from '../middleware/validateObjectId.js';
 import { authLimiter } from '../middleware/rateLimiter.js';
@@ -10,7 +21,12 @@ const router = express.Router();
 router.post('/register', authLimiter, register);
 router.post('/login', authLimiter, login);
 
-// Profile and Wishlist routes (exempt from auth brute-force limiter)
+// Refresh token rotation & session revocation (uses HttpOnly cookie)
+router.post('/refresh', refreshSession);
+router.post('/logout', logout);
+router.post('/logout-all', protect, logoutAll);
+
+// Profile and Wishlist routes
 router.get('/profile', protect, getProfile);
 router.put('/profile', protect, updateProfile);
 router.post('/become-host', protect, becomeHost);

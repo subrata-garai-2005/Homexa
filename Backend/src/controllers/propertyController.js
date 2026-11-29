@@ -2,7 +2,7 @@ import mongoose from 'mongoose';
 import Property from '../models/Property.js';
 import Booking from '../models/Booking.js';
 import { uploadToImageKit } from '../config/imagekit.js';
-import { ensureDBConnected } from '../config/db.js';
+import { ensureDBConnected, withReadRetry } from '../config/db.js';
 
 const escapeRegex = (str) => String(str || '').replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
@@ -100,15 +100,17 @@ export const getProperties = async (req, res) => {
     const limitNum = Math.min(50, Math.max(1, parseInt(limit) || 12));
     const skip = (pageNum - 1) * limitNum;
 
-    const [properties, total] = await Promise.all([
-      Property.find(query)
-        .populate('host', 'name avatar')
-        .sort(sortOption)
-        .skip(skip)
-        .limit(limitNum)
-        .lean(),
-      Property.countDocuments(query)
-    ]);
+    const [properties, total] = await withReadRetry(() =>
+      Promise.all([
+        Property.find(query)
+          .populate('host', 'name avatar')
+          .sort(sortOption)
+          .skip(skip)
+          .limit(limitNum)
+          .lean(),
+        Property.countDocuments(query)
+      ])
+    );
 
     res.json({
       success: true,
@@ -134,9 +136,11 @@ export const getPropertyById = async (req, res) => {
         return res.status(503).json({ success: false, message: 'Database is currently unavailable' });
       }
     }
-    const property = await Property.findById(req.params.id)
-      .populate('host', 'name avatar email bio isHost')
-      .populate('reviews.user', 'name avatar');
+    const property = await withReadRetry(() =>
+      Property.findById(req.params.id)
+        .populate('host', 'name avatar email bio isHost')
+        .populate('reviews.user', 'name avatar')
+    );
 
     if (!property) {
       return res.status(404).json({ success: false, message: 'Property not found' });

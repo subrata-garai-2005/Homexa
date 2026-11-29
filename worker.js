@@ -55,14 +55,18 @@ export default {
 
     // 1. Proxy /api/* and dynamic sitemap to Backend API
     if (isApiOrSitemap) {
+      const requestOrigin = request.headers.get('Origin') || url.origin;
+
       // CORS Preflight
       if (request.method === 'OPTIONS') {
         return new Response(null, {
           status: 204,
           headers: {
-            'Access-Control-Allow-Origin': '*',
+            'Access-Control-Allow-Origin': requestOrigin,
+            'Access-Control-Allow-Credentials': 'true',
             'Access-Control-Allow-Methods': 'GET, POST, PUT, DELETE, PATCH, OPTIONS',
             'Access-Control-Allow-Headers': 'Content-Type, Authorization, X-Requested-With',
+            'Vary': 'Origin',
           },
         });
       }
@@ -120,15 +124,17 @@ export default {
               status: response.status,
               headers: {
                 'Content-Type': 'application/json',
-                'Access-Control-Allow-Origin': '*',
+                'Access-Control-Allow-Origin': requestOrigin,
                 'Access-Control-Allow-Credentials': 'true',
+                'Vary': 'Origin',
               },
             }
           );
         }
         const resHeaders = new Headers(response.headers);
-        resHeaders.set('Access-Control-Allow-Origin', '*');
+        resHeaders.set('Access-Control-Allow-Origin', requestOrigin);
         resHeaders.set('Access-Control-Allow-Credentials', 'true');
+        resHeaders.append('Vary', 'Origin');
         resHeaders.set(
           'Access-Control-Expose-Headers',
           'Retry-After, RateLimit-Limit, RateLimit-Remaining, RateLimit-Reset'

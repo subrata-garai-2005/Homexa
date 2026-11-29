@@ -1,0 +1,222 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import axios from 'axios';
+
+// Mock localStorage before importing authSlice / axios helpers
+const memoryStorage = new Map();
+global.localStorage = {
+  getItem: (k) => (memoryStorage.has(k) ? memoryStorage.get(k) : null),
+  setItem: (k, v) => memoryStorage.set(k, String(v)),
+  removeItem: (k) => memoryStorage.delete(k),
+  clear: () => memoryStorage.clear()
+};
+
+import api, {
+  attachRecoveryInterceptors,
+  setAccessToken,
+  getAccessToken,
+  isJwtExpiringSoon,
+  _resetRefreshStateForTest
+} from '../src/api/axios.js';
+import authReducer, { restoreSession } from '../src/store/slices/authSlice.js';
+import { RANDOM_STAYS } from '../src/data/mockStays.js';
+
+const createFakeJwt = (expOffsetSec) => {
+  const header = Buffer.from(JSON.stringify({ alg: 'HS256', typ: 'JWT' })).toString('base64url');
+  const payload = Buffer.from(JSON.stringify({
+    id: 'user-1',
+    exp: Math.floor(Date.now() / 1000) + expOffsetSec
+  })).toString('base64url');
+  return `${header}.${payload}.sig`;
+};
+
+const createResponseError = (config, status, data = {}, code) => {
+  const err = new Error(`HTTP ${status}`);
+  err.config = config;
+  if (code) err.code = code;
+  if (status) {
+    err.response = { status, data, headers: {} };
+  }
+  return err;
+};
+
+test('Single-flight token refresh: 5 concurrent 401s trigger only ONE /auth/refresh and all retry cleanly', async () => {
+  _resetRefreshStateForTest();
+  localStorage.clear();
+  localStorage.setItem('homely_has_session', '1');
+  setAccessToken('expired-token');
+
+  let refreshCalls = 0;
+  let currentToken = 'expired-token';
+  const freshToken = createFakeJwt(900);
+
+  const client = axios.create({ baseURL: '/api' });
+  client.defaults.adapter = async (config) => {
+    if (config.url === '/auth/refresh') {
+      refreshCalls++;
+      await new Promise((r) => setTimeout(r, 20));
+      currentToken = freshToken;
+      return {
+        status: 200,
+        data: { accessToken: freshToken, user: { _id: 'u1', name: 'Alice' } },
+        headers: {},
+        config
+      };
+    }
+
+    const authHeader = config.headers?.Authorization || config.headers?.authorization;
+    if (authHeader !== `Bearer ${freshToken}` && currentToken !== freshToken) {
+      throw createResponseError(config, 401, { code: 'TOKEN_EXPIRED', message: 'Expired' });
+    }
+    if (authHeader !== `Bearer ${freshToken}`) {
+      throw createResponseError(config, 401, { code: 'TOKEN_EXPIRED', message: 'Expired' });
+    }
+
+    return { status: 200, data: { ok: true, url: config.url }, headers: {}, config };
+  };
+
+  attachRecoveryInterceptors(client, { isProd: true, maxRetries: 1 });
+
+  const results = await Promise.all([
+    client.get('/bookings/my-bookings', { headers: { Authorization: 'Bearer expired-token' } }),
+    client.get('/auth/profile', { headers: { Authorization: 'Bearer expired-token' } }),
+    client.get('/auth/wishlist', { headers: { Authorization: 'Bearer expired-token' } }),
+    client.get('/properties/host/my-properties', { headers: { Authorization: 'Bearer expired-token' } }),
+    client.get('/bookings/host-bookings', { headers: { Authorization: 'Bearer expired-token' } })
+  ]);
+
+  assert.equal(refreshCalls, 1);
+  assert.equal(results.length, 5);
+  results.forEach((r) => assert.equal(r.data.ok, true));
+  assert.equal(getAccessToken(), freshToken);
+});
+
+test('Infinite refresh loop prevention: failed /auth/refresh rejects without looping and clears session', async () => {
+  _resetRefreshStateForTest();
+  localStorage.clear();
+  localStorage.setItem('homely_has_session', '1');
+  localStorage.setItem('homely_user', JSON.stringify({ _id: 'u1' }));
+  setAccessToken('expired-token');
+
+  let refreshCalls = 0;
+  const client = axios.create({ baseURL: '/api' });
+  client.defaults.adapter = async (config) => {
+    if (config.url === '/auth/refresh') {
+      refreshCalls++;
+      throw createResponseError(config, 401, { code: 'REFRESH_TOKEN_EXPIRED', message: 'Expired after 1 year' });
+    }
+    throw createResponseError(config, 401, { code: 'TOKEN_EXPIRED' });
+  };
+
+  attachRecoveryInterceptors(client, { isProd: false });
+
+  await assert.rejects(client.get('/auth/profile'));
+  assert.equal(refreshCalls, 1);
+  assert.equal(getAccessToken(), null);
+  assert.equal(localStorage.getItem('homely_has_session'), null);
+});
+
+test('Safe cold-start retry: retries idempotent GET on 503, never retries POST mutations', async () => {
+  _resetRefreshStateForTest();
+  let getAttempts = 0;
+  let postAttempts = 0;
+
+  const client = axios.create({ baseURL: '/api' });
+  client.defaults.adapter = async (config) => {
+    if (config.url === '/properties') {
+      getAttempts++;
+      if (getAttempts === 1) {
+        throw createResponseError(config, 503, {});
+      }
+      return { status: 200, data: { success: true, properties: [] }, headers: {}, config };
+    }
+    if (config.url === '/bookings') {
+      postAttempts++;
+      throw createResponseError(config, 503, {});
+    }
+    return { status: 200, data: {}, headers: {}, config };
+  };
+
+  attachRecoveryInterceptors(client, { isProd: true, maxRetries: 2 });
+
+  const res = await client.get('/properties');
+  assert.equal(getAttempts, 2);
+  assert.equal(res.data.success, true);
+
+  await assert.rejects(client.post('/bookings', { propertyId: '1' }));
+  assert.equal(postAttempts, 1);
+});
+
+test('JWT expiry helper accurately flags expired and soon-to-expire tokens', () => {
+  const expired = createFakeJwt(-60);
+  const expiringSoon = createFakeJwt(5);
+  const valid = createFakeJwt(600);
+
+  assert.equal(isJwtExpiringSoon(expired), true);
+  assert.equal(isJwtExpiringSoon(expiringSoon), true);
+  assert.equal(isJwtExpiringSoon(valid), false);
+});
+
+test('Browser restart & 1-year inactivity session restore behavior', async () => {
+  _resetRefreshStateForTest();
+  localStorage.clear();
+
+  // Case 1: Browser restart with valid HttpOnly cookie restores session in memory only
+  localStorage.setItem('homely_has_session', '1');
+  localStorage.setItem('homely_token', 'legacy-stale-token'); // should be wiped
+
+  const origAdapter = api.defaults.adapter;
+  const freshToken = createFakeJwt(900);
+  try {
+    api.defaults.adapter = async (config) => {
+      if (config.url === '/auth/refresh') {
+        return {
+          status: 200,
+          data: { accessToken: freshToken, user: { _id: 'u1', name: 'Restored User' } },
+          headers: {},
+          config
+        };
+      }
+      throw new Error('Unexpected call: ' + config.url);
+    };
+
+    const action = await restoreSession()(() => {}, () => ({}), undefined);
+    assert.equal(action.type, 'auth/restoreSession/fulfilled');
+    assert.equal(localStorage.getItem('homely_token'), null);
+    assert.equal(getAccessToken(), freshToken);
+
+    const nextState = authReducer(undefined, action);
+    assert.equal(nextState.isAuthenticated, true);
+    assert.equal(nextState.user.name, 'Restored User');
+
+    // Case 2: Returning after 1 year -> refresh cookie expired (401)
+    api.defaults.adapter = async (config) => {
+      throw createResponseError(config, 401, {
+        code: 'REFRESH_TOKEN_EXPIRED',
+        message: 'Your session has expired. Please log in again.'
+      });
+    };
+
+    const expiredAction = await restoreSession()(() => {}, () => ({}), undefined);
+    assert.equal(expiredAction.type, 'auth/restoreSession/rejected');
+    const expiredState = authReducer(undefined, expiredAction);
+    assert.equal(expiredState.isAuthenticated, false);
+    assert.equal(expiredState.user, null);
+    assert.match(expiredState.sessionExpiredReason, /expired/i);
+  } finally {
+    api.defaults.adapter = origAdapter;
+  }
+});
+
+test('Fallback stays amenities normalize safely without TypeError (e.replace regression check)', () => {
+  const munnar = RANDOM_STAYS.find(s => s._id === 'stay-munnar-06');
+  assert.ok(munnar);
+  for (const stay of RANDOM_STAYS) {
+    for (const amenity of stay.amenities) {
+      const label = typeof amenity === 'string'
+        ? amenity.replace(/_/g, ' ')
+        : String(amenity?.name || amenity?.icon || '').replace(/_/g, ' ');
+      assert.ok(label.length > 0);
+    }
+  }
+});

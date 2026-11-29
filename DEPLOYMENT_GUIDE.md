@@ -8,8 +8,8 @@ Yeh guide aapko **AWS se sab kuch safely delete karne** aur poora project **Clou
 
 * **Frontend**: React 19 + Vite SPA (Hosted on **Cloudflare Pages** - Free CDN, auto-SSL, instant builds)
 * **API Proxy / Edge Functions**: **Cloudflare Pages Functions / Cloudflare Workers** (`worker.js` & `functions/api/`)
-* **Backend**: Node.js + Express API (Hosted on **Render.com** or **Railway** - 100% Free tier, zero Linux maintenance)
-* **Database**: MongoDB Atlas (Free M0 Cluster)
+* **Backend**: Node.js + Express API (Hosted on **Render.com** Starter always-on plan recommended — see [docs/OPERATIONS_AND_RECOVERY.md](docs/OPERATIONS_AND_RECOVERY.md))
+* **Database**: MongoDB Atlas (M2/M10+ recommended to prevent M0 30–60 day auto-pause and enable automated Cloud Backups)
 * **Storage & Payments**: ImageKit.io + Razorpay
 * **DNS & Security**: Cloudflare DNS (SSL Full/Strict, DDoS Protection, Global Edge Caching)
 
@@ -55,14 +55,18 @@ Cloudflare Workers serverless V8 isolates par chalta hai jisme persistent MongoD
    * **Runtime**: `Node`
    * **Build Command**: `npm install`
    * **Start Command**: `npm start`
-   * **Instance Type**: `Free`
+   * **Instance Type**: `Starter` (Always-on recommended for production; `Free` tier spins down after 15 min idle)
 6. **Environment Variables** add karein:
    * `NODE_ENV`: `production`
    * `PORT`: `5000`
    * `MONGO_URI`: `mongodb+srv://...` (Aapka MongoDB Atlas connection string)
-   * `JWT_SECRET`: (Aapka secret key)
-   * `JWT_EXPIRE`: `7d`
-   * `FRONTEND_URL`: `https://homexa.pages.dev` (ya aapka domain)
+   * `JWT_SECRET`: (Strong >=32-character secret)
+   * `JWT_ACCESS_EXPIRE`: `15m`
+   * `REFRESH_TOKEN_TTL_DAYS`: `30`
+   * `COOKIE_SAME_SITE`: `lax`
+   * `REQUEST_TIMEOUT_MS`: `25000`
+   * `ALERT_WEBHOOK_URL`: (Optional Slack/Discord webhook for DB & error alerts)
+   * `FRONTEND_URL`: `https://homexa-bqs.pages.dev` (ya aapka domain)
    * `IMAGEKIT_PUBLIC_KEY`: `your_imagekit_public_key`
    * `IMAGEKIT_PRIVATE_KEY`: `your_imagekit_private_key`
    * `IMAGEKIT_URL_ENDPOINT`: `https://ik.imagekit.io/...`

@@ -1,11 +1,21 @@
 import { createSlice, createAsyncThunk } from '@reduxjs/toolkit';
-import api from '../../api/axios';
+import api, { setAccessToken, clearAuthTokens } from '../../api/axios.js';
+
+const persistSessionHint = (user) => {
+  if (typeof localStorage === 'undefined') return;
+  localStorage.removeItem('homely_token'); // Never persist tokens in localStorage
+  if (user) {
+    localStorage.setItem('homely_user', JSON.stringify(user));
+    localStorage.setItem('homely_has_session', '1');
+  }
+};
 
 export const loginUser = createAsyncThunk('auth/login', async ({ email, password }, { rejectWithValue }) => {
   try {
     const res = await api.post('/auth/login', { email, password });
-    localStorage.setItem('homely_token', res.data.token);
-    localStorage.setItem('homely_user', JSON.stringify(res.data.user));
+    const token = res.data.accessToken || res.data.token;
+    setAccessToken(token);
+    persistSessionHint(res.data.user);
     return res.data;
   } catch (err) {
     const message = err.response?.data?.message || err.message || 'Login failed';
@@ -16,12 +26,50 @@ export const loginUser = createAsyncThunk('auth/login', async ({ email, password
 export const registerUser = createAsyncThunk('auth/register', async (data, { rejectWithValue }) => {
   try {
     const res = await api.post('/auth/register', data);
-    localStorage.setItem('homely_token', res.data.token);
-    localStorage.setItem('homely_user', JSON.stringify(res.data.user));
+    const token = res.data.accessToken || res.data.token;
+    setAccessToken(token);
+    persistSessionHint(res.data.user);
     return res.data;
   } catch (err) {
     const message = err.response?.data?.message || err.message || 'Registration failed';
     return rejectWithValue(message);
+  }
+});
+
+export const restoreSession = createAsyncThunk('auth/restoreSession', async (_, { rejectWithValue }) => {
+  const hadSession = typeof localStorage !== 'undefined' &&
+    (localStorage.getItem('homely_has_session') === '1' || Boolean(localStorage.getItem('homely_token')));
+  // Clear legacy token from localStorage if present
+  if (typeof localStorage !== 'undefined') {
+    localStorage.removeItem('homely_token');
+  }
+  if (!hadSession) {
+    return { restored: false, user: null };
+  }
+  try {
+    const res = await api.post('/auth/refresh', null, { _skipAuthRefresh: true, withCredentials: true });
+    const token = res.data?.accessToken || res.data?.token;
+    if (!token || !res.data?.user) {
+      throw new Error('Invalid session response');
+    }
+    setAccessToken(token);
+    persistSessionHint(res.data.user);
+    return { restored: true, user: res.data.user };
+  } catch (err) {
+    clearAuthTokens();
+    return rejectWithValue(
+      err.response?.data?.message || 'Your session expired after inactivity. Please log in again.'
+    );
+  }
+});
+
+export const logoutUser = createAsyncThunk('auth/logoutUser', async () => {
+  try {
+    await api.post('/auth/logout', null, { _skipAuthRefresh: true, withCredentials: true });
+  } catch {
+    // Always clear local session even if network fails
+  } finally {
+    clearAuthTokens();
   }
 });
 
@@ -37,7 +85,7 @@ export const fetchProfile = createAsyncThunk('auth/profile', async (_, { rejectW
 export const updateProfile = createAsyncThunk('auth/updateProfile', async (data, { rejectWithValue }) => {
   try {
     const res = await api.put('/auth/profile', data);
-    localStorage.setItem('homely_user', JSON.stringify(res.data.user));
+    persistSessionHint(res.data.user);
     return res.data.user;
   } catch (err) {
     return rejectWithValue(err.response?.data?.message || 'Update failed');
@@ -47,7 +95,7 @@ export const updateProfile = createAsyncThunk('auth/updateProfile', async (data,
 export const becomeHost = createAsyncThunk('auth/becomeHost', async (_, { rejectWithValue }) => {
   try {
     const res = await api.post('/auth/become-host');
-    localStorage.setItem('homely_user', JSON.stringify(res.data.user));
+    persistSessionHint(res.data.user);
     return res.data.user;
   } catch (err) {
     return rejectWithValue(err.response?.data?.message || 'Failed to become host');
@@ -65,34 +113,57 @@ export const toggleWishlist = createAsyncThunk('auth/toggleWishlist', async (pro
 
 const getInitialUser = () => {
   try {
+    if (typeof localStorage === 'undefined') return null;
+    const hasSession = localStorage.getItem('homely_has_session') === '1';
+    if (!hasSession) return null;
     const stored = localStorage.getItem('homely_user');
     return stored ? JSON.parse(stored) : null;
-  } catch { return null; }
+  } catch {
+    return null;
+  }
+};
+
+const hasStoredSessionHint = () => {
+  if (typeof localStorage === 'undefined') return false;
+  return localStorage.getItem('homely_has_session') === '1' || Boolean(localStorage.getItem('homely_token'));
 };
 
 const authSlice = createSlice({
   name: 'auth',
   initialState: {
     user: getInitialUser(),
-    token: localStorage.getItem('homely_token') || null,
-    isAuthenticated: !!localStorage.getItem('homely_token'),
+    isAuthenticated: false,
+    sessionChecking: hasStoredSessionHint(),
+    sessionExpiredReason: null,
     loading: false,
     error: null
   },
   reducers: {
     logout: (state) => {
       state.user = null;
-      state.token = null;
       state.isAuthenticated = false;
-      localStorage.removeItem('homely_token');
-      localStorage.removeItem('homely_user');
+      state.sessionChecking = false;
+      state.sessionExpiredReason = null;
+      clearAuthTokens();
+    },
+    sessionExpired: (state, action) => {
+      state.user = null;
+      state.isAuthenticated = false;
+      state.sessionChecking = false;
+      state.sessionExpiredReason = action.payload || 'Your session expired. Please log in again.';
+      clearAuthTokens();
+    },
+    clearSessionExpiredReason: (state) => {
+      state.sessionExpiredReason = null;
     },
     clearError: (state) => {
       state.error = null;
     },
     setUser: (state, action) => {
       state.user = action.payload;
-      state.isAuthenticated = true;
+      state.isAuthenticated = Boolean(action.payload);
+      state.sessionChecking = false;
+      state.sessionExpiredReason = null;
     }
   },
   extraReducers: (builder) => {
@@ -101,8 +172,9 @@ const authSlice = createSlice({
       .addCase(loginUser.fulfilled, (state, action) => {
         state.loading = false;
         state.user = action.payload.user;
-        state.token = action.payload.token;
         state.isAuthenticated = true;
+        state.sessionChecking = false;
+        state.sessionExpiredReason = null;
       })
       .addCase(loginUser.rejected, (state, action) => { state.loading = false; state.error = action.payload; })
 
@@ -110,32 +182,61 @@ const authSlice = createSlice({
       .addCase(registerUser.fulfilled, (state, action) => {
         state.loading = false;
         state.user = action.payload.user;
-        state.token = action.payload.token;
         state.isAuthenticated = true;
+        state.sessionChecking = false;
+        state.sessionExpiredReason = null;
       })
       .addCase(registerUser.rejected, (state, action) => { state.loading = false; state.error = action.payload; })
+
+      .addCase(restoreSession.pending, (state) => {
+        state.sessionChecking = true;
+      })
+      .addCase(restoreSession.fulfilled, (state, action) => {
+        state.sessionChecking = false;
+        if (action.payload?.restored && action.payload.user) {
+          state.user = action.payload.user;
+          state.isAuthenticated = true;
+          state.sessionExpiredReason = null;
+        } else {
+          state.user = null;
+          state.isAuthenticated = false;
+        }
+      })
+      .addCase(restoreSession.rejected, (state, action) => {
+        state.sessionChecking = false;
+        state.user = null;
+        state.isAuthenticated = false;
+        state.sessionExpiredReason = action.payload || 'Your session expired. Please log in again.';
+      })
+
+      .addCase(logoutUser.fulfilled, (state) => {
+        state.user = null;
+        state.isAuthenticated = false;
+        state.sessionChecking = false;
+        state.sessionExpiredReason = null;
+      })
 
       .addCase(fetchProfile.fulfilled, (state, action) => {
         state.user = action.payload;
         state.isAuthenticated = true;
-        localStorage.setItem('homely_user', JSON.stringify(action.payload));
+        persistSessionHint(action.payload);
       })
       .addCase(updateProfile.fulfilled, (state, action) => {
         state.user = action.payload;
-        localStorage.setItem('homely_user', JSON.stringify(action.payload));
+        persistSessionHint(action.payload);
       })
       .addCase(becomeHost.fulfilled, (state, action) => {
         state.user = action.payload;
-        localStorage.setItem('homely_user', JSON.stringify(action.payload));
+        persistSessionHint(action.payload);
       })
       .addCase(toggleWishlist.fulfilled, (state, action) => {
         if (state.user) {
           state.user.wishlist = action.payload;
-          localStorage.setItem('homely_user', JSON.stringify(state.user));
+          persistSessionHint(state.user);
         }
       });
   }
 });
 
-export const { logout, clearError, setUser } = authSlice.actions;
+export const { logout, sessionExpired, clearSessionExpiredReason, clearError, setUser } = authSlice.actions;
 export default authSlice.reducer;

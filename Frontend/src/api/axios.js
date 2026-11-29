@@ -2,99 +2,223 @@
 import axios from 'axios';
 
 let storeInstance = null;
+let inMemoryAccessToken = null;
+let refreshPromise = null;
 
 export const injectStore = (store) => {
   storeInstance = store;
 };
 
-const api = axios.create({
-  baseURL: import.meta.env.VITE_API_URL || '/api',
-  withCredentials: false,
-  headers: {
-    'Content-Type': 'application/json'
-  }
-});
+export const setAccessToken = (token) => {
+  inMemoryAccessToken = token || null;
+};
 
-const isTokenExpired = (token) => {
+export const getAccessToken = () => inMemoryAccessToken;
+
+export const clearAuthTokens = () => {
+  inMemoryAccessToken = null;
+  if (typeof localStorage !== 'undefined') {
+    localStorage.removeItem('homely_token');
+    localStorage.removeItem('homely_user');
+    localStorage.removeItem('homely_has_session');
+  }
+};
+
+export const isJwtExpiringSoon = (token, bufferMs = 15000) => {
+  if (!token || typeof token !== 'string') return true;
   try {
     const parts = token.split('.');
     if (parts.length !== 3) return false;
     const base64 = parts[1].replace(/-/g, '+').replace(/_/g, '/');
-    const payload = JSON.parse(atob(base64));
+    const json = typeof atob === 'function'
+      ? atob(base64)
+      : Buffer.from(base64, 'base64').toString('utf8');
+    const payload = JSON.parse(json);
     if (!payload.exp) return false;
-    return payload.exp * 1000 <= Date.now();
+    return payload.exp * 1000 <= Date.now() + bufferMs;
   } catch {
     return false;
   }
 };
 
-api.interceptors.request.use(
-  (config) => {
-    const token = localStorage.getItem('homely_token');
-    if (token) {
-      if (isTokenExpired(token)) {
-        localStorage.removeItem('homely_token');
-        localStorage.removeItem('homely_user');
-        if (storeInstance) {
-          storeInstance.dispatch({ type: 'auth/logout' });
-        }
-      } else {
-        config.headers.Authorization = `Bearer ${token}`;
+const api = axios.create({
+  baseURL: (typeof import.meta !== 'undefined' && import.meta.env?.VITE_API_URL) || '/api',
+  withCredentials: true,
+  timeout: 25000,
+  headers: {
+    'Content-Type': 'application/json'
+  }
+});
+
+const isAuthControlRoute = (url = '') =>
+  url.includes('/auth/login') ||
+  url.includes('/auth/register') ||
+  url.includes('/auth/refresh') ||
+  url.includes('/auth/logout');
+
+const isIdempotentMethod = (method = 'get') => {
+  const m = String(method).toLowerCase();
+  return m === 'get' || m === 'head' || m === 'options';
+};
+
+/**
+ * Single-flight refresh helper: guarantees only ONE /auth/refresh request runs at a time,
+ * even when multiple concurrent requests fail with 401 simultaneously.
+ */
+export const refreshAccessToken = async (httpClient = api) => {
+  if (refreshPromise) {
+    return refreshPromise;
+  }
+
+  refreshPromise = (async () => {
+    try {
+      const res = await httpClient.post('/auth/refresh', null, {
+        _skipAuthRefresh: true,
+        withCredentials: true
+      });
+      const nextToken = res.data?.accessToken || res.data?.token;
+      if (!nextToken) {
+        throw new Error('Refresh response missing access token');
       }
+      setAccessToken(nextToken);
+      if (typeof localStorage !== 'undefined' && res.data?.user) {
+        localStorage.setItem('homely_user', JSON.stringify(res.data.user));
+        localStorage.setItem('homely_has_session', '1');
+      }
+      if (storeInstance && res.data?.user) {
+        storeInstance.dispatch({ type: 'auth/setUser', payload: res.data.user });
+      }
+      return nextToken;
+    } catch (err) {
+      const hadSession = typeof localStorage !== 'undefined' && localStorage.getItem('homely_has_session') === '1';
+      clearAuthTokens();
+      if (storeInstance) {
+        storeInstance.dispatch({
+          type: 'auth/sessionExpired',
+          payload: hadSession
+            ? (err?.response?.data?.message || 'Your session expired. Please log in again.')
+            : null
+        });
+      }
+      throw err;
+    } finally {
+      refreshPromise = null;
+    }
+  })();
+
+  return refreshPromise;
+};
+
+api.interceptors.request.use(
+  async (config) => {
+    const skipRefresh = config._skipAuthRefresh || isAuthControlRoute(config.url || '');
+    const hasSessionHint = typeof localStorage !== 'undefined' && localStorage.getItem('homely_has_session') === '1';
+
+    if (!skipRefresh && inMemoryAccessToken && isJwtExpiringSoon(inMemoryAccessToken) && hasSessionHint) {
+      try {
+        await refreshAccessToken(api);
+      } catch {
+        // Let the request proceed unauthenticated or fail naturally if protected
+      }
+    }
+
+    if (inMemoryAccessToken && !skipRefresh) {
+      config.headers.Authorization = `Bearer ${inMemoryAccessToken}`;
     }
     return config;
   },
   (error) => Promise.reject(error)
 );
 
-api.interceptors.response.use(
-  (response) => response,
-  async (error) => {
-    const config = error.config;
-    const status = error.response?.status;
-    const isGet = (config?.method || '').toLowerCase() === 'get';
-    const isTransientColdStart = !error.response || status === 502 || status === 503 || status === 504;
+const waitWithJitter = (baseMs) =>
+  new Promise((resolve) => setTimeout(resolve, baseMs + Math.floor(Math.random() * 400)));
 
-    if (import.meta.env.PROD && isGet && config && isTransientColdStart && !config._retriedColdStart) {
-      config._retriedColdStart = true;
-      await new Promise((r) => setTimeout(r, 1500));
-      return api.request(config);
-    }
+/**
+ * Installs response recovery interceptors on an Axios instance (exported for testing too).
+ */
+export const attachRecoveryInterceptors = (client, options = {}) => {
+  const { isProd = Boolean(typeof import.meta !== 'undefined' && import.meta.env?.PROD), maxRetries = 2 } = options;
 
-    if (error.response?.status === 502 || error.response?.status === 503) {
-      if (!error.response.data || typeof error.response.data !== 'object') {
-        error.response.data = {};
+  return client.interceptors.response.use(
+    (response) => response,
+    async (error) => {
+      const config = error?.config;
+      const status = error?.response?.status;
+
+      // 1. Timeout normalization
+      if (error?.code === 'ECONNABORTED') {
+        error.message = 'Request timed out. The server may be waking up — please try again.';
       }
-      if (!error.response.data.message) {
-        error.response.data.message = 'Backend server is offline or starting up. Please ensure your backend is running on port 5000.';
-      }
-    }
 
-    if (error.response?.status === 429) {
-      const rawText = typeof error.response.data === 'string' ? error.response.data.trim() : '';
-      if (!error.response.data || typeof error.response.data !== 'object') {
-        error.response.data = {};
+      // 2. Safe single-retry / backoff ONLY for idempotent GET/HEAD/OPTIONS on transient cold-start/network errors
+      const isTransientColdStart = !error?.response || status === 502 || status === 503 || status === 504;
+      if (
+        isProd &&
+        config &&
+        !config._skipColdStartRetry &&
+        isIdempotentMethod(config.method) &&
+        isTransientColdStart &&
+        (config._retryCount || 0) < maxRetries
+      ) {
+        config._retryCount = (config._retryCount || 0) + 1;
+        await waitWithJitter(1000 * config._retryCount);
+        return client.request(config);
       }
-      const retryAfter = error.response.headers?.['retry-after'];
-      const defaultMsg = retryAfter
-        ? `Rate limit exceeded. Please wait ${retryAfter} seconds before trying again.`
-        : (error.response.data.message || (!rawText.startsWith('<') && rawText) || 'Too many requests. Please slow down and try again in a moment.');
-      error.response.data.message = defaultMsg;
-      error.message = defaultMsg;
-    }
 
-    if (error.response?.status === 401) {
-      const isAuthRoute = error.config?.url?.includes('/auth/login') || error.config?.url?.includes('/auth/register');
-      if (!isAuthRoute) {
-        localStorage.removeItem('homely_token');
-        localStorage.removeItem('homely_user');
-        if (storeInstance) {
-          storeInstance.dispatch({ type: 'auth/logout' });
+      // 3. Single-flight access token refresh on 401 (never on auth endpoints or already-retried requests)
+      if (
+        status === 401 &&
+        config &&
+        !config._retry &&
+        !config._skipAuthRefresh &&
+        !isAuthControlRoute(config.url || '')
+      ) {
+        config._retry = true;
+        try {
+          const freshToken = await refreshAccessToken(client);
+          config.headers = config.headers || {};
+          config.headers.Authorization = `Bearer ${freshToken}`;
+          return client.request(config);
+        } catch (refreshErr) {
+          return Promise.reject(refreshErr);
         }
       }
+
+      // 4. Friendly messages for 502/503/504
+      if (status === 502 || status === 503 || status === 504) {
+        if (!error.response.data || typeof error.response.data !== 'object') {
+          error.response.data = {};
+        }
+        if (!error.response.data.message) {
+          error.response.data.message = 'Backend server is waking up or temporarily unavailable. Please try again in a moment.';
+        }
+        error.message = error.response.data.message;
+      }
+
+      // 5. Friendly message for 429 rate limits
+      if (status === 429) {
+        const rawText = typeof error.response.data === 'string' ? error.response.data.trim() : '';
+        if (!error.response.data || typeof error.response.data !== 'object') {
+          error.response.data = {};
+        }
+        const retryAfter = error.response.headers?.['retry-after'];
+        const defaultMsg = retryAfter
+          ? `Rate limit exceeded. Please wait ${retryAfter} seconds before trying again.`
+          : (error.response.data.message || (!rawText.startsWith('<') && rawText) || 'Too many requests. Please slow down and try again in a moment.');
+        error.response.data.message = defaultMsg;
+        error.message = defaultMsg;
+      }
+
+      return Promise.reject(error);
     }
-    return Promise.reject(error);
-  }
-);
+  );
+};
+
+attachRecoveryInterceptors(api);
+
+export const _resetRefreshStateForTest = () => {
+  refreshPromise = null;
+  inMemoryAccessToken = null;
+};
 
 export default api;

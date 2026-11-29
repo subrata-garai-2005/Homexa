@@ -14,7 +14,7 @@ import fs from 'fs';
 
 const frontendDistPath = path.join(__dirname, '../Frontend/dist');
 
-import connectDB from './src/config/db.js';
+import connectDB, { closeDB } from './src/config/db.js';
 
 import authRoutes from './src/routes/authRoutes.js';
 import propertyRoutes from './src/routes/propertyRoutes.js';
@@ -23,15 +23,20 @@ import paymentRoutes from './src/routes/paymentRoutes.js';
 import aiRoutes from './src/routes/aiRoutes.js';
 import Property from './src/models/Property.js';
 import { apiLimiter } from './src/middleware/rateLimiter.js';
+import { requestContext, securityHeaders, requestTimeout, validateStartupEnv } from './src/middleware/security.js';
 import { getBaseUrl, prerenderRoute } from './src/utils/seoPrerender.js';
+import { logger } from './src/utils/logger.js';
+import { sendAlert } from './src/utils/monitor.js';
 
 const app = express();
 const PORT = process.env.PORT || 5000;
 
-// Security: Disable X-Powered-By header to hide backend technology
+// Security: Disable X-Powered-By header & apply hardened HTTP headers
 app.disable('x-powered-by');
+app.use(securityHeaders);
+app.use(requestContext);
 
-// Trust reverse proxies (EC2, Nginx, Load Balancers) to read client IP accurately
+// Trust reverse proxies (Cloudflare, Render, Nginx, Load Balancers) to read client IP accurately
 app.set('trust proxy', true);
 
 // Normalize trailing slashes: 301 permanent redirect /path/ to /path (exclude root '/')
@@ -52,8 +57,8 @@ app.use((req, res, next) => {
   next();
 });
 
-// Connect DB
-connectDB();
+// Request timeout guard
+app.use(requestTimeout());
 
 // Middleware - Dynamic CORS policy for seamless fullstack deployment across Cloudflare Pages, Render, and custom domains
 const corsOptions = {
@@ -74,11 +79,29 @@ app.use(express.json({
 app.use(express.urlencoded({ extended: true, limit: '10mb' }));
 app.use(cookieParser());
 
-// Request logger
-app.use((req, res, next) => {
-  console.log(`${req.method} ${req.path} - ${new Date().toISOString()}`);
-  next();
-});
+// Health (liveness) & Readiness (DB-backed) endpoints at both root and /api
+const handleHealth = (req, res) => {
+  res.status(200).json({
+    success: true,
+    status: 'healthy',
+    timestamp: new Date().toISOString(),
+    db: mongoose.connection.readyState === 1 ? 'connected' : 'disconnected',
+    uptime: Math.round(process.uptime())
+  });
+};
+
+const handleReady = (req, res) => {
+  const isDbConnected = mongoose.connection.readyState === 1;
+  res.status(isDbConnected ? 200 : 503).json({
+    success: isDbConnected,
+    status: isDbConnected ? 'ready' : 'not_ready',
+    db: isDbConnected ? 'connected' : 'disconnected',
+    timestamp: new Date().toISOString()
+  });
+};
+
+app.get(['/health', '/api/health'], handleHealth);
+app.get(['/ready', '/api/ready'], handleReady);
 
 // Routes
 app.get('/api', (req, res) => {
@@ -94,16 +117,6 @@ app.get('/api', (req, res) => {
       ai: '/api/ai'
     },
     docs: 'See README for API documentation'
-  });
-});
-
-app.get('/api/health', (req, res) => {
-  res.json({
-    success: true,
-    status: 'healthy',
-    timestamp: new Date().toISOString(),
-    db: mongoose.connection.readyState === 1 ? 'connected' : 'disconnected',
-    uptime: process.uptime()
   });
 });
 
@@ -396,8 +409,10 @@ app.use((req, res) => {
 
 // Global error handler
 app.use((err, req, res, next) => {
-  console.error('Global Error:', err);
-  
+  if (res.headersSent) {
+    return next(err);
+  }
+
   let message = err.message || 'Internal Server Error';
   let statusCode = err.statusCode || 500;
 
@@ -420,19 +435,91 @@ app.use((err, req, res, next) => {
     statusCode = 400;
   }
 
+  logger.error('unhandled_route_error', {
+    requestId: req.requestId,
+    method: req.method,
+    path: req.originalUrl,
+    statusCode,
+    errName: err.name,
+    errMessage: message
+  });
+
+  if (statusCode >= 500) {
+    sendAlert('http_5xx', `Server error on ${req.method} ${req.path}`, { statusCode, requestId: req.requestId }, 'error').catch(() => {});
+  }
+
   res.status(statusCode).json({
     success: false,
-    message,
+    message: statusCode >= 500 && process.env.NODE_ENV === 'production' ? 'Internal Server Error' : message,
+    requestId: req.requestId,
     ...(process.env.NODE_ENV === 'development' && { stack: err.stack })
   });
 });
 
-app.listen(PORT, '0.0.0.0', () => {
-  console.log(`
-🏡 Homexa Backend Started!
-🚀 Server: http://localhost:${PORT}
-📡 API: http://localhost:${PORT}/api
-🌍 Env: ${process.env.NODE_ENV || 'development'}
-💾 DB: ${mongoose.connection.readyState === 1 ? 'Connected' : 'Connecting...'}
-  `);
-});
+let serverInstance = null;
+
+export const startServer = async () => {
+  validateStartupEnv();
+  await connectDB();
+
+  serverInstance = app.listen(PORT, '0.0.0.0', () => {
+    logger.info('Homexa Backend Started', {
+      port: PORT,
+      db: mongoose.connection.readyState === 1 ? 'connected' : 'connecting'
+    });
+  });
+
+  serverInstance.keepAliveTimeout = 65000;
+  serverInstance.headersTimeout = 66000;
+  return serverInstance;
+};
+
+const gracefulShutdown = async (signal) => {
+  logger.warn(`Received ${signal}, initiating graceful shutdown...`);
+  const forceExitTimer = setTimeout(() => {
+    logger.error('Graceful shutdown timed out, forcing exit');
+    process.exit(1);
+  }, 10000);
+  forceExitTimer.unref?.();
+
+  try {
+    if (serverInstance) {
+      await new Promise((resolve) => serverInstance.close(resolve));
+    }
+    await closeDB();
+    clearTimeout(forceExitTimer);
+    process.exit(0);
+  } catch (err) {
+    logger.error('Error during graceful shutdown', { errMessage: err.message });
+    process.exit(1);
+  }
+};
+
+const isMainModule =
+  process.argv[1] &&
+  path.resolve(process.argv[1]) === path.resolve(__filename);
+
+if (isMainModule) {
+  process.on('SIGTERM', () => gracefulShutdown('SIGTERM'));
+  process.on('SIGINT', () => gracefulShutdown('SIGINT'));
+
+  process.on('unhandledRejection', (reason) => {
+    const msg = reason instanceof Error ? reason.message : String(reason);
+    logger.error('Unhandled Promise Rejection', { errMessage: msg });
+    sendAlert('unhandled_rejection', 'Unhandled Promise Rejection in backend', { errMessage: msg }, 'critical').catch(() => {});
+  });
+
+  process.on('uncaughtException', (err) => {
+    logger.error('Uncaught Exception', { errMessage: err.message });
+    sendAlert('uncaught_exception', 'Uncaught Exception in backend', { errMessage: err.message }, 'critical').catch(() => {});
+    gracefulShutdown('uncaughtException');
+  });
+
+  startServer().catch((err) => {
+    logger.error('Startup failed', { errMessage: err.message });
+    process.exit(1);
+  });
+}
+
+export { app };
+export default app;

@@ -2,11 +2,12 @@ services:
   - type: web
     name: homexa-backend
     env: node
-    plan: free
+    # Always-on starter plan recommended for production to eliminate free-tier 15-minute idle spin-down and 30-60s cold starts.
+    plan: starter
     rootDir: Backend
     buildCommand: npm install
     startCommand: npm start
-    healthCheckPath: /api/health
+    healthCheckPath: /api/ready
     autoDeploy: true
     envVars:
       - key: NODE_ENV
@@ -17,9 +18,17 @@ services:
         sync: false
       - key: JWT_SECRET
         generateValue: true
-      - key: JWT_EXPIRE
-        value: 7d
+      - key: JWT_ACCESS_EXPIRE
+        value: 15m
+      - key: REFRESH_TOKEN_TTL_DAYS
+        value: "30"
+      - key: COOKIE_SAME_SITE
+        value: lax
+      - key: REQUEST_TIMEOUT_MS
+        value: "25000"
       - key: FRONTEND_URL
+        sync: false
+      - key: ALERT_WEBHOOK_URL
         sync: false
       - key: IMAGEKIT_PUBLIC_KEY
         sync: false

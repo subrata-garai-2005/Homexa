@@ -1,5 +1,5 @@
 import { BrowserRouter as Router, Routes, Route, Navigate, useLocation } from 'react-router-dom';
-import { useSelector } from 'react-redux';
+import { useSelector, useDispatch } from 'react-redux';
 import { lazy, Suspense, useEffect } from 'react';
 import Navbar from './components/common/Navbar';
 import Footer from './components/common/Footer';
@@ -8,6 +8,8 @@ import AskHomexa from './components/ai/AskHomexa';
 import MobileBottomNav from './components/common/MobileBottomNav';
 import Toaster from './components/common/Toaster';
 import CommandPalette from './components/common/CommandPalette';
+import NetworkBanner from './components/common/NetworkBanner';
+import { restoreSession } from './store/slices/authSlice';
 
 const Properties = lazy(() => import('./pages/Properties'));
 const PropertyDetails = lazy(() => import('./pages/PropertyDetails'));
@@ -29,9 +31,18 @@ const RouteFallback = () => (
 );
 
 const ProtectedRoute = ({ children }) => {
-  const { isAuthenticated } = useSelector(s => s.auth);
+  const { isAuthenticated, sessionChecking, sessionExpiredReason } = useSelector(s => s.auth);
   const location = useLocation();
-  if (!isAuthenticated) return <Navigate to="/login" state={{ from: location }} replace />;
+  if (sessionChecking) return <RouteFallback />;
+  if (!isAuthenticated) {
+    return (
+      <Navigate
+        to="/login"
+        state={{ from: location, sessionExpired: Boolean(sessionExpiredReason) }}
+        replace
+      />
+    );
+  }
   return children;
 };
 
@@ -72,16 +83,20 @@ const AnimatedRoutes = () => {
 };
 
 function App() {
+  const dispatch = useDispatch();
+
   useEffect(() => {
+    dispatch(restoreSession());
     if (import.meta.env.PROD) {
       const base = (import.meta.env.VITE_API_URL || '/api').replace(/\/+$/, '');
       fetch(`${base}/health`).catch(() => {});
     }
-  }, []);
+  }, [dispatch]);
 
   return (
     <Router>
       <div className="min-h-screen flex flex-col pb-16 md:pb-0">
+        <NetworkBanner />
         <Navbar />
         <AnimatedRoutes />
         <Footer />
