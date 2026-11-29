@@ -11,24 +11,39 @@ import SEO from '../components/common/SEO';
 const Properties = () => {
   const dispatch = useDispatch();
   const { properties, loading, pagination, filters } = useSelector(s => s.properties);
-  const [searchParams] = useSearchParams();
+  const [searchParams, setSearchParams] = useSearchParams();
   const [viewMode, setViewMode] = useState('grid'); // grid | map
   const [page, setPage] = useState(1);
 
+  const searchKey = searchParams.toString();
+
+  // Sync URL query params into Redux filters only when the URL query itself changes
   useEffect(() => {
-    const params = Object.fromEntries(searchParams.entries());
+    const params = new URLSearchParams(searchKey);
     const updates = {};
-    if (params.city && params.city !== filters.city) updates.city = params.city;
-    if (params.propertyType && params.propertyType !== filters.propertyType) updates.propertyType = params.propertyType;
-    if (params.search && params.search !== filters.search) updates.search = params.search;
+    if (params.has('city')) updates.city = params.get('city') || '';
+    if (params.has('propertyType')) updates.propertyType = params.get('propertyType') || 'all';
+    if (params.has('search')) updates.search = params.get('search') || '';
+    if (params.has('maxPrice')) updates.maxPrice = params.get('maxPrice') || '';
+    if (params.has('minPrice')) updates.minPrice = params.get('minPrice') || '';
     if (Object.keys(updates).length > 0) {
       dispatch(setFilters(updates));
     }
-  }, [searchParams, dispatch, filters.city, filters.propertyType, filters.search]);
+  }, [searchKey, dispatch]);
 
+  // Debounce property fetching to prevent per-keystroke API request bursts
   useEffect(() => {
-    dispatch(fetchProperties({ ...filters, page, limit: 12 }));
+    const timer = setTimeout(() => {
+      dispatch(fetchProperties({ ...filters, page, limit: 12 }));
+    }, 250);
+    return () => clearTimeout(timer);
   }, [dispatch, page, filters]);
+
+  const handleClearAll = () => {
+    setPage(1);
+    dispatch(clearFilters());
+    if (searchKey) setSearchParams({});
+  };
 
   const handleSearch = (newFilters) => {
     setPage(1);
@@ -124,7 +139,7 @@ const Properties = () => {
                 <h3 className="font-semibold text-lg text-gray-900 dark:text-white">No stays found</h3>
                 <p className="text-gray-600 dark:text-gray-400 text-sm mt-1 mb-4">Try adjusting your filters or search</p>
                 <button
-                  onClick={() => dispatch(clearFilters())}
+                  onClick={handleClearAll}
                   className="px-5 py-2.5 rounded-full bg-primary-600 hover:bg-primary-700 text-white text-sm font-semibold shadow-md transition-all cursor-pointer"
                 >
                   Clear all filters

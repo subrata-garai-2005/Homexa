@@ -71,7 +71,9 @@ const PropertyForm = () => {
       price: selectedProperty.price?.toString() || '',
       priceUnit: selectedProperty.priceUnit || 'night',
       propertyType: selectedProperty.propertyType || 'apartment',
-      amenities: selectedProperty.amenities || [],
+      amenities: (selectedProperty.amenities || []).map(a =>
+        typeof a === 'string' ? a : (a?.icon || a?.name || '').toLowerCase()
+      ).filter(Boolean),
       bedrooms: selectedProperty.bedrooms || 1,
       beds: selectedProperty.beds || 1,
       bathrooms: selectedProperty.bathrooms || 1,

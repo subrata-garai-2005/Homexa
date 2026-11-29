@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { useSelector, useDispatch } from 'react-redux';
+import { useSelector } from 'react-redux';
 import {
   FiSearch,
   FiHome,
@@ -17,7 +17,6 @@ import {
   FiX
 } from 'react-icons/fi';
 import { useTheme } from '../../context/ThemeContext';
-import { fetchProperties } from '../../store/slices/propertySlice';
 
 const POPULAR_DESTINATIONS = [
   { name: 'Goa', state: 'Goa', subtitle: '120+ beach villas & stays' },
@@ -36,7 +35,6 @@ const CommandPalette = () => {
   const listRef = useRef(null);
 
   const navigate = useNavigate();
-  const dispatch = useDispatch();
   const { theme, toggleTheme } = useTheme();
   const { user } = useSelector(s => s.auth);
 
@@ -88,7 +86,6 @@ const CommandPalette = () => {
       icon: FiCompass,
       category: 'Explore',
       action: () => {
-        dispatch(fetchProperties({ limit: 12 }));
         navigate('/properties');
       }
     },
@@ -150,7 +147,7 @@ const CommandPalette = () => {
       category: 'Preferences',
       action: () => toggleTheme()
     }
-  ], [dispatch, navigate, theme, toggleTheme, user]);
+  ], [navigate, theme, toggleTheme, user]);
 
   // Filtered destinations
   const filteredDestinations = useMemo(() => {

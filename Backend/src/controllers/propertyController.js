@@ -7,6 +7,9 @@ const escapeRegex = (str) => String(str || '').replace(/[.*+?^${}()|[\]\\]/g, '\
 
 export const getProperties = async (req, res) => {
   try {
+    if (mongoose.connection.readyState === 0 || mongoose.connection.readyState === 3) {
+      return res.status(503).json({ success: false, message: 'Database is currently unavailable' });
+    }
     const {
       search,
       city,
@@ -121,6 +124,9 @@ export const getProperties = async (req, res) => {
 
 export const getPropertyById = async (req, res) => {
   try {
+    if (mongoose.connection.readyState === 0 || mongoose.connection.readyState === 3) {
+      return res.status(503).json({ success: false, message: 'Database is currently unavailable' });
+    }
     const property = await Property.findById(req.params.id)
       .populate('host', 'name avatar email bio isHost')
       .populate('reviews.user', 'name avatar');
@@ -217,7 +223,11 @@ export const createProperty = async (req, res) => {
     res.status(201).json({ success: true, message: 'Property created', property: populated });
   } catch (error) {
     console.error('Create property error:', error);
-    res.status(500).json({ success: false, message: error.message || 'Failed to create property' });
+    const statusCode = error.name === 'ValidationError' ? 400 : 500;
+    const message = error.name === 'ValidationError'
+      ? Object.values(error.errors).map(e => e.message).join(', ')
+      : (error.message || 'Failed to create property');
+    res.status(statusCode).json({ success: false, message });
   }
 };
 
@@ -380,7 +390,7 @@ export const createPropertyReview = async (req, res) => {
     // Recalculate average rating & count
     const totalReviews = property.reviews.length;
     const avgRating = totalReviews > 0
-      ? Number((property.reviews.reduce((acc, item) => item.rating + acc, 0) / totalReviews).toFixed(1))
+      ? Number((property.reviews.reduce((acc, item) => (item.rating || 0) + acc, 0) / totalReviews).toFixed(1))
       : 5;
 
     property.rating = {
@@ -432,7 +442,7 @@ export const deletePropertyReview = async (req, res) => {
     // Recalculate average rating & count
     const totalReviews = property.reviews.length;
     const avgRating = totalReviews > 0
-      ? Number((property.reviews.reduce((acc, item) => item.rating + acc, 0) / totalReviews).toFixed(1))
+      ? Number((property.reviews.reduce((acc, item) => (item.rating || 0) + acc, 0) / totalReviews).toFixed(1))
       : 4.8;
 
     property.rating = {

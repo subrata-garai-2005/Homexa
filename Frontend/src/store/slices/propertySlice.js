@@ -2,6 +2,98 @@ import { createSlice, createAsyncThunk } from '@reduxjs/toolkit';
 import api from '../../api/axios';
 import { RANDOM_STAYS } from '../../data/mockStays';
 
+const isMockId = (id) => {
+  const str = String(id || '');
+  return str.startsWith('stay-') || str.startsWith('mock');
+};
+
+const normalizeTypeForFallback = (type) => {
+  const t = String(type || '').toLowerCase();
+  const aliases = {
+    flat: 'apartment',
+    'guest-house': 'unique',
+    hotel: 'luxury',
+  };
+  return aliases[t] || t;
+};
+
+const extractAmenityTokens = (amenities = []) =>
+  amenities.map(a => (typeof a === 'string' ? a : `${a?.icon || ''} ${a?.name || ''}`).toLowerCase());
+
+const filterMockStays = (params = {}) => {
+  let filtered = [...RANDOM_STAYS];
+  if (params.city) {
+    const qCity = params.city.toLowerCase().trim();
+    filtered = filtered.filter(p =>
+      p.location?.city?.toLowerCase().includes(qCity) ||
+      p.location?.state?.toLowerCase().includes(qCity) ||
+      p.title?.toLowerCase().includes(qCity)
+    );
+  }
+  if (params.propertyType && params.propertyType !== 'all') {
+    const targetType = params.propertyType.toLowerCase();
+    filtered = filtered.filter(p => {
+      const rawType = p.propertyType?.toLowerCase();
+      return rawType === targetType || normalizeTypeForFallback(rawType) === targetType;
+    });
+  }
+  if (params.search) {
+    const q = params.search.toLowerCase().trim();
+    filtered = filtered.filter(p =>
+      p.title?.toLowerCase().includes(q) ||
+      p.description?.toLowerCase().includes(q) ||
+      p.location?.city?.toLowerCase().includes(q) ||
+      p.location?.state?.toLowerCase().includes(q)
+    );
+  }
+  if (params.minPrice) {
+    const min = Number(params.minPrice);
+    if (!isNaN(min)) filtered = filtered.filter(p => Number(p.price) >= min);
+  }
+  if (params.maxPrice) {
+    const max = Number(params.maxPrice);
+    if (!isNaN(max)) filtered = filtered.filter(p => Number(p.price) <= max);
+  }
+  if (params.bedrooms) {
+    const beds = Number(params.bedrooms);
+    if (!isNaN(beds)) filtered = filtered.filter(p => Number(p.bedrooms) >= beds);
+  }
+  if (params.amenities && params.amenities.length > 0) {
+    const required = Array.isArray(params.amenities)
+      ? params.amenities
+      : String(params.amenities).split(',').map(s => s.trim()).filter(Boolean);
+    if (required.length > 0) {
+      filtered = filtered.filter(p => {
+        const tokens = extractAmenityTokens(p.amenities).join(' ');
+        return required.every(req => tokens.includes(req.toLowerCase()));
+      });
+    }
+  }
+  if (params.sort === 'price_low') {
+    filtered.sort((a, b) => (a.price || 0) - (b.price || 0));
+  } else if (params.sort === 'price_high') {
+    filtered.sort((a, b) => (b.price || 0) - (a.price || 0));
+  } else if (params.sort === 'rating') {
+    filtered.sort((a, b) => (b.rating?.average || 0) - (a.rating?.average || 0));
+  }
+
+  const page = Math.max(1, Number(params.page) || 1);
+  const limit = Math.max(1, Number(params.limit) || 12);
+  const startIndex = (page - 1) * limit;
+  const paginated = filtered.slice(startIndex, startIndex + limit);
+
+  return {
+    success: true,
+    properties: paginated,
+    pagination: {
+      total: filtered.length,
+      page,
+      pages: Math.ceil(filtered.length / limit) || 1,
+      limit
+    }
+  };
+};
+
 export const fetchProperties = createAsyncThunk('properties/fetchAll', async (params = {}) => {
   try {
     const res = await api.get('/properties', { params });
@@ -9,54 +101,30 @@ export const fetchProperties = createAsyncThunk('properties/fetchAll', async (pa
       return res.data;
     }
     // If backend returned 0 properties and no filters were applied, fallback to RANDOM_STAYS
-    if (!params.city && (!params.propertyType || params.propertyType === 'all') && !params.search) {
-      return {
-        success: true,
-        properties: RANDOM_STAYS,
-        pagination: { total: RANDOM_STAYS.length, page: 1, pages: 1, limit: 12 }
-      };
+    if (
+      !params.city &&
+      (!params.propertyType || params.propertyType === 'all') &&
+      !params.search &&
+      !params.minPrice &&
+      !params.maxPrice &&
+      !params.bedrooms &&
+      (!params.amenities || params.amenities.length === 0)
+    ) {
+      return filterMockStays(params);
     }
     return res.data;
   } catch (err) {
     console.warn('Backend unavailable, using fallback stays:', err.message);
-    let filtered = [...RANDOM_STAYS];
-    if (params.city) {
-      const qCity = params.city.toLowerCase().trim();
-      filtered = filtered.filter(p =>
-        p.location?.city?.toLowerCase().includes(qCity) ||
-        p.location?.state?.toLowerCase().includes(qCity) ||
-        p.title?.toLowerCase().includes(qCity)
-      );
-    }
-    if (params.propertyType && params.propertyType !== 'all') {
-      filtered = filtered.filter(p => p.propertyType?.toLowerCase() === params.propertyType.toLowerCase());
-    }
-    if (params.search) {
-      const q = params.search.toLowerCase().trim();
-      filtered = filtered.filter(p =>
-        p.title?.toLowerCase().includes(q) ||
-        p.location?.city?.toLowerCase().includes(q)
-      );
-    }
-    const page = Number(params.page) || 1;
-    const limit = Number(params.limit) || 12;
-    const startIndex = (page - 1) * limit;
-    const paginated = filtered.slice(startIndex, startIndex + limit);
-
-    return {
-      success: true,
-      properties: paginated,
-      pagination: {
-        total: filtered.length,
-        page,
-        pages: Math.ceil(filtered.length / limit) || 1,
-        limit
-      }
-    };
+    return filterMockStays(params);
   }
 });
 
 export const fetchPropertyById = createAsyncThunk('properties/fetchById', async (id, { rejectWithValue }) => {
+  if (isMockId(id)) {
+    const fallback = RANDOM_STAYS.find(p => p._id === id);
+    if (fallback) return fallback;
+    return rejectWithValue('Property not found');
+  }
   try {
     const res = await api.get(`/properties/${id}`);
     return res.data.property;
@@ -146,6 +214,9 @@ const propertySlice = createSlice({
     },
     clearSelectedProperty: (state) => {
       state.selectedProperty = null;
+    },
+    setSelectedProperty: (state, action) => {
+      state.selectedProperty = action.payload;
     }
   },
   extraReducers: (builder) => {
@@ -190,5 +261,5 @@ const propertySlice = createSlice({
   }
 });
 
-export const { setFilters, clearFilters, clearSelectedProperty } = propertySlice.actions;
+export const { setFilters, clearFilters, clearSelectedProperty, setSelectedProperty } = propertySlice.actions;
 export default propertySlice.reducer;

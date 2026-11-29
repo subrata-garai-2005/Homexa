@@ -30,8 +30,12 @@ const hasFileExtension = (pathname) => /\.[a-zA-Z0-9]{1,8}$/.test(pathname);
 const buildForwardHeaders = (request, url) => {
   const forwardHeaders = new Headers(request.headers);
   forwardHeaders.delete('host');
-  const clientIp = request.headers.get('cf-connecting-ip') || request.headers.get('x-forwarded-for') || '';
+  const clientIp =
+    request.headers.get('cf-connecting-ip') ||
+    request.headers.get('x-forwarded-for')?.split(',')[0]?.trim() ||
+    '';
   if (clientIp) {
+    forwardHeaders.set('X-Homexa-Client-IP', clientIp);
     forwardHeaders.set('X-Forwarded-For', clientIp);
     forwardHeaders.set('CF-Connecting-IP', clientIp);
   }
@@ -103,6 +107,10 @@ export default {
         const resHeaders = new Headers(response.headers);
         resHeaders.set('Access-Control-Allow-Origin', '*');
         resHeaders.set('Access-Control-Allow-Credentials', 'true');
+        resHeaders.set(
+          'Access-Control-Expose-Headers',
+          'Retry-After, RateLimit-Limit, RateLimit-Remaining, RateLimit-Reset'
+        );
         return new Response(response.body, {
           status: response.status,
           statusText: response.statusText,

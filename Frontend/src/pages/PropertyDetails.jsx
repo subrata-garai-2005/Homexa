@@ -1,7 +1,7 @@
 import { useEffect, useState, useMemo } from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
 import { useDispatch, useSelector } from 'react-redux';
-import { fetchPropertyById } from '../store/slices/propertySlice';
+import { fetchPropertyById, setSelectedProperty } from '../store/slices/propertySlice';
 import { toggleWishlist } from '../store/slices/authSlice';
 import api from '../api/axios';
 import PropertyMap from '../components/map/PropertyMap';
@@ -22,11 +22,33 @@ const amenityIcons = {
   wifi: FiWifi,
   kitchen: FiCoffee,
   ac: FiWind,
+  ac_unit: FiWind,
   tv: FiTv,
   pool: FiDroplet,
   parking: FiHome,
+  local_parking: FiHome,
   workspace: FiHome,
+  washer: FiDroplet,
+  local_laundry_service: FiDroplet,
   default: FiCheck
+};
+
+const getImageUrl = (img) => (typeof img === 'string' ? img : img?.url || '');
+
+const normalizeAmenity = (amenity) => {
+  if (typeof amenity === 'string') {
+    const key = amenity.trim().toLowerCase();
+    return {
+      key,
+      label: amenity.replace(/_/g, ' ')
+    };
+  }
+  if (amenity && typeof amenity === 'object') {
+    const key = String(amenity.icon || amenity.name || '').trim().toLowerCase();
+    const label = String(amenity.name || amenity.icon || '').replace(/_/g, ' ');
+    return { key, label };
+  }
+  return { key: '', label: '' };
 };
 
 const PropertyDetails = () => {
@@ -101,6 +123,10 @@ const PropertyDetails = () => {
       toast.warning('Hosts cannot review their own property');
       return;
     }
+    if (isMockProperty) {
+      toast.info('Reviews are only available on live listed properties');
+      return;
+    }
     if (!reviewComment.trim()) {
       toast.warning('Please enter your review comment');
       return;
@@ -116,7 +142,11 @@ const PropertyDetails = () => {
       setReviewMsg(successMsg);
       toast.success(successMsg);
       setTimeout(() => setReviewMsg(''), 5000);
-      dispatch(fetchPropertyById(property._id));
+      if (res.data?.property) {
+        dispatch(setSelectedProperty(res.data.property));
+      } else {
+        dispatch(fetchPropertyById(property._id));
+      }
     } catch (err) {
       const msg = err.response?.data?.message || 'Failed to submit review';
       if (err.response?.status === 400 || err.response?.status === 403) {
@@ -188,7 +218,11 @@ const PropertyDetails = () => {
       const res = await api.delete(`/properties/${property._id}/reviews/${reviewId}`);
       toast.success(res.data?.message || 'Review deleted successfully');
       setReviewComment('');
-      dispatch(fetchPropertyById(property._id));
+      if (res.data?.property) {
+        dispatch(setSelectedProperty(res.data.property));
+      } else {
+        dispatch(fetchPropertyById(property._id));
+      }
     } catch (err) {
       toast.error(err.response?.data?.message || 'Failed to delete review');
     } finally {
@@ -206,7 +240,11 @@ const PropertyDetails = () => {
     try {
       const res = await api.post(`/properties/${property._id}/reviews/${reviewId}/helpful`);
       toast.success(res.data?.message || 'Feedback recorded');
-      dispatch(fetchPropertyById(property._id));
+      if (res.data?.property) {
+        dispatch(setSelectedProperty(res.data.property));
+      } else {
+        dispatch(fetchPropertyById(property._id));
+      }
     } catch (err) {
       toast.error(err.response?.data?.message || 'Failed to update feedback');
     } finally {
@@ -221,6 +259,10 @@ const PropertyDetails = () => {
     if (!isAuthenticated) {
       toast.info('Please log in to save stays to your wishlist');
       navigate('/login');
+      return;
+    }
+    if (isMockProperty) {
+      toast.info('Sample preview stays cannot be added to your account wishlist');
       return;
     }
     if (property?._id) {
@@ -263,8 +305,9 @@ const PropertyDetails = () => {
 
   useEffect(() => {
     let active = true;
-    if (checkIn && checkOut && property && pricing) {
-      if (!isMockProperty && property._id) {
+    const validNights = checkIn && checkOut && differenceInDays(new Date(checkOut), new Date(checkIn)) > 0;
+    if (validNights && property?._id) {
+      if (!isMockProperty) {
         api.get(`/bookings/availability?propertyId=${property._id}&checkIn=${checkIn}&checkOut=${checkOut}`)
           .then(res => {
             if (active) setAvailability(res.data);
@@ -293,9 +336,13 @@ const PropertyDetails = () => {
     return () => {
       active = false;
     };
-  }, [checkIn, checkOut, property, isMockProperty, pricing]);
+  }, [checkIn, checkOut, property?._id, isMockProperty]);
 
   const handleBooking = async () => {
+    if (isMockProperty) {
+      toast.info('This is a sample preview stay. Please select a live property listing to complete a booking.');
+      return;
+    }
     if (!isAuthenticated) {
       toast.info('Please log in to reserve this stay');
       navigate('/login');
@@ -507,7 +554,7 @@ const PropertyDetails = () => {
             className="md:col-span-3 md:row-span-2 relative group cursor-pointer overflow-hidden"
           >
             <img
-              src={images[0]?.url || images[0] || 'https://images.unsplash.com/photo-1522708323590-d24dbb6b0267?auto=format&fit=crop&w=1200'}
+              src={getImageUrl(images[0]) || 'https://images.unsplash.com/photo-1522708323590-d24dbb6b0267?auto=format&fit=crop&w=1200'}
               alt={property.title}
               className="w-full h-full object-cover group-hover:scale-105 group-hover:brightness-95 transition-all duration-500"
             />
@@ -518,7 +565,7 @@ const PropertyDetails = () => {
             className="hidden md:block relative group cursor-pointer overflow-hidden"
           >
             <img
-              src={images[1]?.url || images[0]?.url || 'https://images.unsplash.com/photo-1560448204-e02f11c3d0e2?auto=format&fit=crop&w=600'}
+              src={getImageUrl(images[1]) || getImageUrl(images[0]) || 'https://images.unsplash.com/photo-1560448204-e02f11c3d0e2?auto=format&fit=crop&w=600'}
               alt=""
               className="w-full h-full object-cover group-hover:scale-105 group-hover:brightness-95 transition-all duration-500"
             />
@@ -528,7 +575,7 @@ const PropertyDetails = () => {
             className="hidden md:block relative group cursor-pointer overflow-hidden"
           >
             <img
-              src={images[2]?.url || images[0]?.url || 'https://images.unsplash.com/photo-1499793983690-e29da59ef1c2?auto=format&fit=crop&w=600'}
+              src={getImageUrl(images[2]) || getImageUrl(images[0]) || 'https://images.unsplash.com/photo-1499793983690-e29da59ef1c2?auto=format&fit=crop&w=600'}
               alt=""
               className="w-full h-full object-cover group-hover:scale-105 group-hover:brightness-95 transition-all duration-500"
             />
@@ -551,7 +598,7 @@ const PropertyDetails = () => {
                 <h2 className="font-semibold text-[22px] text-gray-900 dark:text-white">Hosted by {property.host?.name || 'Host'}</h2>
                 <p className="text-gray-600 dark:text-gray-400 text-sm mt-1">{property.maxGuests} guests • {property.bedrooms} bedrooms • {property.beds} beds • {property.bathrooms} bathrooms</p>
               </div>
-              <img src={property.host?.avatar || `https://ui-avatars.com/api/?name=${property.host?.name || 'Host'}&background=FF385C&color=fff`} alt="host" className="w-14 h-14 rounded-full object-cover" />
+              <img src={property.host?.avatar || `https://ui-avatars.com/api/?name=${encodeURIComponent(property.host?.name || 'Host')}&background=FF385C&color=fff`} alt="host" className="w-14 h-14 rounded-full object-cover" />
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-6 pb-8 border-b border-gray-200 dark:border-gray-800">
@@ -577,11 +624,13 @@ const PropertyDetails = () => {
             <div className="pb-8 border-b border-gray-200 dark:border-gray-800">
               <h3 className="font-semibold text-[20px] mb-6 text-gray-900 dark:text-white">What this place offers</h3>
               <div className="grid grid-cols-2 gap-4">
-                {(property.amenities || []).map(amenity => {
-                  const Icon = amenityIcons[amenity] || amenityIcons.default;
+                {(property.amenities || []).map((amenity, idx) => {
+                  const { key, label } = normalizeAmenity(amenity);
+                  if (!label) return null;
+                  const Icon = amenityIcons[key] || amenityIcons.default;
                   return (
-                    <div key={amenity} className="flex items-center gap-4 text-[15px] text-gray-700 dark:text-gray-300">
-                      <Icon className="w-5 h-5 text-gray-600 dark:text-gray-400" /> <span className="capitalize">{amenity.replace('_', ' ')}</span>
+                    <div key={`${label}-${idx}`} className="flex items-center gap-4 text-[15px] text-gray-700 dark:text-gray-300">
+                      <Icon className="w-5 h-5 text-gray-600 dark:text-gray-400" /> <span className="capitalize">{label}</span>
                     </div>
                   );
                 })}
@@ -600,7 +649,7 @@ const PropertyDetails = () => {
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-8">
                 <div className="flex items-center gap-3">
                   <div className="flex items-center gap-2 text-2xl sm:text-3xl font-bold text-gray-900 dark:text-white">
-                    <FiStar className="fill-amber-400 text-amber-400 w-7 h-7 sm:w-8 h-8" />
+                    <FiStar className="fill-amber-400 text-amber-400 w-7 h-7 sm:w-8 sm:h-8" />
                     <span>{property.rating?.average ? Number(property.rating.average).toFixed(1) : '4.8'}</span>
                   </div>
                   <span className="text-gray-300 dark:text-gray-600 text-2xl">•</span>
@@ -815,7 +864,7 @@ const PropertyDetails = () => {
 
                 {isAuthenticated ? (
                   <form onSubmit={handleReviewSubmit} className="space-y-4">
-                    {isHostOfProperty && (
+                    {isHostOfProperty && isDev && (
                       <div className="p-3 bg-blue-50 dark:bg-blue-950/40 border border-blue-200 dark:border-blue-800 rounded-xl text-xs text-blue-700 dark:text-blue-300 flex items-center gap-2">
                         <span className="font-semibold px-2 py-0.5 bg-blue-200 dark:bg-blue-800 rounded-md text-[10px] uppercase">Host Mode</span>
                         <span>You are the host of this listing. Review submission is allowed in development for testing purposes.</span>

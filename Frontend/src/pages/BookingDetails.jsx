@@ -10,6 +10,11 @@ import {
 import { format } from 'date-fns';
 import { toast } from '../utils/toast';
 
+const formatSafeDate = (dateVal, pattern) => {
+  const d = new Date(dateVal);
+  return isNaN(d.getTime()) ? 'N/A' : format(d, pattern);
+};
+
 const BookingDetails = () => {
   const { id } = useParams();
   const [searchParams] = useSearchParams();
@@ -86,12 +91,12 @@ const BookingDetails = () => {
                       ? 'bg-amber-50 dark:bg-amber-950/40 text-amber-700 dark:text-amber-300 border-amber-200 dark:border-amber-800' 
                       : 'bg-red-50 dark:bg-red-950/40 text-red-700 dark:text-red-300 border-red-200 dark:border-red-800'
                 }`}>
-                  {booking.status.toUpperCase()}
+                  {(booking.status || 'pending').toUpperCase()}
                 </span>
               </div>
 
               <img 
-                src={property?.images?.[0]?.url || 'https://images.unsplash.com/photo-1522708323590-d24dbb6b0267?auto=format&fit=crop&w=800'} 
+                src={property?.images?.[0]?.url || (typeof property?.images?.[0] === 'string' ? property.images[0] : '') || 'https://images.unsplash.com/photo-1522708323590-d24dbb6b0267?auto=format&fit=crop&w=800'} 
                 alt={property?.title} 
                 className="w-full h-64 object-cover rounded-2xl mb-6" 
               />
@@ -99,12 +104,12 @@ const BookingDetails = () => {
               <div className="grid grid-cols-3 gap-4">
                 <div className="bg-gray-50 dark:bg-gray-800/60 rounded-xl p-4 border border-transparent dark:border-gray-700/50">
                   <p className="text-xs text-gray-500 dark:text-gray-400 uppercase tracking-wide font-medium">Check-in</p>
-                  <p className="font-semibold mt-1 text-gray-900 dark:text-white">{format(new Date(booking.checkIn), 'EEE, MMM dd, yyyy')}</p>
+                  <p className="font-semibold mt-1 text-gray-900 dark:text-white">{formatSafeDate(booking.checkIn, 'EEE, MMM dd, yyyy')}</p>
                   <p className="text-sm text-gray-600 dark:text-gray-400 mt-1">3:00 PM</p>
                 </div>
                 <div className="bg-gray-50 dark:bg-gray-800/60 rounded-xl p-4 border border-transparent dark:border-gray-700/50">
                   <p className="text-xs text-gray-500 dark:text-gray-400 uppercase tracking-wide font-medium">Check-out</p>
-                  <p className="font-semibold mt-1 text-gray-900 dark:text-white">{format(new Date(booking.checkOut), 'EEE, MMM dd, yyyy')}</p>
+                  <p className="font-semibold mt-1 text-gray-900 dark:text-white">{formatSafeDate(booking.checkOut, 'EEE, MMM dd, yyyy')}</p>
                   <p className="text-sm text-gray-600 dark:text-gray-400 mt-1">11:00 AM</p>
                 </div>
                 <div className="bg-gray-50 dark:bg-gray-800/60 rounded-xl p-4 border border-transparent dark:border-gray-700/50">
@@ -123,11 +128,11 @@ const BookingDetails = () => {
               <div className="space-y-3 text-sm">
                 <div className="flex justify-between">
                   <span className="text-gray-600">Booking ID</span>
-                  <span className="font-mono font-medium">{booking._id.slice(-8).toUpperCase()}</span>
+                  <span className="font-mono font-medium">{booking._id?.slice(-8).toUpperCase()}</span>
                 </div>
                 <div className="flex justify-between">
                   <span className="text-gray-600">Booked on</span>
-                  <span>{format(new Date(booking.createdAt), 'MMM dd, yyyy')}</span>
+                  <span>{formatSafeDate(booking.createdAt, 'MMM dd, yyyy')}</span>
                 </div>
                 <div className="flex justify-between">
                   <span className="text-gray-600">Nights</span>
@@ -184,7 +189,7 @@ const BookingDetails = () => {
               <h3 className="font-semibold mb-3">{isHost ? 'Guest' : 'Host'} info</h3>
               <div className="flex gap-3">
                 <img 
-                  src={(isHost ? booking.guest?.avatar : booking.host?.avatar) || `https://ui-avatars.com/api/?name=${isHost ? booking.guest?.name : booking.host?.name}&background=random`} 
+                  src={(isHost ? booking.guest?.avatar : booking.host?.avatar) || `https://ui-avatars.com/api/?name=${encodeURIComponent((isHost ? booking.guest?.name : booking.host?.name) || (isHost ? 'Guest' : 'Host'))}&background=random`} 
                   alt="" 
                   className="w-12 h-12 rounded-full" 
                 />

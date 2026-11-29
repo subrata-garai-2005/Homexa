@@ -1,16 +1,17 @@
 import dotenv from 'dotenv';
-dotenv.config();
+import path from 'path';
+import { fileURLToPath } from 'url';
+
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
+dotenv.config({ path: path.join(__dirname, '.env') });
 
 import express from 'express';
 import cors from 'cors';
 import cookieParser from 'cookie-parser';
 import mongoose from 'mongoose';
-import path from 'path';
 import fs from 'fs';
-import { fileURLToPath } from 'url';
 
-const __filename = fileURLToPath(import.meta.url);
-const __dirname = path.dirname(__filename);
 const frontendDistPath = path.join(__dirname, '../Frontend/dist');
 
 import connectDB from './src/config/db.js';
@@ -55,13 +56,15 @@ app.use((req, res, next) => {
 connectDB();
 
 // Middleware - Dynamic CORS policy for seamless fullstack deployment across Cloudflare Pages, Render, and custom domains
-app.use(cors({
+const corsOptions = {
   origin: true,
   credentials: true,
   methods: ['GET', 'POST', 'PUT', 'DELETE', 'PATCH', 'OPTIONS'],
-  allowedHeaders: ['Content-Type', 'Authorization', 'X-Requested-With', 'Accept', 'Origin']
-}));
-app.options('*', cors());
+  allowedHeaders: ['Content-Type', 'Authorization', 'X-Requested-With', 'Accept', 'Origin'],
+  exposedHeaders: ['Retry-After', 'RateLimit-Limit', 'RateLimit-Remaining', 'RateLimit-Reset']
+};
+app.use(cors(corsOptions));
+app.options('*', cors(corsOptions));
 app.use(express.json({ 
   limit: '10mb',
   verify: (req, res, buf) => {
@@ -171,7 +174,7 @@ app.get(['/sitemap.xml', '//sitemap.xml'], async (req, res) => {
     let properties = [];
     if (mongoose.connection?.readyState === 1) {
       try {
-        properties = await Property.find({ isActive: { $ne: false } }, '_id updatedAt')
+        properties = await Property.find({ isAvailable: { $ne: false } }, '_id updatedAt')
           .lean()
           .maxTimeMS(2000);
       } catch (err) {

@@ -17,7 +17,7 @@ L.Icon.Default.mergeOptions({
 const createPriceIcon = (price) => {
   return L.divIcon({
     className: 'custom-price-marker',
-    html: `<div style="background:#111827;color:white;padding:6px 10px;border-radius:20px;font-weight:700;font-size:12px;box-shadow:0 2px 8px rgba(0,0,0,0.25);white-space:nowrap;transform:translate(-50%,-50%);transition:transform 0.2s ease;">₹${price.toLocaleString('en-IN')}</div>`,
+    html: `<div style="background:#111827;color:white;padding:6px 10px;border-radius:20px;font-weight:700;font-size:12px;box-shadow:0 2px 8px rgba(0,0,0,0.25);white-space:nowrap;transform:translate(-50%,-50%);transition:transform 0.2s ease;">₹${(price || 0).toLocaleString('en-IN')}</div>`,
     iconSize: [60, 30],
     iconAnchor: [30, 15]
   });
@@ -165,7 +165,7 @@ const PropertyMap = ({ properties = [], center = [20.5937, 78.9629], zoom = 5, h
             <Popup className="custom-popup" maxWidth={300}>
               <div className="w-[260px]">
                 <div className="relative h-32 rounded-xl overflow-hidden mb-3">
-                  <img src={property.images?.[0]?.url || 'https://images.unsplash.com/photo-1522708323590-d24dbb6b0267?auto=format&fit=crop&w=400'} alt={property.title} className="w-full h-full object-cover" />
+                  <img src={property.images?.[0]?.url || (typeof property.images?.[0] === 'string' ? property.images[0] : '') || 'https://images.unsplash.com/photo-1522708323590-d24dbb6b0267?auto=format&fit=crop&w=400'} alt={property.title} className="w-full h-full object-cover" />
                   <span className="absolute top-2 left-2 bg-white px-2 py-1 rounded-full text-[11px] font-semibold shadow-sm capitalize">{property.propertyType}</span>
                 </div>
                 <h4 className="font-semibold text-sm line-clamp-1 mb-1">{property.title}</h4>

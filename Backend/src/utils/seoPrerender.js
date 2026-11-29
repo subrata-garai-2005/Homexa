@@ -314,7 +314,10 @@ const renderPropertiesBody = (properties = []) => {
 const renderPropertyDetailBody = (p) => {
   const img = p.images?.[0]?.url || p.images?.[0] || '/assets/property2.webp';
   const loc = [p.location?.address, p.location?.city, p.location?.state, p.location?.country].filter(Boolean).join(', ');
-  const amenitiesList = (p.amenities || []).map(a => `<span style="background: #F3F4F6; color: #374151; padding: 0.25rem 0.75rem; border-radius: 9999px; font-size: 0.85rem; margin-right: 0.5rem; display: inline-block; margin-bottom: 0.5rem;">${escapeHtml(a)}</span>`).join('');
+  const amenitiesList = (p.amenities || []).map(a => {
+    const label = typeof a === 'string' ? a.replace(/_/g, ' ') : (a?.name || a?.icon || '');
+    return `<span style="background: #F3F4F6; color: #374151; padding: 0.25rem 0.75rem; border-radius: 9999px; font-size: 0.85rem; margin-right: 0.5rem; display: inline-block; margin-bottom: 0.5rem;">${escapeHtml(label)}</span>`;
+  }).join('');
 
   return `
     <header style="padding: 1.25rem 1.5rem; background: #ffffff; border-bottom: 1px solid #f3f4f6; display: flex; justify-content: space-between; align-items: center;">
@@ -370,7 +373,7 @@ export const prerenderRoute = async (req, rawHtml) => {
     let properties = [];
     if (mongoose.connection?.readyState === 1) {
       try {
-        properties = await Property.find({ isActive: { $ne: false } })
+        properties = await Property.find({ isAvailable: { $ne: false } })
           .sort({ createdAt: -1 })
           .limit(6)
           .lean()
@@ -424,7 +427,7 @@ export const prerenderRoute = async (req, rawHtml) => {
     let properties = [];
     if (mongoose.connection?.readyState === 1) {
       try {
-        properties = await Property.find({ isActive: { $ne: false } })
+        properties = await Property.find({ isAvailable: { $ne: false } })
           .sort({ createdAt: -1 })
           .limit(12)
           .lean()
@@ -514,7 +517,7 @@ export const prerenderRoute = async (req, rawHtml) => {
     let properties = [];
     if (mongoose.connection?.readyState === 1) {
       try {
-        properties = await Property.find({ isActive: { $ne: false } }).limit(8).lean().maxTimeMS(2000);
+        properties = await Property.find({ isAvailable: { $ne: false } }).limit(8).lean().maxTimeMS(2000);
       } catch (e) {
         // fallback
       }

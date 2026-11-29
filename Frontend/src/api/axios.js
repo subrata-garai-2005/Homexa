@@ -39,13 +39,14 @@ api.interceptors.response.use(
     }
 
     if (error.response?.status === 429) {
+      const rawText = typeof error.response.data === 'string' ? error.response.data.trim() : '';
       if (!error.response.data || typeof error.response.data !== 'object') {
         error.response.data = {};
       }
       const retryAfter = error.response.headers?.['retry-after'];
       const defaultMsg = retryAfter
         ? `Rate limit exceeded. Please wait ${retryAfter} seconds before trying again.`
-        : (error.response.data.message || 'Too many requests. Please slow down and try again in a moment.');
+        : (error.response.data.message || (!rawText.startsWith('<') && rawText) || 'Too many requests. Please slow down and try again in a moment.');
       error.response.data.message = defaultMsg;
       error.message = defaultMsg;
     }

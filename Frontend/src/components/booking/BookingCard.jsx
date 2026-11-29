@@ -2,10 +2,14 @@ import { FiCalendar, FiMapPin, FiUsers } from 'react-icons/fi';
 import { format } from 'date-fns';
 import { Link } from 'react-router-dom';
 
+const formatSafeDate = (dateVal, pattern) => {
+  const d = new Date(dateVal);
+  return isNaN(d.getTime()) ? 'N/A' : format(d, pattern);
+};
+
 const BookingCard = ({ booking, isHost = false }) => {
   const property = booking.property;
-  const checkIn = new Date(booking.checkIn);
-  const checkOut = new Date(booking.checkOut);
+  const status = booking.status || 'pending';
 
   const statusColors = {
     pending: 'bg-amber-50 dark:bg-amber-950/40 text-amber-700 dark:text-amber-300 border-amber-200 dark:border-amber-800',
@@ -19,8 +23,8 @@ const BookingCard = ({ booking, isHost = false }) => {
       <div className="flex flex-col md:flex-row">
         <div className="md:w-48 h-48 md:h-auto relative shrink-0">
           <img src={property?.images?.[0]?.url || property?.images?.[0] || 'https://images.unsplash.com/photo-1522708323590-d24dbb6b0267?auto=format&fit=crop&w=400'} alt={property?.title} className="w-full h-full object-cover" />
-          <span className={`absolute top-3 left-3 px-2.5 py-1 rounded-full text-[11px] font-semibold border ${statusColors[booking.status] || statusColors.pending}`}>
-            {booking.status.toUpperCase()}
+          <span className={`absolute top-3 left-3 px-2.5 py-1 rounded-full text-[11px] font-semibold border ${statusColors[status] || statusColors.pending}`}>
+            {status.toUpperCase()}
           </span>
         </div>
         <div className="flex-1 p-5">
@@ -35,11 +39,11 @@ const BookingCard = ({ booking, isHost = false }) => {
           <div className="grid grid-cols-3 gap-4 mt-4 text-sm">
             <div className="bg-gray-50 dark:bg-gray-800/60 rounded-xl p-3 border border-transparent dark:border-gray-700/50">
               <p className="text-[11px] text-gray-500 dark:text-gray-400 uppercase tracking-wide font-medium flex items-center gap-1"><FiCalendar className="w-3 h-3" /> Check-in</p>
-              <p className="font-semibold mt-1 text-gray-900 dark:text-white">{format(checkIn, 'MMM dd, yyyy')}</p>
+              <p className="font-semibold mt-1 text-gray-900 dark:text-white">{formatSafeDate(booking.checkIn, 'MMM dd, yyyy')}</p>
             </div>
             <div className="bg-gray-50 dark:bg-gray-800/60 rounded-xl p-3 border border-transparent dark:border-gray-700/50">
               <p className="text-[11px] text-gray-500 dark:text-gray-400 uppercase tracking-wide font-medium flex items-center gap-1"><FiCalendar className="w-3 h-3" /> Check-out</p>
-              <p className="font-semibold mt-1 text-gray-900 dark:text-white">{format(checkOut, 'MMM dd, yyyy')}</p>
+              <p className="font-semibold mt-1 text-gray-900 dark:text-white">{formatSafeDate(booking.checkOut, 'MMM dd, yyyy')}</p>
             </div>
             <div className="bg-gray-50 dark:bg-gray-800/60 rounded-xl p-3 border border-transparent dark:border-gray-700/50">
               <p className="text-[11px] text-gray-500 dark:text-gray-400 uppercase tracking-wide font-medium flex items-center gap-1"><FiUsers className="w-3 h-3" /> Guests</p>
@@ -51,13 +55,13 @@ const BookingCard = ({ booking, isHost = false }) => {
             <div className="flex items-center gap-2 text-sm text-gray-700 dark:text-gray-300">
               {isHost ? (
                 <>
-                  <img src={booking.guest?.avatar || `https://ui-avatars.com/api/?name=${booking.guest?.name}&background=random`} alt="guest" className="w-7 h-7 rounded-full" />
-                  <span>Guest: <span className="font-medium text-gray-900 dark:text-white">{booking.guest?.name}</span></span>
+                  <img src={booking.guest?.avatar || `https://ui-avatars.com/api/?name=${encodeURIComponent(booking.guest?.name || 'Guest')}&background=random`} alt="guest" className="w-7 h-7 rounded-full" />
+                  <span>Guest: <span className="font-medium text-gray-900 dark:text-white">{booking.guest?.name || 'Guest'}</span></span>
                 </>
               ) : (
                 <>
-                  <img src={booking.host?.avatar || `https://ui-avatars.com/api/?name=${booking.host?.name}&background=random`} alt="host" className="w-7 h-7 rounded-full" />
-                  <span>Host: <span className="font-medium text-gray-900 dark:text-white">{booking.host?.name}</span></span>
+                  <img src={booking.host?.avatar || `https://ui-avatars.com/api/?name=${encodeURIComponent(booking.host?.name || 'Host')}&background=random`} alt="host" className="w-7 h-7 rounded-full" />
+                  <span>Host: <span className="font-medium text-gray-900 dark:text-white">{booking.host?.name || 'Host'}</span></span>
                 </>
               )}
             </div>
