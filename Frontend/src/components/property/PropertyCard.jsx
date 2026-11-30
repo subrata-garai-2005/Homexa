@@ -1,5 +1,5 @@
 import { Link, useNavigate } from 'react-router-dom';
-import { FiHeart, FiStar, FiMapPin, FiChevronLeft, FiChevronRight, FiAward } from 'react-icons/fi';
+import { FiHeart, FiStar, FiMapPin, FiChevronLeft, FiChevronRight, FiAward, FiZap } from 'react-icons/fi';
 import { useState, useRef } from 'react';
 import { useSelector, useDispatch } from 'react-redux';
 import { toggleWishlist } from '../../store/slices/authSlice';
@@ -109,7 +109,9 @@ const PropertyCard = ({ property, onWishlistToggle }) => {
             </span>
           )}
           {property.instantBook && (
-            <span className="px-2.5 py-1 rounded-full bg-gray-900/90 text-white text-[11px] font-medium shadow-sm backdrop-blur">⚡ Instant</span>
+            <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-gray-900/90 text-white text-[11px] font-medium shadow-sm backdrop-blur">
+              <FiZap className="w-3 h-3 text-amber-300" /> Instant
+            </span>
           )}
         </div>
 
@@ -129,20 +131,20 @@ const PropertyCard = ({ property, onWishlistToggle }) => {
           />
         </button>
 
-        {/* Carousel arrows (desktop hover) */}
+        {/* Carousel arrows (desktop hover & keyboard focus) */}
         {images.length > 1 && (
           <>
             <button
               onClick={(e) => go(e, -1)}
               aria-label="Previous photo"
-              className="hidden sm:flex absolute left-2 top-1/2 -translate-y-1/2 w-8 h-8 rounded-full bg-white/90 dark:bg-gray-900/90 items-center justify-center shadow-md opacity-0 group-hover:opacity-100 hover:scale-110 transition-all"
+              className="hidden sm:flex absolute left-2 top-1/2 -translate-y-1/2 w-8 h-8 rounded-full bg-white/90 dark:bg-gray-900/90 items-center justify-center shadow-md opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 focus:opacity-100 hover:scale-110 transition-all"
             >
               <FiChevronLeft className="w-4 h-4 text-gray-800 dark:text-gray-100" />
             </button>
             <button
               onClick={(e) => go(e, 1)}
               aria-label="Next photo"
-              className="hidden sm:flex absolute right-2 top-1/2 -translate-y-1/2 w-8 h-8 rounded-full bg-white/90 dark:bg-gray-900/90 items-center justify-center shadow-md opacity-0 group-hover:opacity-100 hover:scale-110 transition-all"
+              className="hidden sm:flex absolute right-2 top-1/2 -translate-y-1/2 w-8 h-8 rounded-full bg-white/90 dark:bg-gray-900/90 items-center justify-center shadow-md opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 focus:opacity-100 hover:scale-110 transition-all"
             >
               <FiChevronRight className="w-4 h-4 text-gray-800 dark:text-gray-100" />
             </button>

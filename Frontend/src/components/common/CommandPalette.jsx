@@ -213,7 +213,8 @@ const CommandPalette = () => {
     <div
       role="dialog"
       aria-modal="true"
-      className="fixed inset-0 z-[120] bg-black/60 backdrop-blur-md flex items-start justify-center p-4 sm:p-6 pt-[12vh] sm:pt-[15vh] animate-fade-in"
+      aria-label="Quick command palette"
+      className="fixed inset-0 z-[120] bg-black/60 backdrop-blur-md flex items-start justify-center p-4 sm:p-6 pt-[12vh] sm:pt-[15vh] animate-fade-in overscroll-contain"
       onClick={() => setIsOpen(false)}
     >
       <div
@@ -222,26 +223,29 @@ const CommandPalette = () => {
         onKeyDown={handleKeyDown}
       >
         {/* Search Input Bar */}
-        <div className="relative flex items-center px-4 sm:px-6 py-4 border-b border-gray-100 dark:border-gray-800">
-          <FiSearch className="w-5 h-5 text-gray-400 dark:text-gray-500 mr-3 shrink-0" />
+        <div className="relative flex items-center px-4 sm:px-6 py-4 border-b border-gray-100 dark:border-gray-800 focus-within:ring-2 focus-within:ring-inset focus-within:ring-primary-500/40">
+          <FiSearch className="w-5 h-5 text-gray-400 dark:text-gray-500 mr-3 shrink-0" aria-hidden="true" />
           <input
             ref={inputRef}
             type="text"
+            aria-label="Search stays, cities, destinations, or actions"
             value={query}
             onChange={e => {
               setQuery(e.target.value);
               setSelectedIndex(0);
             }}
-            placeholder="Search stays, cities, destinations, actions... (Esc to exit)"
-            className="w-full bg-transparent text-gray-900 dark:text-white placeholder-gray-400 dark:placeholder-gray-500 text-sm sm:text-base outline-none"
+            placeholder="Search stays, cities, destinations, actions… (Esc to exit)"
+            className="w-full bg-transparent text-gray-900 dark:text-white placeholder-gray-400 dark:placeholder-gray-500 text-sm sm:text-base focus:outline-none"
           />
           {query ? (
             <button
+              type="button"
+              aria-label="Clear search"
               onClick={() => {
                 setQuery('');
                 inputRef.current?.focus();
               }}
-              className="p-1 rounded-full text-gray-400 hover:text-gray-600 dark:hover:text-gray-200"
+              className="p-1.5 rounded-full text-gray-400 hover:text-gray-600 dark:hover:text-gray-200"
             >
               <FiX className="w-4 h-4" />
             </button>
@@ -253,7 +257,7 @@ const CommandPalette = () => {
         </div>
 
         {/* Results list */}
-        <div ref={listRef} className="max-h-[60vh] overflow-y-auto no-scrollbar p-2 sm:p-3 divide-y divide-gray-50 dark:divide-gray-850">
+        <div ref={listRef} className="max-h-[60vh] overflow-y-auto overscroll-contain no-scrollbar p-2 sm:p-3 divide-y divide-gray-50 dark:divide-gray-850">
           {allItems.length === 0 ? (
             <div className="text-center py-12 text-gray-400 dark:text-gray-500">
               <FiSearch className="w-8 h-8 mx-auto mb-2 opacity-40" />

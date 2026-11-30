@@ -102,7 +102,8 @@ const PhotoLightbox = ({ images = [], initialIndex = 0, isOpen, onClose, title =
     <div
       role="dialog"
       aria-modal="true"
-      className="fixed inset-0 z-[110] bg-black/95 backdrop-blur-xl flex flex-col justify-between animate-fade-in select-none"
+      aria-label={title ? `${title} photo gallery` : 'Photo gallery'}
+      className="fixed inset-0 z-[110] bg-black/95 backdrop-blur-xl flex flex-col justify-between animate-fade-in select-none overscroll-contain"
       onTouchStart={onTouchStart}
       onTouchEnd={onTouchEnd}
     >
@@ -110,6 +111,7 @@ const PhotoLightbox = ({ images = [], initialIndex = 0, isOpen, onClose, title =
       <div className="flex items-center justify-between px-4 sm:px-8 py-4 text-white z-20 bg-gradient-to-b from-black/80 to-transparent">
         <div className="flex items-center gap-4">
           <button
+            type="button"
             onClick={onClose}
             aria-label="Close photo gallery"
             className="w-10 h-10 rounded-full bg-white/10 hover:bg-white/20 backdrop-blur flex items-center justify-center transition-colors"
@@ -118,7 +120,7 @@ const PhotoLightbox = ({ images = [], initialIndex = 0, isOpen, onClose, title =
           </button>
           <div>
             <p className="text-sm font-semibold tracking-wide line-clamp-1 max-w-[280px] sm:max-w-md">{title}</p>
-            <p className="text-xs text-white/60">
+            <p className="text-xs text-white/60 tabular-nums">
               {currentIndex + 1} / {total} photos
             </p>
           </div>
@@ -126,6 +128,7 @@ const PhotoLightbox = ({ images = [], initialIndex = 0, isOpen, onClose, title =
 
         <div className="flex items-center gap-2">
           <button
+            type="button"
             onClick={handleShare}
             aria-label="Share photo"
             className="w-10 h-10 rounded-full bg-white/10 hover:bg-white/20 backdrop-blur flex items-center justify-center transition-colors"
@@ -133,6 +136,7 @@ const PhotoLightbox = ({ images = [], initialIndex = 0, isOpen, onClose, title =
             {copied ? <FiCheck className="w-4 h-4 text-emerald-400" /> : <FiShare2 className="w-4 h-4" />}
           </button>
           <button
+            type="button"
             onClick={toggleFullscreen}
             aria-label="Toggle fullscreen"
             className="hidden sm:flex w-10 h-10 rounded-full bg-white/10 hover:bg-white/20 backdrop-blur items-center justify-center transition-colors"
@@ -147,16 +151,18 @@ const PhotoLightbox = ({ images = [], initialIndex = 0, isOpen, onClose, title =
         {total > 1 && (
           <>
             <button
+              type="button"
               onClick={goPrev}
               aria-label="Previous photo"
-              className="absolute left-3 sm:left-6 w-12 h-12 rounded-full bg-white/10 hover:bg-white/25 active:scale-95 text-white backdrop-blur flex items-center justify-center transition-all z-20 shadow-xl"
+              className="absolute left-3 sm:left-6 w-12 h-12 rounded-full bg-white/10 hover:bg-white/25 active:scale-95 text-white backdrop-blur flex items-center justify-center transition-[background-color,transform] z-20 shadow-xl"
             >
               <FiChevronLeft className="w-6 h-6" />
             </button>
             <button
+              type="button"
               onClick={goNext}
               aria-label="Next photo"
-              className="absolute right-3 sm:right-6 w-12 h-12 rounded-full bg-white/10 hover:bg-white/25 active:scale-95 text-white backdrop-blur flex items-center justify-center transition-all z-20 shadow-xl"
+              className="absolute right-3 sm:right-6 w-12 h-12 rounded-full bg-white/10 hover:bg-white/25 active:scale-95 text-white backdrop-blur flex items-center justify-center transition-[background-color,transform] z-20 shadow-xl"
             >
               <FiChevronRight className="w-6 h-6" />
             </button>
@@ -185,15 +191,16 @@ const PhotoLightbox = ({ images = [], initialIndex = 0, isOpen, onClose, title =
             return (
               <button
                 key={i}
+                type="button"
                 onClick={() => setCurrentIndex(i)}
                 aria-label={`View photo ${i + 1}`}
-                className={`relative shrink-0 w-16 h-12 rounded-xl overflow-hidden transition-all duration-300 ${
+                className={`relative shrink-0 w-16 h-12 rounded-xl overflow-hidden transition-[transform,opacity] duration-200 ${
                   isActive
                     ? 'ring-2 ring-primary-500 scale-105 opacity-100 shadow-lg'
                     : 'opacity-50 hover:opacity-80 scale-95'
                 }`}
               >
-                <img src={thumb} alt="" className="w-full h-full object-cover" />
+                <img src={thumb} alt="" width={64} height={48} className="w-full h-full object-cover" />
               </button>
             );
           })}

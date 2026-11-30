@@ -56,7 +56,7 @@ const Navbar = () => {
         <div className="flex justify-between items-center h-[72px]">
           {/* Logo */}
           <Link to="/" className="flex items-center gap-2.5 group">
-            <div className="w-9 h-9 rounded-xl bg-gradient-to-tr from-primary-600 to-rose-500 flex items-center justify-center text-white font-extrabold text-xl group-hover:scale-105 transition-transform shadow-sm">
+            <div className="w-9 h-9 rounded-xl bg-primary-500 flex items-center justify-center text-white font-extrabold text-xl group-hover:scale-105 transition-transform shadow-sm">
               H
             </div>
             <div className="flex flex-col leading-none">
@@ -72,14 +72,13 @@ const Navbar = () => {
               <Link
                 key={link.to}
                 to={link.to}
-                className={`px-4 py-2 rounded-full text-sm font-medium transition-all flex items-center gap-1.5 ${
+                className={`px-4 py-2 rounded-full text-sm font-medium transition-colors flex items-center gap-1.5 ${
                   location.pathname === link.to 
                     ? 'bg-white dark:bg-gray-700 shadow-sm text-gray-900 dark:text-white' 
                     : 'text-gray-600 dark:text-gray-300 hover:text-gray-900 dark:hover:text-white'
-                } ${link.highlight ? 'bg-gradient-to-r from-violet-500 to-primary-500 text-white hover:text-white shadow-sm' : ''}`}
+                }`}
               >
                 {link.label}
-                {link.highlight && <span className="text-[10px] bg-white/20 px-1.5 py-0.5 rounded-full">AI</span>}
               </Link>
             ))}
           </div>
@@ -88,12 +87,14 @@ const Navbar = () => {
           <div className="flex items-center gap-2">
             {/* Command Palette Trigger */}
             <button
+              type="button"
               onClick={() => window.dispatchEvent(new CustomEvent('open-command-palette'))}
               title="Quick Search (Ctrl+K)"
-              className="hidden sm:flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-gray-100 dark:bg-gray-800 hover:bg-gray-200/80 dark:hover:bg-gray-700 text-gray-500 dark:text-gray-400 text-xs font-medium border border-gray-200 dark:border-gray-700 transition-all cursor-pointer"
+              aria-label="Quick search (Ctrl+K)"
+              className="hidden sm:flex items-center gap-2.5 px-3.5 py-1.5 rounded-full bg-gray-100 dark:bg-gray-800 hover:bg-gray-200/80 dark:hover:bg-gray-700 text-gray-500 dark:text-gray-400 text-xs font-medium border border-gray-200 dark:border-gray-700 transition-colors cursor-pointer whitespace-nowrap"
             >
-              <FiSearch className="w-3.5 h-3.5 text-gray-500 dark:text-gray-400" />
-              <span>Search stays...</span>
+              <FiSearch className="w-3.5 h-3.5 text-gray-500 dark:text-gray-400 shrink-0" aria-hidden="true" />
+              <span>Search stays…</span>
               <kbd className="px-1.5 py-0.5 rounded bg-white dark:bg-gray-900 text-[10px] font-semibold text-gray-500 dark:text-gray-400 border border-gray-200 dark:border-gray-700">
                 ⌘K
               </kbd>
@@ -101,15 +102,16 @@ const Navbar = () => {
 
             {/* Theme Switcher Button */}
             <button
+              type="button"
               onClick={toggleTheme}
               title={isDark ? "Switch to Light Mode" : "Switch to Dark Mode"}
-              aria-label="Toggle Dark Mode"
-              className="p-2.5 rounded-full hover:bg-gray-100 dark:hover:bg-gray-800 text-gray-700 dark:text-gray-200 transition-all cursor-pointer relative"
+              aria-label={isDark ? "Switch to Light Mode" : "Switch to Dark Mode"}
+              className="p-2.5 rounded-full hover:bg-gray-100 dark:hover:bg-gray-800 text-gray-700 dark:text-gray-200 transition-colors cursor-pointer relative"
             >
               {isDark ? (
-                <FiSun className="w-5 h-5 text-amber-400 rotate-0 hover:rotate-45 transition-transform duration-300" />
+                <FiSun className="w-5 h-5 text-amber-400" />
               ) : (
-                <FiMoon className="w-5 h-5 text-gray-600 hover:-rotate-12 transition-transform duration-300" />
+                <FiMoon className="w-5 h-5 text-gray-600" />
               )}
             </button>
 
@@ -125,6 +127,7 @@ const Navbar = () => {
                   to="/wishlist" 
                   className="p-2.5 rounded-full hover:bg-gray-50 dark:hover:bg-gray-800 text-gray-700 dark:text-gray-200 transition-colors"
                   title="Wishlist"
+                  aria-label="Wishlist"
                 >
                   <FiHeart className="w-5 h-5" />
                 </Link>
@@ -132,13 +135,17 @@ const Navbar = () => {
                   to="/bookings" 
                   className="hidden sm:flex p-2.5 rounded-full hover:bg-gray-50 dark:hover:bg-gray-800 text-gray-700 dark:text-gray-200 transition-colors"
                   title="My Trips"
+                  aria-label="My Trips"
                 >
                   <FiCalendar className="w-5 h-5" />
                 </Link>
 
                 <div className="relative" ref={profileRef}>
                   <button 
+                    type="button"
                     onClick={() => setProfileOpen(!profileOpen)} 
+                    aria-label="Account menu"
+                    aria-expanded={profileOpen}
                     className="flex items-center gap-2 pl-2 pr-1 py-1 rounded-full border border-gray-200 dark:border-gray-700 hover:shadow-soft transition-all bg-white dark:bg-gray-800 cursor-pointer"
                   >
                     <FiMenu className="w-4 h-4 text-gray-600 dark:text-gray-300 ml-1" />
@@ -197,6 +204,9 @@ const Navbar = () => {
 
             {/* Mobile Hamburger Button */}
             <button 
+              type="button"
+              aria-label={mobileOpen ? 'Close navigation menu' : 'Open navigation menu'}
+              aria-expanded={mobileOpen}
               className="md:hidden p-2 rounded-full hover:bg-gray-100 dark:hover:bg-gray-800 text-gray-700 dark:text-gray-200 cursor-pointer" 
               onClick={() => setMobileOpen(!mobileOpen)}
             >
@@ -224,14 +234,14 @@ const Navbar = () => {
                     <link.icon className="w-4 h-4 text-gray-500 dark:text-gray-400" />
                     {link.label}
                   </span>
-                  {link.highlight && <span className="text-[10px] bg-primary-500 text-white px-2 py-0.5 rounded-full font-bold">AI</span>}
                 </Link>
               ))}
 
               {/* Mobile Theme Switcher Row */}
-              <div 
+              <button
+                type="button"
                 onClick={toggleTheme}
-                className="px-4 py-3 rounded-xl text-sm font-medium flex items-center justify-between hover:bg-white dark:hover:bg-gray-700 text-gray-700 dark:text-gray-200 cursor-pointer transition-colors"
+                className="w-full px-4 py-3 rounded-xl text-sm font-medium flex items-center justify-between hover:bg-white dark:hover:bg-gray-700 text-gray-700 dark:text-gray-200 cursor-pointer transition-colors text-left"
               >
                 <span className="flex items-center gap-2.5">
                   {isDark ? <FiSun className="w-4 h-4 text-amber-400" /> : <FiMoon className="w-4 h-4 text-gray-500 dark:text-gray-400" />}
@@ -240,7 +250,7 @@ const Navbar = () => {
                 <span className="text-xs px-2 py-0.5 rounded-full bg-gray-200 dark:bg-gray-700 text-gray-800 dark:text-gray-200 font-medium">
                   {isDark ? 'Dark' : 'Light'}
                 </span>
-              </div>
+              </button>
 
               {isAuthenticated ? (
                 <>

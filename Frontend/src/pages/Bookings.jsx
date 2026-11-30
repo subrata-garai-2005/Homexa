@@ -40,13 +40,13 @@ const Bookings = () => {
 
         {loading ? (
           <div className="space-y-4">
-            {[1,2,3].map(i => <div key={i} className="card p-6 animate-pulse"><div className="h-24 bg-gray-200 rounded" /></div>)}
+            {[1,2,3].map(i => <div key={i} className="card p-6"><div className="h-24 rounded-xl shimmer" /></div>)}
           </div>
         ) : filtered.length === 0 ? (
-          <div className="card p-12 text-center">
-            <div className="w-16 h-16 bg-gray-100 rounded-full flex items-center justify-center mx-auto mb-4"><FiCalendar className="w-8 h-8 text-gray-400" /></div>
-            <h3 className="font-semibold text-lg">No {filter !== 'all' ? filter : ''} trips found</h3>
-            <p className="text-gray-600 text-sm mt-1">When you book a stay, it will appear here</p>
+          <div className="card p-12 text-center bg-white dark:bg-gray-900 border border-gray-100 dark:border-gray-800">
+            <div className="w-16 h-16 bg-gray-100 dark:bg-gray-800 rounded-full flex items-center justify-center mx-auto mb-4"><FiCalendar className="w-8 h-8 text-gray-400" /></div>
+            <h3 className="font-semibold text-lg text-gray-900 dark:text-white">No {filter !== 'all' ? filter : ''} trips found</h3>
+            <p className="text-gray-600 dark:text-gray-400 text-sm mt-1">When you book a stay, it will appear here</p>
           </div>
         ) : (
           <div className="space-y-4">

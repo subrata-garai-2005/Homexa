@@ -30,21 +30,25 @@ export const useReveal = (options = {}) => {
   return ref;
 };
 
-/** Animated number counter that starts when visible. */
-export const useCountUp = (target, duration = 1600) => {
+/** Animated number counter that never flashes zero on initial paint. */
+export const useCountUp = (target, duration = 650) => {
   const ref = useRef(null);
-  const [value, setValue] = useState(0);
+  const [value, setValue] = useState(target);
 
   useEffect(() => {
     const el = ref.current;
     if (!el) return;
+    if (typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) {
+      return;
+    }
     let raf;
+    const startVal = target * 0.75;
     const start = () => {
       const t0 = performance.now();
       const tick = (now) => {
         const p = Math.min(1, (now - t0) / duration);
         const eased = 1 - Math.pow(1 - p, 3);
-        setValue(target * eased);
+        setValue(startVal + (target - startVal) * eased);
         if (p < 1) raf = requestAnimationFrame(tick);
       };
       raf = requestAnimationFrame(tick);

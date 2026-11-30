@@ -48,8 +48,8 @@ const BookingDetails = () => {
     setCancelling(false);
   };
 
-  if (loading) return <div className="max-w-4xl mx-auto p-8"><div className="card p-8 animate-pulse h-96 bg-gray-100" /></div>;
-  if (!booking) return <div className="text-center py-20">Booking not found</div>;
+  if (loading) return <div className="max-w-4xl mx-auto p-8"><div className="card p-8 h-96 shimmer" /></div>;
+  if (!booking) return <div className="text-center py-20 text-gray-600 dark:text-gray-400">Booking not found</div>;
 
   // BUG FIX: MongoDB ObjectIds must be compared as strings, not object references
   const isHost = (booking.host?._id?.toString() || booking.host?.toString()) === user?._id?.toString();
@@ -68,7 +68,7 @@ const BookingDetails = () => {
               <FiCheckCircle className="w-7 h-7" />
             </div>
             <div>
-              <h3 className="font-semibold text-emerald-900 dark:text-emerald-300 text-lg">Booking confirmed! 🎉</h3>
+              <h3 className="font-semibold text-emerald-900 dark:text-emerald-300 text-lg">Booking confirmed</h3>
               <p className="text-emerald-700 dark:text-emerald-400 text-sm mt-1">Your trip to {property?.title} is confirmed. Confirmation email sent to your inbox.</p>
             </div>
           </div>

@@ -286,9 +286,9 @@ const PropertyForm = () => {
                     type="button"
                     onClick={generateAIDescription}
                     disabled={aiLoading}
-                    className="text-xs flex items-center gap-1 px-3 py-1 rounded-full bg-violet-600 hover:bg-violet-700 text-white disabled:opacity-50 cursor-pointer shadow-xs transition-all"
+                    className="text-xs flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-stone-900 hover:bg-stone-800 dark:bg-white dark:text-stone-900 dark:hover:bg-stone-100 text-white disabled:opacity-50 cursor-pointer shadow-xs transition-colors font-medium"
                   >
-                    <FiZap className="w-3 h-3" /> {aiLoading ? 'Generating...' : 'AI Generate'}
+                    <FiZap className="w-3 h-3 text-amber-400 dark:text-amber-600" /> {aiLoading ? 'Generating...' : 'AI Generate'}
                   </button>
                 </div>
                 <textarea

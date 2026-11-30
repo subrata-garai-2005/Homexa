@@ -55,7 +55,7 @@ const AnimatedRoutes = () => {
   }, [location.pathname]);
 
   return (
-    <main key={location.pathname} className="flex-1 animate-fade-in">
+    <main id="main-content" tabIndex={-1} key={location.pathname} className="flex-1 animate-fade-in focus:outline-none">
       <Suspense fallback={<RouteFallback />}>
         <Routes location={location}>
           <Route path="/" element={<Home />} />
@@ -96,6 +96,12 @@ function App() {
   return (
     <Router>
       <div className="min-h-screen flex flex-col pb-16 md:pb-0">
+        <a
+          href="#main-content"
+          className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-[200] focus:px-4 focus:py-2 focus:rounded-full focus:bg-stone-900 focus:text-white focus:text-sm focus:font-semibold focus:shadow-large"
+        >
+          Skip to main content
+        </a>
         <NetworkBanner />
         <Navbar />
         <AnimatedRoutes />

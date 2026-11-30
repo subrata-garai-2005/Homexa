@@ -51,16 +51,16 @@ const HostDashboard = () => {
         {/* Stats */}
         <div className="grid grid-cols-1 md:grid-cols-4 gap-4 mb-8">
           {[
-            { label: 'Total Properties', value: hostProperties.length, icon: FiHome, color: 'bg-blue-500' },
-            { label: 'Total Bookings', value: hostBookings.length, icon: FiCalendar, color: 'bg-violet-500' },
+            { label: 'Total Properties', value: hostProperties.length, icon: FiHome, color: 'bg-stone-900 dark:bg-stone-700' },
+            { label: 'Total Bookings', value: hostBookings.length, icon: FiCalendar, color: 'bg-primary-500' },
             { label: 'Pending Requests', value: pendingBookings, icon: FiEye, color: 'bg-amber-500' },
-            { label: 'Total Earnings', value: `₹${totalEarnings.toLocaleString('en-IN')}`, icon: FiDollarSign, color: 'bg-emerald-500' }
+            { label: 'Total Earnings', value: `₹${totalEarnings.toLocaleString('en-IN')}`, icon: FiDollarSign, color: 'bg-emerald-600' }
           ].map(stat => (
-            <div key={stat.label} className="card p-5 bg-white dark:bg-gray-850 border border-gray-100 dark:border-gray-800">
+            <div key={stat.label} className="card p-5 bg-white dark:bg-gray-900 border border-gray-100 dark:border-gray-800">
               <div className="flex justify-between items-start">
                 <div>
                   <p className="text-sm text-gray-600 dark:text-gray-400">{stat.label}</p>
-                  <p className="text-2xl font-bold mt-1 text-gray-900 dark:text-white">{stat.value}</p>
+                  <p className="text-2xl font-bold mt-1 text-gray-900 dark:text-white tabular-nums">{stat.value}</p>
                 </div>
                 <div className={`w-10 h-10 rounded-xl ${stat.color} text-white flex items-center justify-center`}><stat.icon /></div>
               </div>

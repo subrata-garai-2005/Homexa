@@ -99,15 +99,17 @@ const LocateControl = ({ setUserLocation }) => {
   return (
     <div className="leaflet-top leaflet-right" style={{ marginTop: '12px', marginRight: '12px', pointerEvents: 'auto' }}>
       <button
+        type="button"
         onClick={handleLocateMe}
         disabled={locating}
         title="Locate my position"
-        className="bg-white hover:bg-gray-50 text-gray-800 shadow-md font-medium text-xs py-2 px-3 rounded-xl border border-gray-200 flex items-center gap-1.5 transition-all active:scale-95 z-[1000]"
+        aria-label="Locate my position"
+        className="bg-white hover:bg-gray-50 text-gray-800 shadow-md font-medium text-xs py-2 px-3 rounded-xl border border-gray-200 flex items-center gap-1.5 transition-[background-color,transform] active:scale-95 z-[1000]"
       >
         {locating ? (
           <>
-            <FiLoader className="w-4 h-4 animate-spin text-blue-600" />
-            <span>Locating...</span>
+            <FiLoader className="w-4 h-4 animate-spin text-blue-600" aria-hidden="true" />
+            <span>Locating…</span>
           </>
         ) : (
           <>

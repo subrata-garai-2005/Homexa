@@ -1243,7 +1243,7 @@ const PropertyDetails = () => {
 
         {/* Toast Alert for Copied Link */}
         {copiedToast && (
-          <div className="fixed bottom-6 right-6 z-50 bg-gray-900 text-white px-4 py-3 rounded-2xl shadow-xl flex items-center gap-2.5 text-sm animate-bounce">
+          <div role="status" className="fixed bottom-6 right-6 z-50 bg-stone-900 text-white px-4 py-3 rounded-2xl shadow-large flex items-center gap-2.5 text-sm animate-toast-in border border-stone-800">
             <FiCheckCircle className="text-emerald-400 w-5 h-5" />
             <span>Link copied to clipboard!</span>
           </div>

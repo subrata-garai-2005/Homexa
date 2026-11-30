@@ -172,7 +172,6 @@ const Home = () => {
       <section className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 py-20">
         <Reveal className="flex justify-between items-end mb-10">
           <div>
-            <p className="text-xs font-semibold uppercase tracking-wider text-stone-500 dark:text-stone-400 mb-2">Handpicked</p>
             <h2 className="font-display text-3xl sm:text-4xl font-semibold tracking-tight text-stone-900 dark:text-white">Featured stays</h2>
             <p className="text-stone-600 dark:text-stone-400 mt-2 text-sm sm:text-base">Homes recognized for exceptional architecture and hospitality</p>
           </div>
@@ -206,7 +205,6 @@ const Home = () => {
       <section className="bg-stone-50/80 dark:bg-stone-900/40 border-y border-stone-200/60 dark:border-stone-800/80 transition-colors">
         <div className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 py-20">
           <Reveal>
-            <p className="text-xs font-semibold uppercase tracking-wider text-stone-500 dark:text-stone-400 mb-2">Destinations</p>
             <h2 className="font-display text-3xl sm:text-4xl font-semibold tracking-tight mb-10 text-stone-900 dark:text-white">Popular destinations</h2>
           </Reveal>
           <div className="grid grid-cols-2 lg:grid-cols-4 lg:grid-rows-2 gap-4 lg:h-[460px]">
@@ -262,7 +260,6 @@ const Home = () => {
           <div className="rounded-3xl bg-[#181614] text-white p-8 lg:p-14 border border-stone-800 relative overflow-hidden">
             <div className="relative flex flex-col lg:flex-row justify-between items-start lg:items-center gap-8">
               <div className="max-w-xl">
-                <p className="text-xs font-semibold uppercase tracking-wider text-amber-400/90 mb-3">Hosting with Homexa</p>
                 <h2 className="font-display text-3xl lg:text-4xl font-semibold tracking-tight text-white">Share your home with travelers who care</h2>
                 <p className="text-stone-400 mt-3 text-sm sm:text-base leading-relaxed">
                   List your property in minutes. Verified guests, dedicated host protection, and 24/7 concierge support.

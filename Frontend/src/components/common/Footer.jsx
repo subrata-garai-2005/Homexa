@@ -8,7 +8,7 @@ const Footer = () => {
         <div className="grid grid-cols-2 md:grid-cols-5 gap-8">
           <div className="col-span-2">
             <div className="flex items-center gap-2 mb-4">
-              <div className="w-8 h-8 rounded-lg bg-gradient-to-tr from-primary-600 to-rose-500 flex items-center justify-center text-white font-bold">H</div>
+              <div className="w-8 h-8 rounded-lg bg-primary-500 flex items-center justify-center text-white font-bold">H</div>
               <span className="font-display font-bold text-xl text-gray-900 dark:text-white">Home<span className="text-primary-500">xa</span></span>
             </div>
             <p className="text-sm text-gray-600 dark:text-gray-400 leading-relaxed max-w-xs">
@@ -21,7 +21,7 @@ const Footer = () => {
             </div>
           </div>
           <div>
-            <h4 className="font-semibold text-sm mb-4 text-gray-900 dark:text-white">Explore</h4>
+            <p className="font-semibold text-sm mb-4 text-gray-900 dark:text-white">Explore</p>
             <ul className="space-y-2.5 text-sm text-gray-600 dark:text-gray-400">
               <li><Link to="/properties" className="hover:text-gray-900 dark:hover:text-white">All Stays</Link></li>
               <li><Link to="/properties?propertyType=villa" className="hover:text-gray-900 dark:hover:text-white">Villas</Link></li>
@@ -30,29 +30,29 @@ const Footer = () => {
             </ul>
           </div>
           <div>
-            <h4 className="font-semibold text-sm mb-4 text-gray-900 dark:text-white">Hosting</h4>
+            <p className="font-semibold text-sm mb-4 text-gray-900 dark:text-white">Hosting</p>
             <ul className="space-y-2.5 text-sm text-gray-600 dark:text-gray-400">
               <li><Link to="/host" className="hover:text-gray-900 dark:hover:text-white">Host Dashboard</Link></li>
               <li><Link to="/host/new" className="hover:text-gray-900 dark:hover:text-white">List Property</Link></li>
-              <li><a href="#" className="hover:text-gray-900 dark:hover:text-white">Host Resources</a></li>
-              <li><a href="#" className="hover:text-gray-900 dark:hover:text-white">Community</a></li>
+              <li><Link to="/properties?propertyType=luxury" className="hover:text-gray-900 dark:hover:text-white">Luxury Stays</Link></li>
+              <li><Link to="/properties?propertyType=beachfront" className="hover:text-gray-900 dark:hover:text-white">Beachfront Homes</Link></li>
             </ul>
           </div>
           <div>
-            <h4 className="font-semibold text-sm mb-4 text-gray-900 dark:text-white">Support</h4>
+            <p className="font-semibold text-sm mb-4 text-gray-900 dark:text-white">Support</p>
             <ul className="space-y-2.5 text-sm text-gray-600 dark:text-gray-400">
-              <li><a href="#" className="hover:text-gray-900 dark:hover:text-white">Help Center</a></li>
-              <li><a href="#" className="hover:text-gray-900 dark:hover:text-white">Safety</a></li>
-              <li><a href="#" className="hover:text-gray-900 dark:hover:text-white">Cancellation</a></li>
-              <li><button onClick={() => window.dispatchEvent(new CustomEvent('open-homexa'))} className="hover:text-gray-900 dark:hover:text-white flex items-center gap-1 cursor-pointer">Ask Homexa <span className="text-[10px] bg-[#6875f5] text-white px-1.5 py-0.5 rounded-full">AI</span></button></li>
+              <li><button type="button" onClick={() => window.dispatchEvent(new CustomEvent('open-homexa', { detail: { tab: 'chat' } }))} className="hover:text-gray-900 dark:hover:text-white cursor-pointer">Help &amp; Concierge</button></li>
+              <li><button type="button" onClick={() => window.dispatchEvent(new CustomEvent('open-homexa', { detail: { tab: 'planner' } }))} className="hover:text-gray-900 dark:hover:text-white cursor-pointer">Trip Planner</button></li>
+              <li><Link to="/bookings" className="hover:text-gray-900 dark:hover:text-white">My Trips</Link></li>
+              <li><button type="button" onClick={() => window.dispatchEvent(new CustomEvent('open-homexa'))} className="hover:text-gray-900 dark:hover:text-white flex items-center gap-1.5 cursor-pointer">Ask Homexa <span className="text-[10px] bg-primary-500 text-white px-1.5 py-0.5 rounded-full font-semibold">AI</span></button></li>
             </ul>
           </div>
         </div>
         <div className="mt-12 pt-8 border-t border-gray-100 dark:border-gray-800 flex flex-col md:flex-row justify-between items-center gap-4 text-sm text-gray-500 dark:text-gray-400">
-          <p className="flex items-center gap-1">© 2026 Homexa. Made with <FiHeart className="w-4 h-4 text-primary-500 fill-primary-500" /> for travelers.</p>
+          <p className="flex items-center gap-1">© 2026 Homexa. Crafted with <FiHeart className="w-4 h-4 text-primary-500 fill-primary-500" /> for travelers.</p>
           <div className="flex gap-6">
-            <a href="#" className="hover:text-gray-900 dark:hover:text-white">Privacy</a>
-            <a href="#" className="hover:text-gray-900 dark:hover:text-white">Terms</a>
+            <Link to="/properties" className="hover:text-gray-900 dark:hover:text-white">Explore</Link>
+            <Link to="/map" className="hover:text-gray-900 dark:hover:text-white">Destinations</Link>
             <a href="/sitemap.xml" className="hover:text-gray-900 dark:hover:text-white">Sitemap</a>
           </div>
         </div>

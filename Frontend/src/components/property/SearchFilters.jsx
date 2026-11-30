@@ -54,18 +54,20 @@ const SearchFilters = ({ onSearch }) => {
   return (
     <div className="space-y-4">
       {/* Main search bar - Responsive Airbnb style */}
-      <div className="bg-white dark:bg-gray-900 rounded-2xl lg:rounded-full shadow-large border border-gray-100 dark:border-gray-800 max-w-4xl mx-auto p-2 lg:p-1.5 transition-colors">
+      <div className="bg-white dark:bg-gray-900 rounded-2xl lg:rounded-full shadow-large border border-gray-100 dark:border-gray-800 max-w-4xl mx-auto p-2 lg:p-1.5 transition-colors focus-within:border-primary-500/60 focus-within:ring-2 focus-within:ring-primary-500/20">
         <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
           {/* Destination / Keyword Input */}
           <div className="flex-1 flex items-center gap-2.5 px-4 py-2 sm:py-1">
-            <FiSearch className="w-5 h-5 text-gray-400 dark:text-gray-500 shrink-0" />
+            <FiSearch className="w-5 h-5 text-gray-400 dark:text-gray-500 shrink-0" aria-hidden="true" />
             <input
               type="text"
-              placeholder="Where to? (e.g. Goa, Villa, Beach...)"
+              name="search"
+              aria-label="Search destination or keyword"
+              placeholder="Where to? (e.g. Goa, Villa, Beach…)"
               value={localSearch}
               onChange={e => setLocalSearch(e.target.value)}
               onKeyDown={e => e.key === 'Enter' && handleSearch()}
-              className="w-full bg-transparent outline-none text-[15px] placeholder-gray-400 dark:placeholder-gray-500 text-gray-900 dark:text-gray-100"
+              className="w-full bg-transparent focus:outline-none text-[15px] placeholder-gray-400 dark:placeholder-gray-500 text-gray-900 dark:text-gray-100"
             />
           </div>
 
@@ -74,20 +76,25 @@ const SearchFilters = ({ onSearch }) => {
           {/* City & Filters Controls */}
           <div className="flex items-center gap-2 px-2 pb-1 sm:pb-0">
             <div className="relative flex-1 sm:flex-initial">
-              <FiMapPin className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400 dark:text-gray-500" />
+              <FiMapPin className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400 dark:text-gray-500" aria-hidden="true" />
               <input
                 type="text"
+                name="city"
+                aria-label="City"
                 placeholder="City"
                 value={filters.city || ''}
                 onChange={e => dispatch(setFilters({ city: e.target.value }))}
                 onKeyDown={e => e.key === 'Enter' && handleSearch()}
-                className="w-full sm:w-32 pl-9 pr-3 py-2 sm:py-2.5 bg-gray-50 dark:bg-gray-800 rounded-xl sm:rounded-full text-sm outline-none focus:bg-white dark:focus:bg-gray-700 focus:ring-2 focus:ring-primary-500/20 border border-gray-100 dark:border-gray-700 text-gray-900 dark:text-gray-100 placeholder-gray-400 dark:placeholder-gray-500"
+                className="w-full sm:w-32 pl-9 pr-3 py-2 sm:py-2.5 bg-gray-50 dark:bg-gray-800 rounded-xl sm:rounded-full text-sm focus:outline-none focus:bg-white dark:focus:bg-gray-700 focus:ring-2 focus:ring-primary-500/25 border border-gray-100 dark:border-gray-700 text-gray-900 dark:text-gray-100 placeholder-gray-400 dark:placeholder-gray-500"
               />
             </div>
             
             <button
+              type="button"
               onClick={() => setShowAdvanced(!showAdvanced)}
               title="More filters"
+              aria-label="More filters"
+              aria-expanded={showAdvanced}
               className={`p-2.5 rounded-xl sm:rounded-full border transition-colors shrink-0 cursor-pointer ${
                 showAdvanced 
                   ? 'border-primary-500 bg-primary-50 dark:bg-primary-950/50 text-primary-600 dark:text-primary-400' 
@@ -98,10 +105,12 @@ const SearchFilters = ({ onSearch }) => {
             </button>
 
             <button
+              type="button"
               onClick={handleSearch}
-              className="bg-primary-500 hover:bg-primary-600 text-white px-5 sm:px-4 py-2 sm:py-2.5 rounded-xl sm:rounded-full transition-all flex items-center justify-center gap-2 text-sm font-semibold shadow-sm shrink-0 active:scale-95 cursor-pointer"
+              aria-label="Search stays"
+              className="bg-primary-500 hover:bg-primary-600 text-white px-5 sm:px-4 py-2 sm:py-2.5 rounded-xl sm:rounded-full transition-[background-color,transform] flex items-center justify-center gap-2 text-sm font-semibold shadow-sm shrink-0 active:scale-95 cursor-pointer"
             >
-              <FiSearch className="w-4 h-4" />
+              <FiSearch className="w-4 h-4" aria-hidden="true" />
               <span className="sm:hidden font-medium">Search</span>
             </button>
           </div>
@@ -113,6 +122,7 @@ const SearchFilters = ({ onSearch }) => {
         {propertyTypes.map(type => (
           <button
             key={type.value}
+            type="button"
             onClick={() => handleTypeChange(type.value)}
             className={`flex items-center gap-2 px-3.5 py-2 rounded-full text-xs sm:text-sm font-medium whitespace-nowrap transition-colors border cursor-pointer ${
               filters.propertyType === type.value
@@ -120,7 +130,7 @@ const SearchFilters = ({ onSearch }) => {
                 : 'bg-white dark:bg-stone-900 text-stone-700 dark:text-stone-300 border-stone-200 dark:border-stone-800 hover:border-stone-300 dark:hover:border-stone-700'
             }`}
           >
-            <type.icon className="w-3.5 h-3.5 shrink-0 text-current" />
+            <type.icon className="w-3.5 h-3.5 shrink-0 text-current" aria-hidden="true" />
             <span>{type.label}</span>
           </button>
         ))}
@@ -133,6 +143,7 @@ const SearchFilters = ({ onSearch }) => {
             <h3 className="font-semibold text-gray-900 dark:text-white">Filters</h3>
             <div className="flex gap-2">
               <button
+                type="button"
                 onClick={() => {
                   dispatch(clearFilters());
                   setLocalSearch('');
@@ -142,6 +153,8 @@ const SearchFilters = ({ onSearch }) => {
                 Clear all
               </button>
               <button
+                type="button"
+                aria-label="Close filters"
                 onClick={() => setShowAdvanced(false)}
                 className="p-2 hover:bg-gray-50 dark:hover:bg-gray-800 rounded-full cursor-pointer"
               >
