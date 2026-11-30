@@ -43,7 +43,7 @@ app.set('trust proxy', true);
 app.use((req, res, next) => {
   if (req.path.length > 1 && req.path.endsWith('/')) {
     const query = req.url.slice(req.path.length);
-    const safePath = req.path.slice(0, -1);
+    const safePath = req.path.replace(/\/{2,}/g, '/').slice(0, -1) || '/';
     return res.redirect(301, safePath + query);
   }
   next();
@@ -184,15 +184,20 @@ app.get(['/sitemap.xml', '//sitemap.xml'], async (req, res) => {
     const baseUrl = getBaseUrl(req);
     const today = new Date().toISOString().split('T')[0];
 
+    if (mongoose.connection?.readyState !== 1) {
+      res.setHeader('Cache-Control', 'no-store');
+      return res.status(503).send('Database unavailable for dynamic sitemap');
+    }
+
     let properties = [];
-    if (mongoose.connection?.readyState === 1) {
-      try {
-        properties = await Property.find({ isAvailable: { $ne: false } }, '_id updatedAt')
-          .lean()
-          .maxTimeMS(2000);
-      } catch (err) {
-        console.warn('Could not query properties for sitemap:', err.message);
-      }
+    try {
+      properties = await Property.find({ isAvailable: { $ne: false } }, '_id updatedAt')
+        .lean()
+        .maxTimeMS(2000);
+    } catch (err) {
+      console.warn('Could not query properties for sitemap:', err.message);
+      res.setHeader('Cache-Control', 'no-store');
+      return res.status(503).send('Database query failed for dynamic sitemap');
     }
 
     let xml = `<?xml version="1.0" encoding="UTF-8"?>

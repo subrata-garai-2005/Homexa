@@ -66,16 +66,30 @@ const buildForwardHeaders = (request, url) => {
   return forwardHeaders;
 };
 
-const getEdgeCacheConfig = (request, url) => {
-  if (request.method !== 'GET' || request.headers.get('Authorization')) {
+const SITEMAP_TIMEOUT_MS = 4500;
+const CRAWLER_PRERENDER_TIMEOUT_MS = 5000;
+
+const normalizePathname = (pathname) => pathname.replace(/\/{2,}/g, '/') || '/';
+
+const isSitemapRequestPath = (pathname) =>
+  pathname === '/sitemap.xml' || pathname === '/sitemap.xsl';
+
+const getEdgeCacheConfig = (request, normalizedPath) => {
+  if ((request.method !== 'GET' && request.method !== 'HEAD') || request.headers.get('Authorization')) {
     return null;
   }
-  if (url.pathname === '/api/properties' || /^\/api\/properties\/[^/]+$/.test(url.pathname)) {
+  if (normalizedPath === '/api/properties' || /^\/api\/properties\/[^/]+$/.test(normalizedPath)) {
     // Keep stale edge cache for 1 year so public catalog/details survive long idle periods
     return { freshTtlSec: 120, staleTtlSec: 31536000 };
   }
-  if (url.pathname === '/api/health') {
+  if (normalizedPath === '/api/health') {
     return { freshTtlSec: 30, staleTtlSec: 86400 };
+  }
+  if (normalizedPath === '/sitemap.xml') {
+    return { freshTtlSec: 3600, staleTtlSec: 31536000 };
+  }
+  if (normalizedPath === '/sitemap.xsl') {
+    return { freshTtlSec: 86400, staleTtlSec: 31536000 };
   }
   return null;
 };
@@ -92,14 +106,61 @@ const withCorsHeaders = (headers, requestOrigin) => {
   return out;
 };
 
+const buildSitemapHeaders = (headers, normalizedPath) => {
+  const out = new Headers(headers);
+  out.delete('set-cookie');
+  out.delete('vary');
+  out.set(
+    'Content-Type',
+    normalizedPath === '/sitemap.xsl'
+      ? 'text/xsl; charset=utf-8'
+      : 'application/xml; charset=utf-8'
+  );
+  out.set('Access-Control-Allow-Origin', '*');
+  if (!out.get('Cache-Control')) {
+    out.set('Cache-Control', 'public, max-age=3600');
+  }
+  return out;
+};
+
+const fetchWithTimeout = async (targetUrl, init, timeoutMs) => {
+  if (!timeoutMs || typeof AbortController === 'undefined') {
+    return fetch(targetUrl, init);
+  }
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(new Error(`Upstream timeout after ${timeoutMs}ms`)), timeoutMs);
+  try {
+    return await fetch(targetUrl, { ...init, signal: controller.signal });
+  } finally {
+    clearTimeout(timer);
+  }
+};
+
+const fetchStaticSitemapAsset = async (request, url, normalizedPath, env) => {
+  if (!env?.ASSETS) return null;
+  const assetUrl = new URL(normalizedPath, url.origin);
+  const assetReq = new Request(assetUrl.toString(), {
+    method: request.method === 'HEAD' ? 'HEAD' : 'GET',
+    headers: request.headers,
+  });
+  const assetRes = await env.ASSETS.fetch(assetReq);
+  if (!assetRes || !assetRes.ok) return assetRes;
+  const headers = buildSitemapHeaders(assetRes.headers, normalizedPath);
+  headers.set('X-Sitemap-Source', 'static-fallback');
+  return new Response(request.method === 'HEAD' ? null : assetRes.body, {
+    status: assetRes.status,
+    statusText: assetRes.statusText,
+    headers,
+  });
+};
+
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
+    const normalizedPath = normalizePathname(url.pathname);
     const backendBase = (env.BACKEND_URL || '').replace(/\/+$/, '');
-    const isApiOrSitemap =
-      url.pathname.startsWith('/api') ||
-      url.pathname === '/sitemap.xml' ||
-      url.pathname === '/sitemap.xsl';
+    const isSitemapPath = isSitemapRequestPath(normalizedPath);
+    const isApiOrSitemap = normalizedPath.startsWith('/api') || isSitemapPath;
 
     // 1. Proxy /api/* and dynamic sitemap to Backend API
     if (isApiOrSitemap) {
@@ -119,10 +180,37 @@ export default {
         });
       }
 
+      const backendUrl = `${backendBase}${normalizedPath}${url.search}`;
+      const cacheCfg = getEdgeCacheConfig(request, normalizedPath);
+
+      // Edge-cache public catalog/detail/health/sitemap GETs and maintain a stale fallback entry for upstream 429/5xx bursts
+      const edgeCache = typeof caches !== 'undefined' && caches.default ? caches.default : null;
+      const cacheTargetUrl = new URL(url.toString());
+      cacheTargetUrl.pathname = normalizedPath;
+      const cacheKey = cacheCfg ? new Request(cacheTargetUrl.toString(), { method: 'GET' }) : null;
+      const staleUrl = new URL(cacheTargetUrl.toString());
+      staleUrl.searchParams.set('__homexa_stale', '1');
+      const staleCacheKey = cacheCfg ? new Request(staleUrl.toString(), { method: 'GET' }) : null;
+
+      if (edgeCache && cacheKey) {
+        const cached = await edgeCache.match(cacheKey);
+        if (cached) {
+          const cachedHeaders = isSitemapPath
+            ? buildSitemapHeaders(cached.headers, normalizedPath)
+            : withCorsHeaders(cached.headers, requestOrigin);
+          cachedHeaders.set('X-Edge-Cache', 'HIT');
+          return new Response(request.method === 'HEAD' ? null : cached.body, {
+            status: cached.status,
+            statusText: cached.statusText,
+            headers: cachedHeaders,
+          });
+        }
+      }
+
       if (!backendBase) {
-        // Fallback to static asset if backend is not configured for sitemap
-        if (url.pathname === '/sitemap.xml' && env.ASSETS) {
-          return env.ASSETS.fetch(request);
+        if (isSitemapPath) {
+          const staticRes = await fetchStaticSitemapAsset(request, url, normalizedPath, env);
+          if (staticRes) return staticRes;
         }
         return new Response(
           JSON.stringify({
@@ -134,29 +222,6 @@ export default {
             headers: { 'Content-Type': 'application/json', 'Access-Control-Allow-Origin': '*' },
           }
         );
-      }
-
-      const backendUrl = `${backendBase}${url.pathname}${url.search}`;
-      const cacheCfg = getEdgeCacheConfig(request, url);
-
-      // Edge-cache public catalog/detail/health GETs and maintain a stale fallback entry for upstream 429/5xx bursts
-      const edgeCache = typeof caches !== 'undefined' && caches.default ? caches.default : null;
-      const cacheKey = cacheCfg ? new Request(url.toString(), { method: 'GET' }) : null;
-      const staleUrl = new URL(url.toString());
-      staleUrl.searchParams.set('__homexa_stale', '1');
-      const staleCacheKey = cacheCfg ? new Request(staleUrl.toString(), { method: 'GET' }) : null;
-
-      if (edgeCache && cacheKey) {
-        const cached = await edgeCache.match(cacheKey);
-        if (cached) {
-          const cachedHeaders = withCorsHeaders(cached.headers, requestOrigin);
-          cachedHeaders.set('X-Edge-Cache', 'HIT');
-          return new Response(cached.body, {
-            status: cached.status,
-            statusText: cached.statusText,
-            headers: cachedHeaders,
-          });
-        }
       }
 
       const init = {
@@ -176,9 +241,11 @@ export default {
         if (!edgeCache || !staleCacheKey) return null;
         const stale = await edgeCache.match(staleCacheKey);
         if (!stale) return null;
-        const staleHeaders = withCorsHeaders(stale.headers, requestOrigin);
+        const staleHeaders = isSitemapPath
+          ? buildSitemapHeaders(stale.headers, normalizedPath)
+          : withCorsHeaders(stale.headers, requestOrigin);
         staleHeaders.set('X-Edge-Cache', 'STALE');
-        return new Response(stale.body, {
+        return new Response(request.method === 'HEAD' ? null : stale.body, {
           status: stale.status,
           statusText: stale.statusText,
           headers: staleHeaders,
@@ -187,13 +254,15 @@ export default {
 
       try {
         const isSafeMethod = request.method === 'GET' || request.method === 'HEAD';
-        const maxEdgeRetries = isSafeMethod ? 3 : 0;
+        // Never stall search engine sitemap fetchers with multi-second retry loops
+        const maxEdgeRetries = isSafeMethod && !isSitemapPath ? 3 : 0;
+        const upstreamTimeoutMs = isSitemapPath ? SITEMAP_TIMEOUT_MS : 0;
         let response;
         let lastFetchError = null;
 
         for (let attempt = 0; attempt <= maxEdgeRetries; attempt++) {
           try {
-            response = await fetch(backendUrl, init);
+            response = await fetchWithTimeout(backendUrl, init, upstreamTimeoutMs);
             lastFetchError = null;
           } catch (fetchErr) {
             lastFetchError = fetchErr;
@@ -216,18 +285,23 @@ export default {
         }
         if (lastFetchError && !response) throw lastFetchError;
 
+        const contentType = response.headers.get('content-type') || '';
+
+        // For sitemap/xsl, any non-200 or non-XML response should immediately fall back to stale cache or static dist asset
+        if (isSitemapPath && (!response.ok || (normalizedPath === '/sitemap.xml' && !contentType.includes('xml')))) {
+          const staleRes = await serveStaleIfAvailable();
+          if (staleRes) return staleRes;
+          const staticRes = await fetchStaticSitemapAsset(request, url, normalizedPath, env);
+          if (staticRes && staticRes.ok) return staticRes;
+        }
+
         // If upstream is throttled/restarting on a cached GET route, serve the last known-good edge cache copy
         if ([429, 502, 503, 504].includes(response.status)) {
           const staleRes = await serveStaleIfAvailable();
           if (staleRes) return staleRes;
         }
 
-        // If backend returns 5xx for sitemap, fall back to static sitemap.xml so crawlers never see a 502/503
-        if (response.status >= 500 && url.pathname === '/sitemap.xml' && env.ASSETS) {
-          return env.ASSETS.fetch(request);
-        }
-        const contentType = response.headers.get('content-type') || '';
-        if ([429, 502, 503, 504].includes(response.status) && !contentType.includes('application/json') && url.pathname.startsWith('/api')) {
+        if ([429, 502, 503, 504].includes(response.status) && !contentType.includes('application/json') && normalizedPath.startsWith('/api')) {
           const retryAfter = response.headers.get('retry-after');
           const message =
             response.status === 429
@@ -255,14 +329,16 @@ export default {
             }
           );
         }
-        const resHeaders = withCorsHeaders(response.headers, requestOrigin);
-        const finalResponse = new Response(response.body, {
+        const resHeaders = isSitemapPath
+          ? buildSitemapHeaders(response.headers, normalizedPath)
+          : withCorsHeaders(response.headers, requestOrigin);
+        const finalResponse = new Response(request.method === 'HEAD' ? null : response.body, {
           status: response.status,
           statusText: response.statusText,
           headers: resHeaders,
         });
 
-        if (edgeCache && cacheKey && cacheCfg && response.status === 200) {
+        if (edgeCache && cacheKey && cacheCfg && request.method === 'GET' && response.status === 200) {
           const toCache = finalResponse.clone();
           const bodyBytes = await toCache.arrayBuffer();
           const baseCacheHeaders = new Headers(toCache.headers);
@@ -285,9 +361,10 @@ export default {
       } catch (err) {
         const staleRes = await serveStaleIfAvailable();
         if (staleRes) return staleRes;
-        // Fallback to static asset if backend is unreachable for sitemap
-        if (url.pathname === '/sitemap.xml' && env.ASSETS) {
-          return env.ASSETS.fetch(request);
+        // Fallback to static asset if backend is unreachable or timed out for sitemap
+        if (isSitemapPath) {
+          const staticRes = await fetchStaticSitemapAsset(request, url, normalizedPath, env);
+          if (staticRes && staticRes.ok) return staticRes;
         }
         return new Response(
           JSON.stringify({
@@ -313,16 +390,20 @@ export default {
     if (
       backendBase &&
       (request.method === 'GET' || request.method === 'HEAD') &&
-      !hasFileExtension(url.pathname) &&
+      !hasFileExtension(normalizedPath) &&
       isCrawlerRequest(request)
     ) {
       try {
-        const backendUrl = `${backendBase}${url.pathname}${url.search}`;
-        const response = await fetch(backendUrl, {
-          method: request.method,
-          headers: buildForwardHeaders(request, url),
-          redirect: 'follow',
-        });
+        const backendUrl = `${backendBase}${normalizedPath}${url.search}`;
+        const response = await fetchWithTimeout(
+          backendUrl,
+          {
+            method: request.method,
+            headers: buildForwardHeaders(request, url),
+            redirect: 'follow',
+          },
+          CRAWLER_PRERENDER_TIMEOUT_MS
+        );
         const contentType = response.headers.get('content-type') || '';
         if (response.status < 500 && contentType.includes('text/html')) {
           return new Response(response.body, {

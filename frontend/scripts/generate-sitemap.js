@@ -36,18 +36,20 @@ async function fetchProperties() {
 
 // Fallback known property IDs if API is offline or unreachable during build
 const fallbackProperties = [
-  { _id: '6abf812a5f9d29cc5be0366d', updatedAt: '2026-10-06' },
-  { _id: '6abf812a5f9d29cc5be0366f', updatedAt: '2026-10-07' },
+  { _id: '6abf4828bc25a1726fb8d1d0', updatedAt: '2026-10-02' },
   { _id: '6abf812a5f9d29cc5be03669', updatedAt: '2026-10-06' },
-  { _id: '6abf812a5f9d29cc5be03665', updatedAt: '2026-10-06' },
-  { _id: '6abf812a5f9d29cc5be03667', updatedAt: '2026-10-06' },
-  { _id: '6abf812a5f9d29cc5be0366b', updatedAt: '2026-10-06' },
-  { _id: '6abf812a5f9d29cc5be03663', updatedAt: '2026-10-06' },
-  { _id: '6abf812a5f9d29cc5be03661', updatedAt: '2026-10-06' },
-  { _id: '6abf812a5f9d29cc5be0365f', updatedAt: '2026-10-06' },
-  { _id: '6abf812a5f9d29cc5be0365b', updatedAt: '2026-10-06' },
-  { _id: '6abf812a5f9d29cc5be0365d', updatedAt: '2026-10-06' },
   { _id: '6abf812a5f9d29cc5be03659', updatedAt: '2026-10-06' },
+  { _id: '6abf812a5f9d29cc5be03665', updatedAt: '2026-11-06' },
+  { _id: '6abf812a5f9d29cc5be03663', updatedAt: '2026-10-06' },
+  { _id: '6abf812a5f9d29cc5be0366b', updatedAt: '2026-10-06' },
+  { _id: '6abf812a5f9d29cc5be0366f', updatedAt: '2026-11-18' },
+  { _id: '6abf812a5f9d29cc5be0365b', updatedAt: '2026-10-06' },
+  { _id: '6abf812a5f9d29cc5be0365f', updatedAt: '2026-10-06' },
+  { _id: '6abf812a5f9d29cc5be03661', updatedAt: '2026-10-06' },
+  { _id: '6abf812a5f9d29cc5be03667', updatedAt: '2026-10-06' },
+  { _id: '6abf812a5f9d29cc5be0366d', updatedAt: '2026-11-30' },
+  { _id: '6abf812a5f9d29cc5be0365d', updatedAt: '2026-10-06' },
+  { _id: '6b0d5d12f9e6fed933060313', updatedAt: '2026-11-30' },
 ];
 
 async function generateSitemap() {

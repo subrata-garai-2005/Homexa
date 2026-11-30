@@ -10,6 +10,10 @@
   Content-Type: application/xml; charset=utf-8
   Cache-Control: public, max-age=3600
 
+/sitemap.xsl
+  Content-Type: text/xsl; charset=utf-8
+  Cache-Control: public, max-age=86400
+
 /BingSiteAuth.xml
   Content-Type: application/xml; charset=utf-8
   Cache-Control: no-cache, no-store, must-revalidate

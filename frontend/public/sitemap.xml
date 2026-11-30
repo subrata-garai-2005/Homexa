@@ -19,14 +19,8 @@
     <priority>0.7</priority>
   </url>
   <url>
-    <loc>https://homexa-bqs.pages.dev/properties/6abf812a5f9d29cc5be0366d</loc>
-    <lastmod>2026-10-06</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://homexa-bqs.pages.dev/properties/6abf812a5f9d29cc5be0366f</loc>
-    <lastmod>2026-10-07</lastmod>
+    <loc>https://homexa-bqs.pages.dev/properties/6abf4828bc25a1726fb8d1d0</loc>
+    <lastmod>2026-10-02</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
   </url>
@@ -37,13 +31,19 @@
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://homexa-bqs.pages.dev/properties/6abf812a5f9d29cc5be03665</loc>
+    <loc>https://homexa-bqs.pages.dev/properties/6abf812a5f9d29cc5be03659</loc>
     <lastmod>2026-10-06</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://homexa-bqs.pages.dev/properties/6abf812a5f9d29cc5be03667</loc>
+    <loc>https://homexa-bqs.pages.dev/properties/6abf812a5f9d29cc5be03665</loc>
+    <lastmod>2026-11-06</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://homexa-bqs.pages.dev/properties/6abf812a5f9d29cc5be03663</loc>
     <lastmod>2026-10-06</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
@@ -55,13 +55,13 @@
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://homexa-bqs.pages.dev/properties/6abf812a5f9d29cc5be03663</loc>
-    <lastmod>2026-10-06</lastmod>
+    <loc>https://homexa-bqs.pages.dev/properties/6abf812a5f9d29cc5be0366f</loc>
+    <lastmod>2026-11-18</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://homexa-bqs.pages.dev/properties/6abf812a5f9d29cc5be03661</loc>
+    <loc>https://homexa-bqs.pages.dev/properties/6abf812a5f9d29cc5be0365b</loc>
     <lastmod>2026-10-06</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
@@ -73,8 +73,20 @@
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://homexa-bqs.pages.dev/properties/6abf812a5f9d29cc5be0365b</loc>
+    <loc>https://homexa-bqs.pages.dev/properties/6abf812a5f9d29cc5be03661</loc>
     <lastmod>2026-10-06</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://homexa-bqs.pages.dev/properties/6abf812a5f9d29cc5be03667</loc>
+    <lastmod>2026-10-06</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://homexa-bqs.pages.dev/properties/6abf812a5f9d29cc5be0366d</loc>
+    <lastmod>2026-11-30</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
   </url>
@@ -85,8 +97,8 @@
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://homexa-bqs.pages.dev/properties/6abf812a5f9d29cc5be03659</loc>
-    <lastmod>2026-10-06</lastmod>
+    <loc>https://homexa-bqs.pages.dev/properties/6b0d5d12f9e6fed933060313</loc>
+    <lastmod>2026-11-30</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
   </url>
