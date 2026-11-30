@@ -1,10 +1,10 @@
 import { useEffect, useState } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
-import { fetchProperties } from '../store/slices/propertySlice';
-import PropertyMap from '../components/map/PropertyMap';
-import PropertyCard from '../components/property/PropertyCard';
+import { fetchProperties } from '../../store/slices/propertySlice';
+import PropertyMap from '../../components/map/PropertyMap';
+import PropertyCard from '../../components/property/PropertyCard';
 import { FiMap } from 'react-icons/fi';
-import SEO from '../components/common/SEO';
+import SEO from '../../components/ui/SEO';
 
 const MapView = () => {
   const dispatch = useDispatch();

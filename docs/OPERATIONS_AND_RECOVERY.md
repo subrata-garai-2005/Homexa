@@ -72,9 +72,10 @@ Items that can expire or fail over a 12-month period without intervention:
 
 ## 4. Monitoring & Alerting Setup
 
-### Endpoints to Monitor
+### Endpoints to Monitor & Keep-Alive
 - **Readiness Monitor (Primary)**: `GET https://<your-backend>.onrender.com/api/ready`
-  - Interval: every 1–5 minutes via **UptimeRobot**, **Better Stack**, or **Cloudflare Health Checks**.
+  - Interval: every 5–12 minutes via **UptimeRobot**, **Better Stack**, **cron-job.org**, or **Cloudflare Health Checks**.
+  - Keeps Render Free Tier warm and prevents MongoDB Atlas M0 from auto-pausing after 30–60 days idle (recommended even alongside [`.github/workflows/keep-alive.yml`](../.github/workflows/keep-alive.yml), since GitHub pauses scheduled Actions if a repository has no commits for 60 days).
   - Alert if HTTP status != `200` (catches both server outage and MongoDB disconnection).
 - **End-to-End Frontend Proxy Check**: `GET https://<your-site>.pages.dev/api/ready`
   - Confirms Cloudflare Pages Worker + Render Backend + MongoDB Atlas are all healthy end-to-end.

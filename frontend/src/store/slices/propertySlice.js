@@ -99,6 +99,36 @@ const inFlightPropertiesRequests = new Map();
 const propertyDetailCache = new Map();
 const inFlightPropertyDetailRequests = new Map();
 const PROPERTIES_CACHE_TTL_MS = 30000;
+const LS_PROPERTIES_KEY = 'homexa_cached_properties_v1';
+
+const readCachedPropertiesFromStorage = () => {
+  try {
+    if (typeof localStorage === 'undefined') return [];
+    const raw = localStorage.getItem(LS_PROPERTIES_KEY);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return [];
+  }
+};
+
+const writeCachedPropertiesToStorage = (list = []) => {
+  try {
+    if (typeof localStorage === 'undefined' || !Array.isArray(list) || list.length === 0) return;
+    const existing = readCachedPropertiesFromStorage();
+    const byId = new Map();
+    for (const item of [...list, ...existing]) {
+      if (item && item._id && !byId.has(item._id)) {
+        byId.set(item._id, item);
+      }
+      if (byId.size >= 40) break;
+    }
+    localStorage.setItem(LS_PROPERTIES_KEY, JSON.stringify([...byId.values()]));
+  } catch {
+    // Ignore storage quota / private mode errors
+  }
+};
 
 export const invalidatePropertiesCache = () => {
   propertiesQueryCache.clear();
@@ -123,6 +153,7 @@ export const fetchProperties = createAsyncThunk('properties/fetchAll', async (pa
       const res = await api.get('/properties', { params });
       if (res.data && res.data.properties && res.data.properties.length > 0) {
         propertiesQueryCache.set(cacheKey, { ts: Date.now(), data: res.data });
+        writeCachedPropertiesToStorage(res.data.properties);
         return res.data;
       }
       // If backend returned 0 properties and no filters were applied, fallback to RANDOM_STAYS
@@ -141,6 +172,23 @@ export const fetchProperties = createAsyncThunk('properties/fetchAll', async (pa
       return res.data;
     } catch (err) {
       console.warn('Backend unavailable, using fallback stays:', err.message);
+      const stored = readCachedPropertiesFromStorage();
+      const hasNoFilters =
+        !params.city &&
+        (!params.propertyType || params.propertyType === 'all') &&
+        !params.search &&
+        !params.minPrice &&
+        !params.maxPrice &&
+        !params.bedrooms &&
+        (!params.amenities || params.amenities.length === 0);
+      if (hasNoFilters && stored.length > 0) {
+        const limit = Math.max(1, Number(params.limit) || 12);
+        return {
+          success: true,
+          properties: stored.slice(0, limit),
+          pagination: { total: stored.length, page: 1, pages: Math.ceil(stored.length / limit) || 1, limit }
+        };
+      }
       return filterMockStays(params);
     } finally {
       inFlightPropertiesRequests.delete(cacheKey);
@@ -151,7 +199,7 @@ export const fetchProperties = createAsyncThunk('properties/fetchAll', async (pa
   return requestPromise;
 });
 
-export const fetchPropertyById = createAsyncThunk('properties/fetchById', async (id, { rejectWithValue }) => {
+export const fetchPropertyById = createAsyncThunk('properties/fetchById', async (id, { getState, rejectWithValue }) => {
   if (isMockId(id)) {
     const fallback = RANDOM_STAYS.find(p => p._id === id);
     if (fallback) return fallback;
@@ -170,6 +218,7 @@ export const fetchPropertyById = createAsyncThunk('properties/fetchById', async 
       .then((res) => {
         if (res.data?.property) {
           propertyDetailCache.set(id, { ts: Date.now(), data: res.data.property });
+          writeCachedPropertiesToStorage([res.data.property]);
         }
         return res.data.property;
       })
@@ -182,6 +231,10 @@ export const fetchPropertyById = createAsyncThunk('properties/fetchById', async 
   try {
     return await requestPromise;
   } catch (err) {
+    const stateMatch = getState?.()?.properties?.properties?.find((p) => p._id === id);
+    if (stateMatch) return stateMatch;
+    const storedMatch = readCachedPropertiesFromStorage().find((p) => p._id === id);
+    if (storedMatch) return storedMatch;
     const fallback = RANDOM_STAYS.find(p => p._id === id);
     if (fallback) return fallback;
     return rejectWithValue(err.response?.data?.message || 'Property not found');

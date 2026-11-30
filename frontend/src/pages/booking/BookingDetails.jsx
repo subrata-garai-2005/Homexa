@@ -1,14 +1,14 @@
 import { useEffect, useState } from 'react';
 import { useParams, Link, useSearchParams } from 'react-router-dom';
 import { useDispatch, useSelector } from 'react-redux';
-import { fetchBookingById, cancelBooking } from '../store/slices/bookingSlice';
+import { fetchBookingById, cancelBooking } from '../../store/slices/bookingSlice';
 import { 
   FiMapPin, 
   FiCheckCircle, 
   FiArrowLeft
 } from 'react-icons/fi';
 import { format } from 'date-fns';
-import { toast } from '../utils/toast';
+import { toast } from '../../utils/toast';
 
 const formatSafeDate = (dateVal, pattern) => {
   const d = new Date(dateVal);

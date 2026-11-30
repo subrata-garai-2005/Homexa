@@ -326,3 +326,62 @@ test('FormData uploads drop hardcoded Content-Type so multipart boundary is gene
     api.defaults.adapter = origAdapter;
   }
 });
+
+test('Wake-up resilience: GET retries multiple sequential 429s and login retries proxy RATE_LIMITED 429 only', async () => {
+  _resetRefreshStateForTest();
+  let getCalls = 0;
+  let loginProxyCalls = 0;
+  let loginAppCalls = 0;
+
+  const client = axios.create({ baseURL: '/api' });
+  client.defaults.adapter = async (config) => {
+    if (config.url === '/properties') {
+      getCalls++;
+      if (getCalls <= 2) {
+        const err = createResponseError(config, 429, {
+          success: false,
+          code: 'RATE_LIMITED',
+          message: 'Server is busy waking up. Please try again in a few seconds.'
+        });
+        err.response.headers = { 'retry-after': '0.01' };
+        throw err;
+      }
+      return { status: 200, data: { success: true, properties: [] }, headers: {}, config };
+    }
+    const parsedData = typeof config.data === 'string' ? JSON.parse(config.data) : config.data;
+    if (config.url === '/auth/login' && parsedData?.mode === 'proxy_wakeup') {
+      loginProxyCalls++;
+      if (loginProxyCalls === 1) {
+        const err = createResponseError(config, 429, {
+          success: false,
+          code: 'RATE_LIMITED',
+          message: 'Server is busy waking up.'
+        });
+        err.response.headers = { 'retry-after': '0.01' };
+        throw err;
+      }
+      return { status: 200, data: { success: true }, headers: {}, config };
+    }
+    if (config.url === '/auth/login' && parsedData?.mode === 'app_limiter') {
+      loginAppCalls++;
+      throw createResponseError(config, 429, {
+        success: false,
+        message: 'Too many login or registration attempts.'
+      });
+    }
+    return { status: 200, data: {}, headers: {}, config };
+  };
+
+  attachRecoveryInterceptors(client, { isProd: true, maxRetries: 3, maxRateLimitRetries: 3 });
+
+  const propRes = await client.get('/properties');
+  assert.equal(getCalls, 3);
+  assert.equal(propRes.data.success, true);
+
+  const loginRes = await client.post('/auth/login', { mode: 'proxy_wakeup' });
+  assert.equal(loginProxyCalls, 2);
+  assert.equal(loginRes.data.success, true);
+
+  await assert.rejects(client.post('/auth/login', { mode: 'app_limiter' }));
+  assert.equal(loginAppCalls, 1);
+});

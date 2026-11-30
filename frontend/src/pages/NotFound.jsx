@@ -1,6 +1,6 @@
 import { Link } from 'react-router-dom';
 import { FiArrowLeft, FiCompass } from 'react-icons/fi';
-import SEO from './common/SEO';
+import SEO from '../components/ui/SEO';
 
 const NotFound = () => (
   <section className="min-h-[75vh] flex items-center justify-center px-4 py-16 bg-white dark:bg-[#0B0F19]">

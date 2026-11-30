@@ -71,10 +71,11 @@ const getEdgeCacheConfig = (request, url) => {
     return null;
   }
   if (url.pathname === '/api/properties' || /^\/api\/properties\/[^/]+$/.test(url.pathname)) {
-    return { freshTtlSec: 120, staleTtlSec: 86400 };
+    // Keep stale edge cache for 1 year so public catalog/details survive long idle periods
+    return { freshTtlSec: 120, staleTtlSec: 31536000 };
   }
   if (url.pathname === '/api/health') {
-    return { freshTtlSec: 30, staleTtlSec: 300 };
+    return { freshTtlSec: 30, staleTtlSec: 86400 };
   }
   return null;
 };
@@ -185,16 +186,35 @@ export default {
       };
 
       try {
-        let response = await fetch(backendUrl, init);
-        // Retry once on transient cold-start 502/503/504 or upstream 429 for safe GET/HEAD requests
-        if ((request.method === 'GET' || request.method === 'HEAD') && [429, 502, 503, 504].includes(response.status)) {
+        const isSafeMethod = request.method === 'GET' || request.method === 'HEAD';
+        const maxEdgeRetries = isSafeMethod ? 3 : 0;
+        let response;
+        let lastFetchError = null;
+
+        for (let attempt = 0; attempt <= maxEdgeRetries; attempt++) {
+          try {
+            response = await fetch(backendUrl, init);
+            lastFetchError = null;
+          } catch (fetchErr) {
+            lastFetchError = fetchErr;
+            if (attempt === maxEdgeRetries) throw fetchErr;
+            await new Promise((r) => setTimeout(r, 1500 * (attempt + 1)));
+            continue;
+          }
+
+          if (!isSafeMethod || ![429, 502, 503, 504].includes(response.status) || attempt === maxEdgeRetries) {
+            break;
+          }
+
           const retrySec = Number(response.headers.get('retry-after'));
-          const waitMs = response.status === 429 && Number.isFinite(retrySec) && retrySec > 0
-            ? Math.min(retrySec * 1000, 3500)
-            : 1500;
+          const backoffMs = Math.min(1500 * (attempt + 1), 4000);
+          const waitMs =
+            response.status === 429 && Number.isFinite(retrySec) && retrySec > 0
+              ? Math.min(retrySec * 1000, 4000)
+              : backoffMs;
           await new Promise((r) => setTimeout(r, waitMs));
-          response = await fetch(backendUrl, init);
         }
+        if (lastFetchError && !response) throw lastFetchError;
 
         // If upstream is throttled/restarting on a cached GET route, serve the last known-good edge cache copy
         if ([429, 502, 503, 504].includes(response.status)) {

@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
-import { fetchMyBookings } from '../store/slices/bookingSlice';
-import BookingCard from '../components/booking/BookingCard';
+import { fetchMyBookings } from '../../store/slices/bookingSlice';
+import BookingCard from '../../components/booking/BookingCard';
 import { FiCalendar } from 'react-icons/fi';
 
 const Bookings = () => {

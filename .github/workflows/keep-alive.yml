@@ -1,0 +1,22 @@
+name: Keep Backend & DB Alive
+
+on:
+  schedule:
+    # Ping every 12 minutes to reduce Render free-tier cold starts and prevent MongoDB Atlas M0 auto-pause
+    - cron: "*/12 * * * *"
+  workflow_dispatch:
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Ping backend readiness endpoint
+        env:
+          HEALTH_URL: ${{ vars.BACKEND_HEALTH_URL || secrets.BACKEND_HEALTH_URL }}
+        run: |
+          if [ -z "$HEALTH_URL" ]; then
+            echo "BACKEND_HEALTH_URL variable/secret is not set; skipping ping. Configure BACKEND_HEALTH_URL (e.g. https://your-backend.onrender.com/api/ready) in GitHub repo Settings -> Variables."
+            exit 0
+          fi
+          echo "Pinging $HEALTH_URL ..."
+          curl -fsS --max-time 45 --retry 2 --retry-delay 5 "$HEALTH_URL" || true

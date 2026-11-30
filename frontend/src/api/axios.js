@@ -56,6 +56,9 @@ const isAuthControlRoute = (url = '') =>
   url.includes('/auth/refresh') ||
   url.includes('/auth/logout');
 
+const isAuthEntryRoute = (url = '') =>
+  url.includes('/auth/login') || url.includes('/auth/register');
+
 const isIdempotentMethod = (method = 'get') => {
   const m = String(method).toLowerCase();
   return m === 'get' || m === 'head' || m === 'options';
@@ -148,7 +151,11 @@ const waitWithJitter = (baseMs) =>
  * Installs response recovery interceptors on an Axios instance (exported for testing too).
  */
 export const attachRecoveryInterceptors = (client, options = {}) => {
-  const { isProd = Boolean(typeof import.meta !== 'undefined' && import.meta.env?.PROD), maxRetries = 2 } = options;
+  const {
+    isProd = Boolean(typeof import.meta !== 'undefined' && import.meta.env?.PROD),
+    maxRetries = 6,
+    maxRateLimitRetries = 6
+  } = options;
 
   return client.interceptors.response.use(
     (response) => response,
@@ -161,18 +168,21 @@ export const attachRecoveryInterceptors = (client, options = {}) => {
         error.message = 'Request timed out. The server may be waking up — please try again.';
       }
 
-      // 2. Safe retry / backoff ONLY for idempotent GET/HEAD/OPTIONS on transient cold-start/network/429 errors
+      // 2. Safe retry / backoff for idempotent GET/HEAD/OPTIONS, plus auth login/register ONLY when upstream proxy hasn't booted yet
       const isTransientColdStart = !error?.response || status === 502 || status === 503 || status === 504;
+      const isProxyWakeup429 = status === 429 && error?.response?.data?.code === 'RATE_LIMITED';
+      const canRetryColdStart = isIdempotentMethod(config?.method) || (isProd && isAuthEntryRoute(config?.url || ''));
       if (
         isProd &&
         config &&
         !config._skipColdStartRetry &&
-        isIdempotentMethod(config.method) &&
+        canRetryColdStart &&
         isTransientColdStart &&
         (config._retryCount || 0) < maxRetries
       ) {
         config._retryCount = (config._retryCount || 0) + 1;
-        await waitWithJitter(1000 * config._retryCount);
+        const delayMs = Math.min(1500 * config._retryCount, 8000);
+        await waitWithJitter(delayMs);
         return client.request(config);
       }
 
@@ -180,14 +190,15 @@ export const attachRecoveryInterceptors = (client, options = {}) => {
         status === 429 &&
         config &&
         !config._skipRateLimitRetry &&
-        isIdempotentMethod(config.method) &&
-        !config._retriedRateLimit
+        (isIdempotentMethod(config.method) || (isProd && isAuthEntryRoute(config.url || '') && isProxyWakeup429)) &&
+        (config._rateLimitRetries || 0) < maxRateLimitRetries
       ) {
-        config._retriedRateLimit = true;
+        config._rateLimitRetries = (config._rateLimitRetries || 0) + 1;
         const retryAfterSec = Number(error.response?.headers?.['retry-after']);
+        const progressiveMs = Math.min(1500 * config._rateLimitRetries, 6000);
         const delayMs = Number.isFinite(retryAfterSec) && retryAfterSec > 0
-          ? Math.min(retryAfterSec * 1000, 3000)
-          : 1200;
+          ? Math.max(Math.min(retryAfterSec * 1000, 5000), progressiveMs)
+          : progressiveMs;
         await waitWithJitter(delayMs);
         return client.request(config);
       }

@@ -281,9 +281,28 @@ const PropertyDetails = () => {
     setShowLightbox(true);
   };
 
+  const [retryState, setRetryState] = useState({ id: null, count: 0 });
+  const autoRetryCount = retryState.id === id ? retryState.count : 0;
+  const isWakeupError = Boolean(
+    propertyError && /waking up|busy|unavailable|timed out|network/i.test(String(propertyError))
+  );
+
   useEffect(() => {
     if (id) dispatch(fetchPropertyById(id));
   }, [id, dispatch]);
+
+  useEffect(() => {
+    if (!property && !detailLoading && isWakeupError && autoRetryCount < 3 && id) {
+      const timer = setTimeout(() => {
+        setRetryState((prev) => ({
+          id,
+          count: prev.id === id ? prev.count + 1 : 1
+        }));
+        dispatch(fetchPropertyById(id));
+      }, 4000);
+      return () => clearTimeout(timer);
+    }
+  }, [property, detailLoading, isWakeupError, autoRetryCount, id, dispatch]);
 
   // Fetch booked dates for visual calendar blocking
   useEffect(() => {
@@ -464,7 +483,7 @@ const PropertyDetails = () => {
     }
   };
 
-  if (detailLoading) {
+  if (detailLoading || (!property && isWakeupError && autoRetryCount < 3)) {
     return (
       <div className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 py-8">
         <div className="animate-pulse space-y-6">
