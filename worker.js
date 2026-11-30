@@ -27,9 +27,32 @@ const isCrawlerRequest = (request) => {
 
 const hasFileExtension = (pathname) => /\.[a-zA-Z0-9]{1,8}$/.test(pathname);
 
+const HOP_BY_HOP_AND_CF_HEADERS = new Set([
+  'host',
+  'connection',
+  'keep-alive',
+  'proxy-authenticate',
+  'proxy-authorization',
+  'te',
+  'trailer',
+  'transfer-encoding',
+  'upgrade',
+  'cdn-loop',
+  'cf-ray',
+  'cf-visitor',
+  'cf-ipcountry',
+  'cf-ew-via',
+  'cf-worker',
+  'cf-connecting-ip',
+]);
+
 const buildForwardHeaders = (request, url) => {
-  const forwardHeaders = new Headers(request.headers);
-  forwardHeaders.delete('host');
+  const forwardHeaders = new Headers();
+  for (const [key, value] of request.headers.entries()) {
+    if (!HOP_BY_HOP_AND_CF_HEADERS.has(key.toLowerCase())) {
+      forwardHeaders.set(key, value);
+    }
+  }
   const clientIp =
     request.headers.get('cf-connecting-ip') ||
     request.headers.get('x-forwarded-for')?.split(',')[0]?.trim() ||
@@ -37,11 +60,35 @@ const buildForwardHeaders = (request, url) => {
   if (clientIp) {
     forwardHeaders.set('X-Homexa-Client-IP', clientIp);
     forwardHeaders.set('X-Forwarded-For', clientIp);
-    forwardHeaders.set('CF-Connecting-IP', clientIp);
   }
   forwardHeaders.set('X-Forwarded-Host', url.host);
   forwardHeaders.set('X-Forwarded-Proto', 'https');
   return forwardHeaders;
+};
+
+const getEdgeCacheConfig = (request, url) => {
+  if (request.method !== 'GET' || request.headers.get('Authorization')) {
+    return null;
+  }
+  if (url.pathname === '/api/properties' || /^\/api\/properties\/[^/]+$/.test(url.pathname)) {
+    return { freshTtlSec: 120, staleTtlSec: 86400 };
+  }
+  if (url.pathname === '/api/health') {
+    return { freshTtlSec: 30, staleTtlSec: 300 };
+  }
+  return null;
+};
+
+const withCorsHeaders = (headers, requestOrigin) => {
+  const out = new Headers(headers);
+  out.set('Access-Control-Allow-Origin', requestOrigin);
+  out.set('Access-Control-Allow-Credentials', 'true');
+  out.set('Vary', 'Origin');
+  out.set(
+    'Access-Control-Expose-Headers',
+    'Retry-After, RateLimit-Limit, RateLimit-Remaining, RateLimit-Reset'
+  );
+  return out;
 };
 
 export default {
@@ -89,21 +136,19 @@ export default {
       }
 
       const backendUrl = `${backendBase}${url.pathname}${url.search}`;
-      const isPublicPropertyGet =
-        request.method === 'GET' &&
-        (url.pathname === '/api/properties' || /^\/api\/properties\/[^/]+$/.test(url.pathname)) &&
-        !request.headers.get('Authorization');
+      const cacheCfg = getEdgeCacheConfig(request, url);
 
-      // Edge-cache public property catalog/detail GETs for 60s to prevent upstream Render 429 bursts
+      // Edge-cache public catalog/detail/health GETs and maintain a stale fallback entry for upstream 429/5xx bursts
       const edgeCache = typeof caches !== 'undefined' && caches.default ? caches.default : null;
-      const cacheKey = isPublicPropertyGet ? new Request(url.toString(), { method: 'GET' }) : null;
+      const cacheKey = cacheCfg ? new Request(url.toString(), { method: 'GET' }) : null;
+      const staleUrl = new URL(url.toString());
+      staleUrl.searchParams.set('__homexa_stale', '1');
+      const staleCacheKey = cacheCfg ? new Request(staleUrl.toString(), { method: 'GET' }) : null;
+
       if (edgeCache && cacheKey) {
         const cached = await edgeCache.match(cacheKey);
         if (cached) {
-          const cachedHeaders = new Headers(cached.headers);
-          cachedHeaders.set('Access-Control-Allow-Origin', requestOrigin);
-          cachedHeaders.set('Access-Control-Allow-Credentials', 'true');
-          cachedHeaders.append('Vary', 'Origin');
+          const cachedHeaders = withCorsHeaders(cached.headers, requestOrigin);
           cachedHeaders.set('X-Edge-Cache', 'HIT');
           return new Response(cached.body, {
             status: cached.status,
@@ -126,66 +171,100 @@ export default {
         }
       }
 
+      const serveStaleIfAvailable = async () => {
+        if (!edgeCache || !staleCacheKey) return null;
+        const stale = await edgeCache.match(staleCacheKey);
+        if (!stale) return null;
+        const staleHeaders = withCorsHeaders(stale.headers, requestOrigin);
+        staleHeaders.set('X-Edge-Cache', 'STALE');
+        return new Response(stale.body, {
+          status: stale.status,
+          statusText: stale.statusText,
+          headers: staleHeaders,
+        });
+      };
+
       try {
         let response = await fetch(backendUrl, init);
         // Retry once on transient cold-start 502/503/504 or upstream 429 for safe GET/HEAD requests
         if ((request.method === 'GET' || request.method === 'HEAD') && [429, 502, 503, 504].includes(response.status)) {
           const retrySec = Number(response.headers.get('retry-after'));
           const waitMs = response.status === 429 && Number.isFinite(retrySec) && retrySec > 0
-            ? Math.min(retrySec * 1000, 2500)
-            : 1200;
+            ? Math.min(retrySec * 1000, 3500)
+            : 1500;
           await new Promise((r) => setTimeout(r, waitMs));
           response = await fetch(backendUrl, init);
         }
+
+        // If upstream is throttled/restarting on a cached GET route, serve the last known-good edge cache copy
+        if ([429, 502, 503, 504].includes(response.status)) {
+          const staleRes = await serveStaleIfAvailable();
+          if (staleRes) return staleRes;
+        }
+
         // If backend returns 5xx for sitemap, fall back to static sitemap.xml so crawlers never see a 502/503
         if (response.status >= 500 && url.pathname === '/sitemap.xml' && env.ASSETS) {
           return env.ASSETS.fetch(request);
         }
         const contentType = response.headers.get('content-type') || '';
         if ([429, 502, 503, 504].includes(response.status) && !contentType.includes('application/json') && url.pathname.startsWith('/api')) {
+          const retryAfter = response.headers.get('retry-after');
           const message =
             response.status === 429
-              ? 'Server is receiving high traffic right now. Please try again in a few seconds.'
+              ? 'Server is busy waking up. Please try again in a few seconds.'
               : 'Backend server is waking up or temporarily unavailable. Please try again in a moment.';
+          const errHeaders = {
+            'Content-Type': 'application/json',
+            'Access-Control-Allow-Origin': requestOrigin,
+            'Access-Control-Allow-Credentials': 'true',
+            'Vary': 'Origin',
+            'Access-Control-Expose-Headers': 'Retry-After, RateLimit-Limit, RateLimit-Remaining, RateLimit-Reset',
+          };
+          if (response.status === 429) {
+            errHeaders['Retry-After'] = retryAfter || '5';
+          }
           return new Response(
-            JSON.stringify({ success: false, message }),
+            JSON.stringify({
+              success: false,
+              code: response.status === 429 ? 'RATE_LIMITED' : 'BACKEND_UNAVAILABLE',
+              message,
+            }),
             {
               status: response.status,
-              headers: {
-                'Content-Type': 'application/json',
-                'Access-Control-Allow-Origin': requestOrigin,
-                'Access-Control-Allow-Credentials': 'true',
-                'Vary': 'Origin',
-              },
+              headers: errHeaders,
             }
           );
         }
-        const resHeaders = new Headers(response.headers);
-        resHeaders.set('Access-Control-Allow-Origin', requestOrigin);
-        resHeaders.set('Access-Control-Allow-Credentials', 'true');
-        resHeaders.append('Vary', 'Origin');
-        resHeaders.set(
-          'Access-Control-Expose-Headers',
-          'Retry-After, RateLimit-Limit, RateLimit-Remaining, RateLimit-Reset'
-        );
+        const resHeaders = withCorsHeaders(response.headers, requestOrigin);
         const finalResponse = new Response(response.body, {
           status: response.status,
           statusText: response.statusText,
           headers: resHeaders,
         });
 
-        if (edgeCache && cacheKey && response.status === 200) {
+        if (edgeCache && cacheKey && cacheCfg && response.status === 200) {
           const toCache = finalResponse.clone();
-          const cacheHeaders = new Headers(toCache.headers);
-          cacheHeaders.set('Cache-Control', 'public, max-age=60');
-          await edgeCache.put(
-            cacheKey,
-            new Response(toCache.body, { status: 200, headers: cacheHeaders })
-          ).catch(() => {});
+          const bodyBytes = await toCache.arrayBuffer();
+          const baseCacheHeaders = new Headers(toCache.headers);
+          baseCacheHeaders.delete('set-cookie');
+          baseCacheHeaders.delete('vary');
+
+          const freshHeaders = new Headers(baseCacheHeaders);
+          freshHeaders.set('Cache-Control', `public, max-age=${cacheCfg.freshTtlSec}`);
+
+          const staleHeaders = new Headers(baseCacheHeaders);
+          staleHeaders.set('Cache-Control', `public, max-age=${cacheCfg.staleTtlSec}`);
+
+          await Promise.all([
+            edgeCache.put(cacheKey, new Response(bodyBytes, { status: 200, headers: freshHeaders })).catch(() => {}),
+            edgeCache.put(staleCacheKey, new Response(bodyBytes, { status: 200, headers: staleHeaders })).catch(() => {}),
+          ]);
         }
 
         return finalResponse;
       } catch (err) {
+        const staleRes = await serveStaleIfAvailable();
+        if (staleRes) return staleRes;
         // Fallback to static asset if backend is unreachable for sitemap
         if (url.pathname === '/sitemap.xml' && env.ASSETS) {
           return env.ASSETS.fetch(request);

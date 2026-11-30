@@ -35,7 +35,7 @@ const Properties = () => {
   useEffect(() => {
     const timer = setTimeout(() => {
       dispatch(fetchProperties({ ...filters, page, limit: 12 }));
-    }, 250);
+    }, 350);
     return () => clearTimeout(timer);
   }, [dispatch, page, filters]);
 
@@ -45,9 +45,8 @@ const Properties = () => {
     if (searchKey) setSearchParams({});
   };
 
-  const handleSearch = (newFilters) => {
+  const handleSearch = () => {
     setPage(1);
-    dispatch(setFilters(newFilters));
   };
 
   const handlePageChange = (newPage) => {

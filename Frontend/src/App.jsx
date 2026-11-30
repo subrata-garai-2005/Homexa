@@ -87,7 +87,14 @@ function App() {
 
   useEffect(() => {
     dispatch(restoreSession());
-    if (import.meta.env.PROD) {
+    // Avoid double-hitting Render during cold start on landing/catalog routes that already fetch /properties.
+    const path = typeof window !== 'undefined' ? window.location.pathname : '';
+    const skipWarmup = path === '/' || path.startsWith('/properties');
+    const alreadyWarmed = typeof sessionStorage !== 'undefined' && sessionStorage.getItem('homexa_warmed') === '1';
+    if (import.meta.env.PROD && !skipWarmup && !alreadyWarmed) {
+      if (typeof sessionStorage !== 'undefined') {
+        sessionStorage.setItem('homexa_warmed', '1');
+      }
       const base = (import.meta.env.VITE_API_URL || '/api').replace(/\/+$/, '');
       fetch(`${base}/health`).catch(() => {});
     }

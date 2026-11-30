@@ -30,8 +30,9 @@ const SearchFilters = ({ onSearch }) => {
   }
 
   const handleSearch = () => {
+    const updated = { ...filters, search: localSearch };
     dispatch(setFilters({ search: localSearch }));
-    onSearch?.({ ...filters, search: localSearch });
+    onSearch?.(updated);
   };
 
   const handleTypeChange = (type) => {

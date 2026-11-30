@@ -1,7 +1,7 @@
 import { useEffect, useState, useMemo } from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
 import { useDispatch, useSelector } from 'react-redux';
-import { fetchPropertyById, setSelectedProperty } from '../store/slices/propertySlice';
+import { fetchPropertyById, setSelectedProperty, invalidatePropertiesCache } from '../store/slices/propertySlice';
 import { toggleWishlist } from '../store/slices/authSlice';
 import api from '../api/axios';
 import PropertyMap from '../components/map/PropertyMap';
@@ -142,6 +142,7 @@ const PropertyDetails = () => {
       setReviewMsg(successMsg);
       toast.success(successMsg);
       setTimeout(() => setReviewMsg(''), 5000);
+      invalidatePropertiesCache();
       if (res.data?.property) {
         dispatch(setSelectedProperty(res.data.property));
       } else {
@@ -218,6 +219,7 @@ const PropertyDetails = () => {
       const res = await api.delete(`/properties/${property._id}/reviews/${reviewId}`);
       toast.success(res.data?.message || 'Review deleted successfully');
       setReviewComment('');
+      invalidatePropertiesCache();
       if (res.data?.property) {
         dispatch(setSelectedProperty(res.data.property));
       } else {
@@ -240,6 +242,7 @@ const PropertyDetails = () => {
     try {
       const res = await api.post(`/properties/${property._id}/reviews/${reviewId}/helpful`);
       toast.success(res.data?.message || 'Feedback recorded');
+      invalidatePropertiesCache();
       if (res.data?.property) {
         dispatch(setSelectedProperty(res.data.property));
       } else {

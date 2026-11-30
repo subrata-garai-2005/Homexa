@@ -1,6 +1,6 @@
 import { createSlice, createAsyncThunk } from '@reduxjs/toolkit';
-import api from '../../api/axios';
-import { RANDOM_STAYS } from '../../data/mockStays';
+import api from '../../api/axios.js';
+import { RANDOM_STAYS } from '../../data/mockStays.js';
 
 const isMockId = (id) => {
   const str = String(id || '');
@@ -95,10 +95,16 @@ const filterMockStays = (params = {}) => {
 };
 
 const propertiesQueryCache = new Map();
-const PROPERTIES_CACHE_TTL_MS = 15000;
+const inFlightPropertiesRequests = new Map();
+const propertyDetailCache = new Map();
+const inFlightPropertyDetailRequests = new Map();
+const PROPERTIES_CACHE_TTL_MS = 30000;
 
 export const invalidatePropertiesCache = () => {
   propertiesQueryCache.clear();
+  inFlightPropertiesRequests.clear();
+  propertyDetailCache.clear();
+  inFlightPropertyDetailRequests.clear();
 };
 
 export const fetchProperties = createAsyncThunk('properties/fetchAll', async (params = {}) => {
@@ -108,30 +114,41 @@ export const fetchProperties = createAsyncThunk('properties/fetchAll', async (pa
     return cachedEntry.data;
   }
 
-  try {
-    const res = await api.get('/properties', { params });
-    if (res.data && res.data.properties && res.data.properties.length > 0) {
+  if (inFlightPropertiesRequests.has(cacheKey)) {
+    return inFlightPropertiesRequests.get(cacheKey);
+  }
+
+  const requestPromise = (async () => {
+    try {
+      const res = await api.get('/properties', { params });
+      if (res.data && res.data.properties && res.data.properties.length > 0) {
+        propertiesQueryCache.set(cacheKey, { ts: Date.now(), data: res.data });
+        return res.data;
+      }
+      // If backend returned 0 properties and no filters were applied, fallback to RANDOM_STAYS
+      if (
+        !params.city &&
+        (!params.propertyType || params.propertyType === 'all') &&
+        !params.search &&
+        !params.minPrice &&
+        !params.maxPrice &&
+        !params.bedrooms &&
+        (!params.amenities || params.amenities.length === 0)
+      ) {
+        return filterMockStays(params);
+      }
       propertiesQueryCache.set(cacheKey, { ts: Date.now(), data: res.data });
       return res.data;
-    }
-    // If backend returned 0 properties and no filters were applied, fallback to RANDOM_STAYS
-    if (
-      !params.city &&
-      (!params.propertyType || params.propertyType === 'all') &&
-      !params.search &&
-      !params.minPrice &&
-      !params.maxPrice &&
-      !params.bedrooms &&
-      (!params.amenities || params.amenities.length === 0)
-    ) {
+    } catch (err) {
+      console.warn('Backend unavailable, using fallback stays:', err.message);
       return filterMockStays(params);
+    } finally {
+      inFlightPropertiesRequests.delete(cacheKey);
     }
-    propertiesQueryCache.set(cacheKey, { ts: Date.now(), data: res.data });
-    return res.data;
-  } catch (err) {
-    console.warn('Backend unavailable, using fallback stays:', err.message);
-    return filterMockStays(params);
-  }
+  })();
+
+  inFlightPropertiesRequests.set(cacheKey, requestPromise);
+  return requestPromise;
 });
 
 export const fetchPropertyById = createAsyncThunk('properties/fetchById', async (id, { rejectWithValue }) => {
@@ -140,9 +157,30 @@ export const fetchPropertyById = createAsyncThunk('properties/fetchById', async 
     if (fallback) return fallback;
     return rejectWithValue('Property not found');
   }
+
+  const cachedDetail = propertyDetailCache.get(id);
+  if (cachedDetail && Date.now() - cachedDetail.ts < PROPERTIES_CACHE_TTL_MS) {
+    return cachedDetail.data;
+  }
+
+  let requestPromise = inFlightPropertyDetailRequests.get(id);
+  if (!requestPromise) {
+    requestPromise = api
+      .get(`/properties/${id}`)
+      .then((res) => {
+        if (res.data?.property) {
+          propertyDetailCache.set(id, { ts: Date.now(), data: res.data.property });
+        }
+        return res.data.property;
+      })
+      .finally(() => {
+        inFlightPropertyDetailRequests.delete(id);
+      });
+    inFlightPropertyDetailRequests.set(id, requestPromise);
+  }
+
   try {
-    const res = await api.get(`/properties/${id}`);
-    return res.data.property;
+    return await requestPromise;
   } catch (err) {
     const fallback = RANDOM_STAYS.find(p => p._id === id);
     if (fallback) return fallback;

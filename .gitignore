@@ -31,3 +31,8 @@ yarn-debug.log*
 Thumbs.db
 .vscode/
 .idea/
+
+# Local AI / plugin artifacts
+.impeccable/
+.agents/
+skills-lock.json

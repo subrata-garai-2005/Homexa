@@ -56,10 +56,15 @@ export const restoreSession = createAsyncThunk('auth/restoreSession', async (_, 
     persistSessionHint(res.data.user);
     return { restored: true, user: res.data.user };
   } catch (err) {
-    clearAuthTokens();
-    return rejectWithValue(
-      err.response?.data?.message || 'Your session expired after inactivity. Please log in again.'
-    );
+    const status = err?.response?.status;
+    if (status === 401 || status === 403) {
+      clearAuthTokens();
+      return rejectWithValue(
+        err.response?.data?.message || 'Your session expired after inactivity. Please log in again.'
+      );
+    }
+    // Preserve session hint on transient 429/502/503/504 or network glitches during server wakeup
+    return rejectWithValue(null);
   }
 });
 
@@ -206,7 +211,8 @@ const authSlice = createSlice({
         state.sessionChecking = false;
         state.user = null;
         state.isAuthenticated = false;
-        state.sessionExpiredReason = action.payload || 'Your session expired. Please log in again.';
+        state.sessionExpiredReason =
+          action.payload === undefined ? 'Your session expired. Please log in again.' : action.payload;
       })
 
       .addCase(logoutUser.fulfilled, (state) => {

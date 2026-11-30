@@ -19,6 +19,7 @@ import api, {
   _resetRefreshStateForTest
 } from '../src/api/axios.js';
 import authReducer, { restoreSession } from '../src/store/slices/authSlice.js';
+import { fetchProperties, invalidatePropertiesCache } from '../src/store/slices/propertySlice.js';
 import { RANDOM_STAYS } from '../src/data/mockStays.js';
 
 const createFakeJwt = (expOffsetSec) => {
@@ -251,5 +252,59 @@ test('Fallback stays amenities normalize safely without TypeError (e.replace reg
         : String(amenity?.name || amenity?.icon || '').replace(/_/g, ' ');
       assert.ok(label.length > 0);
     }
+  }
+});
+
+test('Transient 429 on restoreSession preserves session hint without false expiration notice', async () => {
+  _resetRefreshStateForTest();
+  localStorage.clear();
+  localStorage.setItem('homely_has_session', '1');
+  localStorage.setItem('homely_user', JSON.stringify({ _id: 'u1', name: 'Alice' }));
+
+  const origAdapter = api.defaults.adapter;
+  try {
+    api.defaults.adapter = async (config) => {
+      throw createResponseError(config, 429, { message: 'Server is busy waking up.' });
+    };
+
+    const action = await restoreSession()(() => {}, () => ({}), undefined);
+    assert.equal(action.type, 'auth/restoreSession/rejected');
+    assert.equal(action.payload, null);
+    assert.equal(localStorage.getItem('homely_has_session'), '1');
+
+    const state = authReducer(undefined, action);
+    assert.equal(state.sessionExpiredReason, null);
+  } finally {
+    api.defaults.adapter = origAdapter;
+  }
+});
+
+test('Concurrent identical fetchProperties dispatches are deduplicated into one HTTP request', async () => {
+  invalidatePropertiesCache();
+  let calls = 0;
+  const origAdapter = api.defaults.adapter;
+  try {
+    api.defaults.adapter = async (config) => {
+      calls++;
+      await new Promise((r) => setTimeout(r, 20));
+      return {
+        status: 200,
+        data: { success: true, properties: [{ _id: 'p1', title: 'Villa' }], pagination: { total: 1, page: 1, pages: 1 } },
+        headers: {},
+        config
+      };
+    };
+
+    const [a1, a2] = await Promise.all([
+      fetchProperties({ limit: 8 })(() => {}, () => ({}), undefined),
+      fetchProperties({ limit: 8 })(() => {}, () => ({}), undefined)
+    ]);
+
+    assert.equal(calls, 1);
+    assert.equal(a1.payload.properties[0]._id, 'p1');
+    assert.equal(a2.payload.properties[0]._id, 'p1');
+  } finally {
+    api.defaults.adapter = origAdapter;
+    invalidatePropertiesCache();
   }
 });

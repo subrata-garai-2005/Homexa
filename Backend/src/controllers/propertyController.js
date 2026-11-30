@@ -112,6 +112,10 @@ export const getProperties = async (req, res) => {
       ])
     );
 
+    if (!req.headers.authorization) {
+      res.set('Cache-Control', 'public, max-age=30, s-maxage=120, stale-while-revalidate=600');
+    }
+
     res.json({
       success: true,
       properties,
@@ -144,6 +148,10 @@ export const getPropertyById = async (req, res) => {
 
     if (!property) {
       return res.status(404).json({ success: false, message: 'Property not found' });
+    }
+
+    if (!req.headers.authorization) {
+      res.set('Cache-Control', 'public, max-age=30, s-maxage=120, stale-while-revalidate=600');
     }
 
     res.json({ success: true, property });

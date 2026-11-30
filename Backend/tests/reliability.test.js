@@ -273,3 +273,82 @@ test('apiLimiter skips public property catalog GETs so browsing never triggers 4
   const ip = getClientIp({ headers: { 'x-homexa-client-ip': '203.0.113.55:44321' }, ip: '127.0.0.1' });
   assert.equal(ip, '203.0.113.55');
 });
+
+test('Cloudflare Worker strips CF-internal headers, serves stale edge cache on 429, and sets Retry-After on fallback 429', async () => {
+  const origFetch = global.fetch;
+  const origCaches = global.caches;
+  const mockCacheStore = new Map();
+
+  global.caches = {
+    default: {
+      match: async (req) => {
+        const key = typeof req === 'string' ? req : req.url;
+        const entry = mockCacheStore.get(key);
+        return entry ? entry.clone() : undefined;
+      },
+      put: async (req, res) => {
+        const key = typeof req === 'string' ? req : req.url;
+        mockCacheStore.set(key, res.clone());
+      }
+    }
+  };
+
+  let capturedHeaders = null;
+  try {
+    // 1. Verify CF-internal headers are stripped while X-Homexa-Client-IP is preserved, and 200 populates fresh + stale cache
+    global.fetch = async (_url, init) => {
+      capturedHeaders = init.headers;
+      return new Response(JSON.stringify({ success: true, properties: [{ _id: 'cached-1' }] }), {
+        status: 200,
+        headers: { 'Content-Type': 'application/json' }
+      });
+    };
+
+    const req1 = new Request('https://homexa-bqs.pages.dev/api/properties?limit=8', {
+      method: 'GET',
+      headers: {
+        Origin: 'https://homexa-bqs.pages.dev',
+        'CF-Connecting-IP': '198.51.100.42',
+        'CF-Ray': 'abc123',
+        'CDN-Loop': 'cloudflare'
+      }
+    });
+    const res1 = await worker.fetch(req1, { BACKEND_URL: 'https://homexa-backend.onrender.com' });
+    assert.equal(res1.status, 200);
+    assert.equal(capturedHeaders.get('x-homexa-client-ip'), '198.51.100.42');
+    assert.equal(capturedHeaders.get('cf-connecting-ip'), null);
+    assert.equal(capturedHeaders.get('cf-ray'), null);
+    assert.equal(capturedHeaders.get('cdn-loop'), null);
+
+    // 2. Drop only the fresh cache key (simulating TTL expiry) while keeping __homexa_stale=1, then force upstream 429 -> serves STALE 200
+    mockCacheStore.delete('https://homexa-bqs.pages.dev/api/properties?limit=8');
+    global.fetch = async () =>
+      new Response('<html>Too Many Requests</html>', {
+        status: 429,
+        headers: { 'Content-Type': 'text/html', 'Retry-After': '3' }
+      });
+
+    const res2 = await worker.fetch(req1, { BACKEND_URL: 'https://homexa-backend.onrender.com' });
+    assert.equal(res2.status, 200);
+    assert.equal(res2.headers.get('X-Edge-Cache'), 'STALE');
+    const staleJson = await res2.json();
+    assert.equal(staleJson.properties[0]._id, 'cached-1');
+
+    // 3. Uncached endpoint receiving non-JSON 429 returns structured JSON + Retry-After header
+    const res3 = await worker.fetch(
+      new Request('https://homexa-bqs.pages.dev/api/bookings', {
+        method: 'POST',
+        headers: { Origin: 'https://homexa-bqs.pages.dev', 'Content-Type': 'application/json' },
+        body: '{}'
+      }),
+      { BACKEND_URL: 'https://homexa-backend.onrender.com' }
+    );
+    assert.equal(res3.status, 429);
+    assert.equal(res3.headers.get('Retry-After'), '3');
+    const json3 = await res3.json();
+    assert.equal(json3.code, 'RATE_LIMITED');
+  } finally {
+    global.fetch = origFetch;
+    global.caches = origCaches;
+  }
+});

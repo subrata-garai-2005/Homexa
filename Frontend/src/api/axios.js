@@ -44,7 +44,7 @@ export const isJwtExpiringSoon = (token, bufferMs = 15000) => {
 const api = axios.create({
   baseURL: (typeof import.meta !== 'undefined' && import.meta.env?.VITE_API_URL) || '/api',
   withCredentials: true,
-  timeout: 25000,
+  timeout: 45000,
   headers: {
     'Content-Type': 'application/json'
   }
@@ -90,15 +90,19 @@ export const refreshAccessToken = async (httpClient = api) => {
       }
       return nextToken;
     } catch (err) {
-      const hadSession = typeof localStorage !== 'undefined' && localStorage.getItem('homely_has_session') === '1';
-      clearAuthTokens();
-      if (storeInstance) {
-        storeInstance.dispatch({
-          type: 'auth/sessionExpired',
-          payload: hadSession
-            ? (err?.response?.data?.message || 'Your session expired. Please log in again.')
-            : null
-        });
+      const status = err?.response?.status;
+      const isAuthRejection = status === 401 || status === 403;
+      if (isAuthRejection) {
+        const hadSession = typeof localStorage !== 'undefined' && localStorage.getItem('homely_has_session') === '1';
+        clearAuthTokens();
+        if (storeInstance) {
+          storeInstance.dispatch({
+            type: 'auth/sessionExpired',
+            payload: hadSession
+              ? (err?.response?.data?.message || 'Your session expired. Please log in again.')
+              : null
+          });
+        }
       }
       throw err;
     } finally {
@@ -218,9 +222,12 @@ export const attachRecoveryInterceptors = (client, options = {}) => {
           error.response.data = {};
         }
         const retryAfter = error.response.headers?.['retry-after'];
-        const defaultMsg = retryAfter
-          ? `Rate limit exceeded. Please wait ${retryAfter} seconds before trying again.`
-          : (error.response.data.message || (!rawText.startsWith('<') && rawText) || 'Too many requests. Please slow down and try again in a moment.');
+        const defaultMsg =
+          error.response.data.message ||
+          (!rawText.startsWith('<') && rawText) ||
+          (retryAfter
+            ? `Server is busy right now. Please wait ${retryAfter} seconds and try again.`
+            : 'Too many requests right now. Please wait a few seconds and try again.');
         error.response.data.message = defaultMsg;
         error.message = defaultMsg;
       }
