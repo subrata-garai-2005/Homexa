@@ -129,6 +129,13 @@ api.interceptors.request.use(
     if (inMemoryAccessToken && !skipRefresh) {
       config.headers.Authorization = `Bearer ${inMemoryAccessToken}`;
     }
+    if (typeof FormData !== 'undefined' && config.data instanceof FormData && config.headers) {
+      if (typeof config.headers.delete === 'function') {
+        config.headers.delete('Content-Type');
+      } else {
+        delete config.headers['Content-Type'];
+      }
+    }
     return config;
   },
   (error) => Promise.reject(error)

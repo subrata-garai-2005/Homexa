@@ -106,14 +106,22 @@ const PropertyForm = () => {
     const selected = Array.from(e.target.files || []);
     if (selected.length === 0) return;
 
-    const totalCount = existingImages.length + newFiles.length + selected.length;
+    const MAX_FILE_BYTES = 5 * 1024 * 1024;
+    const oversized = selected.filter(f => f.size > MAX_FILE_BYTES);
+    const validFiles = selected.filter(f => f.size <= MAX_FILE_BYTES);
+    if (oversized.length > 0) {
+      toast.warning('Each photo must be 5MB or smaller.');
+    }
+    if (validFiles.length === 0) return;
+
+    const totalCount = existingImages.length + newFiles.length + validFiles.length;
     if (totalCount > 10) {
       toast.warning('Maximum 10 images allowed in total');
       return;
     }
 
-    const newPreviews = selected.map(file => URL.createObjectURL(file));
-    setNewFiles(prev => [...prev, ...selected]);
+    const newPreviews = validFiles.map(file => URL.createObjectURL(file));
+    setNewFiles(prev => [...prev, ...validFiles]);
     setNewFilePreviews(prev => [...prev, ...newPreviews]);
   };
 
@@ -187,14 +195,10 @@ const PropertyForm = () => {
       });
 
       if (isEdit) {
-        await api.put(`/properties/${id}`, formData, {
-          headers: { 'Content-Type': 'multipart/form-data' }
-        });
+        await api.put(`/properties/${id}`, formData);
         toast.success('Property updated successfully!');
       } else {
-        const res = await api.post('/properties', formData, {
-          headers: { 'Content-Type': 'multipart/form-data' }
-        });
+        const res = await api.post('/properties', formData);
         if (res.data?.user) {
           dispatch(setUser(res.data.user));
           if (typeof localStorage !== 'undefined' && localStorage.getItem('homely_has_session') === '1') {

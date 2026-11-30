@@ -308,3 +308,21 @@ test('Concurrent identical fetchProperties dispatches are deduplicated into one 
     invalidatePropertiesCache();
   }
 });
+
+test('FormData uploads drop hardcoded Content-Type so multipart boundary is generated automatically', async () => {
+  const origAdapter = api.defaults.adapter;
+  let seenContentType = 'unset';
+  try {
+    api.defaults.adapter = async (config) => {
+      seenContentType = config.headers?.['Content-Type'] ?? config.headers?.get?.('Content-Type') ?? null;
+      return { status: 200, data: { success: true }, headers: {}, config };
+    };
+    const fd = new FormData();
+    fd.append('title', 'Test Stay');
+    await api.post('/properties', fd, { headers: { 'Content-Type': 'multipart/form-data' } });
+    assert.notEqual(seenContentType, 'multipart/form-data');
+    assert.notEqual(seenContentType, 'application/json');
+  } finally {
+    api.defaults.adapter = origAdapter;
+  }
+});

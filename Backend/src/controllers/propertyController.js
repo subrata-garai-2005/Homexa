@@ -238,7 +238,7 @@ export const createProperty = async (req, res) => {
       if (req.user.role !== 'admin') {
         req.user.role = 'host';
       }
-      await req.user.save();
+      await req.user.save({ validateModifiedOnly: true });
       promotedHost = true;
     }
 

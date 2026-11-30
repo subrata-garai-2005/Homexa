@@ -428,3 +428,31 @@ test('POST /api/properties allows non-host users and createProperty auto-promote
     Property.create = origCreate;
   }
 });
+
+test('Global error handler maps Multer LIMIT_FILE_SIZE and missing boundary to 4xx instead of 500 Internal Server Error', () => {
+  const errMiddleware = app._router.stack.find((layer) => layer.handle && layer.handle.length === 4)?.handle;
+  assert.equal(typeof errMiddleware, 'function');
+
+  const invokeErr = (err) => {
+    let statusCode = null;
+    let payload = null;
+    const req = { requestId: 'r-err', method: 'POST', path: '/api/properties', originalUrl: '/api/properties' };
+    const res = {
+      headersSent: false,
+      status(code) { statusCode = code; return this; },
+      json(body) { payload = body; return this; }
+    };
+    errMiddleware(err, req, res, () => {});
+    return { statusCode, payload };
+  };
+
+  const multerSizeErr = Object.assign(new Error('File too large'), { name: 'MulterError', code: 'LIMIT_FILE_SIZE' });
+  const r1 = invokeErr(multerSizeErr);
+  assert.equal(r1.statusCode, 413);
+  assert.match(r1.payload.message, /5MB/i);
+
+  const boundaryErr = new Error('Multipart: Boundary not found');
+  const r2 = invokeErr(boundaryErr);
+  assert.equal(r2.statusCode, 400);
+  assert.match(r2.payload.message, /upload format/i);
+});

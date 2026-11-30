@@ -199,9 +199,7 @@ export const fetchHostProperties = createAsyncThunk('properties/fetchHost', asyn
 
 export const createProperty = createAsyncThunk('properties/create', async (formData, { rejectWithValue }) => {
   try {
-    const res = await api.post('/properties', formData, {
-      headers: { 'Content-Type': 'multipart/form-data' }
-    });
+    const res = await api.post('/properties', formData);
     return res.data.property;
   } catch (err) {
     return rejectWithValue(err.response?.data?.message || 'Failed to create');
@@ -210,9 +208,7 @@ export const createProperty = createAsyncThunk('properties/create', async (formD
 
 export const updateProperty = createAsyncThunk('properties/update', async ({ id, formData }, { rejectWithValue }) => {
   try {
-    const res = await api.put(`/properties/${id}`, formData, {
-      headers: { 'Content-Type': 'multipart/form-data' }
-    });
+    const res = await api.put(`/properties/${id}`, formData);
     return res.data.property;
   } catch (err) {
     return rejectWithValue(err.response?.data?.message || 'Failed to update');

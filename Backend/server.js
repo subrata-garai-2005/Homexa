@@ -435,6 +435,33 @@ app.use((err, req, res, next) => {
     statusCode = 400;
   }
 
+  if (err.name === 'MulterError') {
+    if (err.code === 'LIMIT_FILE_SIZE') {
+      message = 'Each photo must be 5MB or smaller.';
+      statusCode = 413;
+    } else if (err.code === 'LIMIT_FILE_COUNT') {
+      message = 'You can upload up to 10 photos at a time.';
+      statusCode = 400;
+    } else {
+      statusCode = 400;
+    }
+  }
+
+  if (err.message && (err.message.includes('Multipart: Boundary not found') || err.message.includes('Unexpected end of form'))) {
+    message = 'Invalid upload format. Please try again.';
+    statusCode = 400;
+  }
+
+  if (err.type === 'entity.parse.failed') {
+    message = 'Invalid JSON request body.';
+    statusCode = 400;
+  }
+
+  if (err.type === 'entity.too.large') {
+    message = 'Request payload is too large.';
+    statusCode = 413;
+  }
+
   logger.error('unhandled_route_error', {
     requestId: req.requestId,
     method: req.method,
