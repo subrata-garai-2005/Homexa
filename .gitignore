@@ -6,19 +6,19 @@ node_modules/
 .env
 .env.*
 !.env.example
-Backend/.env
-Backend/.env.*
-!Backend/.env.example
-Frontend/.env
-Frontend/.env.*
-!Frontend/.env.example
-!Frontend/.env.production.example
+backend/.env
+backend/.env.*
+!backend/.env.example
+frontend/.env
+frontend/.env.*
+!frontend/.env.example
+!frontend/.env.production.example
 
 # Build outputs
 dist/
 build/
-!Frontend/dist/
-!Frontend/dist/**
+!frontend/dist/
+!frontend/dist/**
 
 
 # Logs
