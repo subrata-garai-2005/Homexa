@@ -150,7 +150,7 @@ export const attachRecoveryInterceptors = (client, options = {}) => {
         error.message = 'Request timed out. The server may be waking up — please try again.';
       }
 
-      // 2. Safe single-retry / backoff ONLY for idempotent GET/HEAD/OPTIONS on transient cold-start/network errors
+      // 2. Safe retry / backoff ONLY for idempotent GET/HEAD/OPTIONS on transient cold-start/network/429 errors
       const isTransientColdStart = !error?.response || status === 502 || status === 503 || status === 504;
       if (
         isProd &&
@@ -162,6 +162,22 @@ export const attachRecoveryInterceptors = (client, options = {}) => {
       ) {
         config._retryCount = (config._retryCount || 0) + 1;
         await waitWithJitter(1000 * config._retryCount);
+        return client.request(config);
+      }
+
+      if (
+        status === 429 &&
+        config &&
+        !config._skipRateLimitRetry &&
+        isIdempotentMethod(config.method) &&
+        !config._retriedRateLimit
+      ) {
+        config._retriedRateLimit = true;
+        const retryAfterSec = Number(error.response?.headers?.['retry-after']);
+        const delayMs = Number.isFinite(retryAfterSec) && retryAfterSec > 0
+          ? Math.min(retryAfterSec * 1000, 3000)
+          : 1200;
+        await waitWithJitter(delayMs);
         return client.request(config);
       }
 

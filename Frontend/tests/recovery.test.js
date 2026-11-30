@@ -147,6 +147,39 @@ test('Safe cold-start retry: retries idempotent GET on 503, never retries POST m
   assert.equal(postAttempts, 1);
 });
 
+test('Safe 429 recovery: retries idempotent GET once on 429, never retries POST on 429', async () => {
+  _resetRefreshStateForTest();
+  let get429 = 0;
+  let post429 = 0;
+
+  const client = axios.create({ baseURL: '/api' });
+  client.defaults.adapter = async (config) => {
+    if (config.url === '/properties') {
+      get429++;
+      if (get429 === 1) {
+        const err = createResponseError(config, 429, '<html>Too many requests</html>');
+        err.response.headers = { 'retry-after': '1' };
+        throw err;
+      }
+      return { status: 200, data: { success: true, properties: [] }, headers: {}, config };
+    }
+    if (config.url === '/bookings') {
+      post429++;
+      throw createResponseError(config, 429, {});
+    }
+    return { status: 200, data: {}, headers: {}, config };
+  };
+
+  attachRecoveryInterceptors(client, { isProd: true });
+
+  const res = await client.get('/properties');
+  assert.equal(get429, 2);
+  assert.equal(res.data.success, true);
+
+  await assert.rejects(client.post('/bookings', { propertyId: '1' }));
+  assert.equal(post429, 1);
+});
+
 test('JWT expiry helper accurately flags expired and soon-to-expire tokens', () => {
   const expired = createFakeJwt(-60);
   const expiringSoon = createFakeJwt(5);

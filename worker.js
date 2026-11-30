@@ -89,6 +89,30 @@ export default {
       }
 
       const backendUrl = `${backendBase}${url.pathname}${url.search}`;
+      const isPublicPropertyGet =
+        request.method === 'GET' &&
+        (url.pathname === '/api/properties' || /^\/api\/properties\/[^/]+$/.test(url.pathname)) &&
+        !request.headers.get('Authorization');
+
+      // Edge-cache public property catalog/detail GETs for 60s to prevent upstream Render 429 bursts
+      const edgeCache = typeof caches !== 'undefined' && caches.default ? caches.default : null;
+      const cacheKey = isPublicPropertyGet ? new Request(url.toString(), { method: 'GET' }) : null;
+      if (edgeCache && cacheKey) {
+        const cached = await edgeCache.match(cacheKey);
+        if (cached) {
+          const cachedHeaders = new Headers(cached.headers);
+          cachedHeaders.set('Access-Control-Allow-Origin', requestOrigin);
+          cachedHeaders.set('Access-Control-Allow-Credentials', 'true');
+          cachedHeaders.append('Vary', 'Origin');
+          cachedHeaders.set('X-Edge-Cache', 'HIT');
+          return new Response(cached.body, {
+            status: cached.status,
+            statusText: cached.statusText,
+            headers: cachedHeaders,
+          });
+        }
+      }
+
       const init = {
         method: request.method,
         headers: buildForwardHeaders(request, url),
@@ -104,9 +128,13 @@ export default {
 
       try {
         let response = await fetch(backendUrl, init);
-        // Retry once on transient cold-start 502/503/504 for safe GET/HEAD requests
-        if ((request.method === 'GET' || request.method === 'HEAD') && [502, 503, 504].includes(response.status)) {
-          await new Promise((r) => setTimeout(r, 1200));
+        // Retry once on transient cold-start 502/503/504 or upstream 429 for safe GET/HEAD requests
+        if ((request.method === 'GET' || request.method === 'HEAD') && [429, 502, 503, 504].includes(response.status)) {
+          const retrySec = Number(response.headers.get('retry-after'));
+          const waitMs = response.status === 429 && Number.isFinite(retrySec) && retrySec > 0
+            ? Math.min(retrySec * 1000, 2500)
+            : 1200;
+          await new Promise((r) => setTimeout(r, waitMs));
           response = await fetch(backendUrl, init);
         }
         // If backend returns 5xx for sitemap, fall back to static sitemap.xml so crawlers never see a 502/503
@@ -114,12 +142,13 @@ export default {
           return env.ASSETS.fetch(request);
         }
         const contentType = response.headers.get('content-type') || '';
-        if ([502, 503, 504].includes(response.status) && !contentType.includes('application/json') && url.pathname.startsWith('/api')) {
+        if ([429, 502, 503, 504].includes(response.status) && !contentType.includes('application/json') && url.pathname.startsWith('/api')) {
+          const message =
+            response.status === 429
+              ? 'Server is receiving high traffic right now. Please try again in a few seconds.'
+              : 'Backend server is waking up or temporarily unavailable. Please try again in a moment.';
           return new Response(
-            JSON.stringify({
-              success: false,
-              message: 'Backend server is waking up or temporarily unavailable. Please try again in a moment.',
-            }),
+            JSON.stringify({ success: false, message }),
             {
               status: response.status,
               headers: {
@@ -139,11 +168,23 @@ export default {
           'Access-Control-Expose-Headers',
           'Retry-After, RateLimit-Limit, RateLimit-Remaining, RateLimit-Reset'
         );
-        return new Response(response.body, {
+        const finalResponse = new Response(response.body, {
           status: response.status,
           statusText: response.statusText,
           headers: resHeaders,
         });
+
+        if (edgeCache && cacheKey && response.status === 200) {
+          const toCache = finalResponse.clone();
+          const cacheHeaders = new Headers(toCache.headers);
+          cacheHeaders.set('Cache-Control', 'public, max-age=60');
+          await edgeCache.put(
+            cacheKey,
+            new Response(toCache.body, { status: 200, headers: cacheHeaders })
+          ).catch(() => {});
+        }
+
+        return finalResponse;
       } catch (err) {
         // Fallback to static asset if backend is unreachable for sitemap
         if (url.pathname === '/sitemap.xml' && env.ASSETS) {

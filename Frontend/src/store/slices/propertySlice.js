@@ -94,10 +94,24 @@ const filterMockStays = (params = {}) => {
   };
 };
 
+const propertiesQueryCache = new Map();
+const PROPERTIES_CACHE_TTL_MS = 15000;
+
+export const invalidatePropertiesCache = () => {
+  propertiesQueryCache.clear();
+};
+
 export const fetchProperties = createAsyncThunk('properties/fetchAll', async (params = {}) => {
+  const cacheKey = JSON.stringify(params || {});
+  const cachedEntry = propertiesQueryCache.get(cacheKey);
+  if (cachedEntry && Date.now() - cachedEntry.ts < PROPERTIES_CACHE_TTL_MS) {
+    return cachedEntry.data;
+  }
+
   try {
     const res = await api.get('/properties', { params });
     if (res.data && res.data.properties && res.data.properties.length > 0) {
+      propertiesQueryCache.set(cacheKey, { ts: Date.now(), data: res.data });
       return res.data;
     }
     // If backend returned 0 properties and no filters were applied, fallback to RANDOM_STAYS
@@ -112,6 +126,7 @@ export const fetchProperties = createAsyncThunk('properties/fetchAll', async (pa
     ) {
       return filterMockStays(params);
     }
+    propertiesQueryCache.set(cacheKey, { ts: Date.now(), data: res.data });
     return res.data;
   } catch (err) {
     console.warn('Backend unavailable, using fallback stays:', err.message);
@@ -249,14 +264,17 @@ const propertySlice = createSlice({
       })
 
       .addCase(createProperty.fulfilled, (state, action) => {
+        invalidatePropertiesCache();
         state.hostProperties.unshift(action.payload);
       })
       .addCase(updateProperty.fulfilled, (state, action) => {
+        invalidatePropertiesCache();
         const idx = state.hostProperties.findIndex(p => p._id === action.payload._id);
         if (idx !== -1) state.hostProperties[idx] = action.payload;
         if (state.selectedProperty?._id === action.payload._id) state.selectedProperty = action.payload;
       })
       .addCase(deleteProperty.fulfilled, (state, action) => {
+        invalidatePropertiesCache();
         state.hostProperties = state.hostProperties.filter(p => p._id !== action.payload);
       });
   }

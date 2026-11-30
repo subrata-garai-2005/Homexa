@@ -5,6 +5,15 @@ const isDev = process.env.NODE_ENV !== 'production';
 const isLoopbackIp = (ip) =>
   ip === '127.0.0.1' || ip === '::1' || ip === '::ffff:127.0.0.1' || ip === 'localhost';
 
+const stripPort = (rawIp) => {
+  const ip = String(rawIp || '').trim();
+  // Strip port from IPv4:port (e.g. 203.0.113.1:54321) without mangling IPv6
+  if (/^\d{1,3}(\.\d{1,3}){3}:\d+$/.test(ip)) {
+    return ip.split(':')[0];
+  }
+  return ip;
+};
+
 /**
  * Extracts real client IP address across various proxies (Cloudflare Worker, Render, AWS ALB, Nginx).
  * Prefers X-Homexa-Client-IP forwarded by our Cloudflare Pages Worker before Render's proxy overwrites CF-Connecting-IP.
@@ -13,37 +22,55 @@ export const getClientIp = (req) => {
   // 1. Custom header set by Cloudflare Worker from visitor's CF-Connecting-IP
   const workerClientIp = req.headers['x-homexa-client-ip'];
   if (workerClientIp && String(workerClientIp).trim()) {
-    return String(workerClientIp).split(',')[0].trim();
+    return stripPort(String(workerClientIp).split(',')[0]);
   }
   // 2. X-Forwarded-For header (first entry is original client)
   if (req.headers['x-forwarded-for']) {
     const list = String(req.headers['x-forwarded-for']).split(',');
     if (list.length > 0 && list[0].trim()) {
-      return list[0].trim();
+      return stripPort(list[0]);
     }
   }
   // 3. Real IP header (Reverse proxy / Nginx)
   if (req.headers['x-real-ip']) {
-    return String(req.headers['x-real-ip']).trim();
+    return stripPort(req.headers['x-real-ip']);
   }
   // 4. Cloudflare connecting IP
   if (req.headers['cf-connecting-ip']) {
-    return String(req.headers['cf-connecting-ip']).trim();
+    return stripPort(req.headers['cf-connecting-ip']);
   }
   // 5. Express req.ip or socket
-  return req.ip || req.socket?.remoteAddress || '127.0.0.1';
+  return stripPort(req.ip || req.socket?.remoteAddress || '127.0.0.1');
 };
 
 const safeIpKey = (req) => {
   const ip = getClientIp(req);
-  return ipKeyGenerator(ip);
+  try {
+    return ipKeyGenerator(ip);
+  } catch {
+    return 'unknown';
+  }
+};
+
+const isPublicCatalogRead = (req) => {
+  if (req.method !== 'GET' && req.method !== 'HEAD') return false;
+  const path = req.path || '';
+  return (
+    path === '/health' ||
+    path === '/api/health' ||
+    path === '/ready' ||
+    path === '/api/ready' ||
+    path === '/properties' ||
+    path.startsWith('/properties/') ||
+    path.startsWith('/bookings/booked-dates/') ||
+    path === '/bookings/availability'
+  );
 };
 
 /**
  * 1. General API Rate Limiter
- * - Production: 3,000 requests per 15 minutes per visitor IP (supports rich SPA navigation & avoids shared proxy throttling).
- * - Development: 10,000 requests per 15 mins (avoids throttling developers/testers).
- * - Preflight OPTIONS, health check, and local dev loopback are exempt.
+ * - Protects write/private endpoints against abuse while never throttling normal property browsing.
+ * - Preflight OPTIONS, health/readiness, public catalog GETs, and local dev loopback are exempt.
  */
 export const apiLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
@@ -53,11 +80,8 @@ export const apiLimiter = rateLimit({
   keyGenerator: safeIpKey,
   validate: { xForwardedForHeader: false, default: true },
   skip: (req) => {
-    // Exempt CORS preflight
     if (req.method === 'OPTIONS') return true;
-    // Exempt health check
-    if (req.path === '/health' || req.path === '/api/health') return true;
-    // In local dev, skip rate limit for loopback addresses
+    if (isPublicCatalogRead(req)) return true;
     if (isDev && isLoopbackIp(getClientIp(req))) {
       return true;
     }
@@ -71,12 +95,12 @@ export const apiLimiter = rateLimit({
 
 /**
  * 2. Auth Limiter (Brute-force protection for sensitive POST /login and POST /register)
- * - Only applied to login and register endpoints, NOT wishlist or profile.
+ * - Only applied to login and register endpoints, NOT wishlist, profile, or refresh.
  * - Successful attempts do not penalize users (skipSuccessfulRequests: true).
  */
 export const authLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
-  max: isDev ? 200 : 30, // 30 attempts per 15 mins in production, generous in dev
+  max: isDev ? 200 : 30,
   standardHeaders: true,
   legacyHeaders: false,
   skipSuccessfulRequests: true,

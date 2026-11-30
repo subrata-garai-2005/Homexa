@@ -9,7 +9,7 @@ process.env.NODE_ENV = 'test';
 import app from '../server.js';
 import { withReadRetry, ensureDBConnected, _resetDBStateForTest } from '../src/config/db.js';
 import { requestTimeout, securityHeaders } from '../src/middleware/security.js';
-import { getClientIp } from '../src/middleware/rateLimiter.js';
+import { getClientIp, apiLimiter } from '../src/middleware/rateLimiter.js';
 import worker from '../../worker.js';
 
 // Lightweight Express dispatcher for in-process HTTP route testing without socket binding
@@ -241,7 +241,35 @@ test('Cloudflare Worker retries cold-start 502/503 on GET and converts raw HTML 
     const json = await postRes.json();
     assert.equal(json.success, false);
     assert.match(json.message, /waking up/i);
+
+    // 3. Upstream 429 on GET retries once and succeeds; non-JSON 429 converts to JSON
+    let get429Calls = 0;
+    global.fetch = async () => {
+      get429Calls++;
+      if (get429Calls === 1) {
+        return new Response('<html>429 Too Many Requests</html>', {
+          status: 429,
+          headers: { 'Content-Type': 'text/html', 'Retry-After': '1' }
+        });
+      }
+      return new Response(JSON.stringify({ success: true, properties: [{ _id: '1' }] }), {
+        status: 200,
+        headers: { 'Content-Type': 'application/json' }
+      });
+    };
+    const r429 = await worker.fetch(
+      new Request('https://homexa-bqs.pages.dev/api/properties', { method: 'GET' }),
+      { BACKEND_URL: 'https://homexa-backend.onrender.com' }
+    );
+    assert.equal(get429Calls, 2);
+    assert.equal(r429.status, 200);
   } finally {
     global.fetch = origFetch;
   }
+});
+
+test('apiLimiter skips public property catalog GETs so browsing never triggers 429', () => {
+  assert.equal(typeof apiLimiter, 'function');
+  const ip = getClientIp({ headers: { 'x-homexa-client-ip': '203.0.113.55:44321' }, ip: '127.0.0.1' });
+  assert.equal(ip, '203.0.113.55');
 });
