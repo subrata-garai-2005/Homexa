@@ -7,6 +7,10 @@ process.env.JWT_SECRET = 'test_super_secure_jwt_secret_key_32_chars_min';
 process.env.NODE_ENV = 'test';
 
 import app from '../server.js';
+import Property from '../src/models/Property.js';
+import { createProperty } from '../src/controllers/propertyController.js';
+import propertyRoutes from '../src/routes/propertyRoutes.js';
+import { authorizeHost } from '../src/middleware/auth.js';
 import { withReadRetry, ensureDBConnected, _resetDBStateForTest } from '../src/config/db.js';
 import { requestTimeout, securityHeaders } from '../src/middleware/security.js';
 import { getClientIp, apiLimiter } from '../src/middleware/rateLimiter.js';
@@ -350,5 +354,77 @@ test('Cloudflare Worker strips CF-internal headers, serves stale edge cache on 4
   } finally {
     global.fetch = origFetch;
     global.caches = origCaches;
+  }
+});
+
+test('POST /api/properties allows non-host users and createProperty auto-promotes user to host', async () => {
+  const postLayer = propertyRoutes.stack.find(
+    (layer) => layer.route && layer.route.path === '/' && layer.route.methods.post
+  );
+  assert.ok(postLayer, 'POST / property route exists');
+  const routeMiddlewareFns = postLayer.route.stack.map((s) => s.handle);
+  assert.equal(
+    routeMiddlewareFns.includes(authorizeHost),
+    false,
+    'POST /api/properties must not gate first-time hosts behind authorizeHost'
+  );
+
+  const origCreate = Property.create;
+  let savedCount = 0;
+  try {
+    const fakeDoc = {
+      _id: 'prop-new-1',
+      title: 'Cozy Loft',
+      populate: async () => ({ _id: 'prop-new-1', title: 'Cozy Loft', host: { _id: 'u-1', name: 'Guest User' } })
+    };
+    Property.create = async () => fakeDoc;
+
+    const req = {
+      user: {
+        _id: 'u-1',
+        name: 'Guest User',
+        email: 'guest@example.com',
+        avatar: '',
+        role: 'user',
+        isHost: false,
+        save: async () => {
+          savedCount++;
+        }
+      },
+      body: {
+        title: 'Cozy Loft',
+        description: 'Nice stay',
+        address: 'Main Rd',
+        city: 'Goa',
+        state: 'Goa',
+        price: 2500,
+        propertyType: 'apartment'
+      },
+      files: []
+    };
+
+    let statusCode = null;
+    let payload = null;
+    const res = {
+      status(code) {
+        statusCode = code;
+        return this;
+      },
+      json(data) {
+        payload = data;
+        return this;
+      }
+    };
+
+    await createProperty(req, res);
+    assert.equal(statusCode, 201);
+    assert.equal(req.user.isHost, true);
+    assert.equal(req.user.role, 'host');
+    assert.equal(savedCount, 1);
+    assert.equal(payload.success, true);
+    assert.equal(payload.user.isHost, true);
+    assert.equal(payload.user.role, 'host');
+  } finally {
+    Property.create = origCreate;
   }
 });

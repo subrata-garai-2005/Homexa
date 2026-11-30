@@ -232,14 +232,36 @@ export const createProperty = async (req, res) => {
       cancellationPolicy: cancellationPolicy || 'flexible'
     });
 
+    let promotedHost = false;
     if (!req.user.isHost) {
       req.user.isHost = true;
-      req.user.role = 'host';
+      if (req.user.role !== 'admin') {
+        req.user.role = 'host';
+      }
       await req.user.save();
+      promotedHost = true;
     }
 
     const populated = await property.populate('host', 'name avatar');
-    res.status(201).json({ success: true, message: 'Property created', property: populated });
+    const responsePayload = {
+      success: true,
+      message: 'Property created',
+      property: populated
+    };
+    if (promotedHost) {
+      responsePayload.user = {
+        _id: req.user._id,
+        name: req.user.name,
+        email: req.user.email,
+        avatar: req.user.avatar,
+        role: req.user.role,
+        isHost: req.user.isHost,
+        phone: req.user.phone,
+        bio: req.user.bio,
+        wishlist: req.user.wishlist
+      };
+    }
+    res.status(201).json(responsePayload);
   } catch (error) {
     console.error('Create property error:', error);
     const statusCode = error.name === 'ValidationError' ? 400 : 500;

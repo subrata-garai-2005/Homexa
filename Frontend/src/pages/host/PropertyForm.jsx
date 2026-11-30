@@ -1,7 +1,8 @@
 import { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { useDispatch, useSelector } from 'react-redux';
-import { fetchPropertyById, fetchHostProperties } from '../../store/slices/propertySlice';
+import { fetchPropertyById, fetchHostProperties, invalidatePropertiesCache } from '../../store/slices/propertySlice';
+import { setUser } from '../../store/slices/authSlice';
 import api from '../../api/axios';
 import { toast } from '../../utils/toast';
 import { FiUpload, FiX, FiZap, FiMapPin, FiDollarSign } from 'react-icons/fi';
@@ -191,12 +192,19 @@ const PropertyForm = () => {
         });
         toast.success('Property updated successfully!');
       } else {
-        await api.post('/properties', formData, {
+        const res = await api.post('/properties', formData, {
           headers: { 'Content-Type': 'multipart/form-data' }
         });
+        if (res.data?.user) {
+          dispatch(setUser(res.data.user));
+          if (typeof localStorage !== 'undefined' && localStorage.getItem('homely_has_session') === '1') {
+            localStorage.setItem('homely_user', JSON.stringify(res.data.user));
+          }
+        }
         toast.success('Property listed successfully!');
       }
 
+      invalidatePropertiesCache();
       dispatch(fetchHostProperties());
       navigate('/host');
     } catch (err) {

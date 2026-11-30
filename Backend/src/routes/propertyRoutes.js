@@ -20,7 +20,7 @@ router.get('/', optionalAuth, getProperties);
 router.get('/host/my-properties', protect, getHostProperties);
 router.get('/:id', optionalAuth, validateObjectId('id'), getPropertyById);
 
-router.post('/', protect, authorizeHost, upload.array('images', 10), createProperty);
+router.post('/', protect, upload.array('images', 10), createProperty);
 router.post('/:id/reviews', protect, validateObjectId('id'), createPropertyReview);
 router.delete('/:id/reviews/:reviewId', protect, validateObjectId('id'), deletePropertyReview);
 router.post('/:id/reviews/:reviewId/helpful', protect, validateObjectId('id'), toggleReviewHelpful);
