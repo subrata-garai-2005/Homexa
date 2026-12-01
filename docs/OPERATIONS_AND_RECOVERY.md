@@ -17,7 +17,7 @@ This document defines the production hosting, database lifecycle, security rotat
 
 ### Cloudflare Pages + Worker (`worker.js`, `wrangler.toml`)
 - Serves static React SPA globally via CDN with automatic Universal SSL.
-- `worker.js` proxies `/api/*` and crawler prerendering to `BACKEND_URL`:
+- `worker.js` proxies `/api/*` to `BACKEND_URL`:
   - Preserves visitor IP via `X-Homexa-Client-IP`.
   - Retries safe `GET`/`HEAD` requests once on `502`/`503`/`504`.
   - Converts non-JSON upstream error pages into clean JSON responses.

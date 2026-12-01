@@ -80,6 +80,6 @@ export const validateStartupEnv = () => {
     logger.warn('JWT_SECRET is shorter than 32 characters; rotate to a strong >=32-char secret in production.');
   }
   if (process.env.NODE_ENV === 'production' && !process.env.FRONTEND_URL) {
-    logger.warn('FRONTEND_URL is not set; email links and canonical fallback may use default origin.');
+    logger.warn('FRONTEND_URL is not set; email links may use default origin.');
   }
 };

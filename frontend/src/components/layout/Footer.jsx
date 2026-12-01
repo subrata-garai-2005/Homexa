@@ -53,7 +53,6 @@ const Footer = () => {
           <div className="flex gap-6">
             <Link to="/properties" className="hover:text-gray-900 dark:hover:text-white">Explore</Link>
             <Link to="/map" className="hover:text-gray-900 dark:hover:text-white">Destinations</Link>
-            <a href="/sitemap.xml" className="hover:text-gray-900 dark:hover:text-white">Sitemap</a>
           </div>
         </div>
       </div>

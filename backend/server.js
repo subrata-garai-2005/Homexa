@@ -21,10 +21,8 @@ import propertyRoutes from './src/routes/propertyRoutes.js';
 import bookingRoutes from './src/routes/bookingRoutes.js';
 import paymentRoutes from './src/routes/paymentRoutes.js';
 import aiRoutes from './src/routes/aiRoutes.js';
-import Property from './src/models/Property.js';
 import { apiLimiter } from './src/middleware/rateLimiter.js';
 import { requestContext, securityHeaders, requestTimeout, validateStartupEnv } from './src/middleware/security.js';
-import { getBaseUrl, prerenderRoute } from './src/utils/seoPrerender.js';
 import { logger } from './src/utils/logger.js';
 import { sendAlert } from './src/utils/monitor.js';
 
@@ -128,275 +126,20 @@ app.use('/api/bookings', bookingRoutes);
 app.use('/api/payments', paymentRoutes);
 app.use('/api/ai', aiRoutes);
 
-// Google Search Console verification route
-app.get('/google7777e5ba595168f6.html', (req, res) => {
-  res.setHeader('Content-Type', 'text/html; charset=utf-8');
-  res.setHeader('Cache-Control', 'no-cache, no-store, must-revalidate');
-  res.status(200).send('google-site-verification: google7777e5ba595168f6.html');
-});
-
-// Reject any non-existent google verification requests with 404 (required by Google Search Console security check)
-app.get('/google*.html', (req, res) => {
-  res.status(404).send('Not Found');
-});
-
-// Bing Webmaster Tools verification route
-app.get('/BingSiteAuth.xml', (req, res) => {
-  res.setHeader('Content-Type', 'application/xml; charset=utf-8');
-  res.setHeader('Cache-Control', 'no-cache, no-store, must-revalidate');
-  res.status(200).send('<?xml version="1.0"?>\n<users>\n\t<user>C7030712442E8CCEB8BC27BEBAC17BF4</user>\n</users>');
-});
-
-
-// Dynamic robots.txt
-app.get(['/robots.txt', '//robots.txt'], (req, res) => {
-  const baseUrl = getBaseUrl(req);
-
-  res.setHeader('Content-Type', 'text/plain; charset=utf-8');
-  res.setHeader('Cache-Control', 'public, max-age=86400');
-  res.send(
-`# https://www.robotstxt.org/robotstxt.html
-User-agent: *
-Allow: /
-Allow: /properties
-Allow: /map
-
-# Disallow private and authenticated pages
-Disallow: /bookings
-Disallow: /bookings/*
-Disallow: /profile
-Disallow: /wishlist
-Disallow: /host
-Disallow: /host/*
-Disallow: /login
-Disallow: /register
-Disallow: /api/
-
-# Sitemap location
-Sitemap: ${baseUrl}/sitemap.xml
-`
-  );
-});
-
-// Dynamic sitemap.xml
-app.get(['/sitemap.xml', '//sitemap.xml'], async (req, res) => {
-  try {
-    const baseUrl = getBaseUrl(req);
-    const today = new Date().toISOString().split('T')[0];
-
-    if (mongoose.connection?.readyState !== 1) {
-      res.setHeader('Cache-Control', 'no-store');
-      return res.status(503).send('Database unavailable for dynamic sitemap');
-    }
-
-    let properties = [];
-    try {
-      properties = await Property.find({ isAvailable: { $ne: false } }, '_id updatedAt')
-        .lean()
-        .maxTimeMS(2000);
-    } catch (err) {
-      console.warn('Could not query properties for sitemap:', err.message);
-      res.setHeader('Cache-Control', 'no-store');
-      return res.status(503).send('Database query failed for dynamic sitemap');
-    }
-
-    let xml = `<?xml version="1.0" encoding="UTF-8"?>
-<?xml-stylesheet type="text/xsl" href="/sitemap.xsl"?>
-<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-  <url>
-    <loc>${baseUrl}/</loc>
-    <lastmod>${today}</lastmod>
-    <changefreq>daily</changefreq>
-    <priority>1.0</priority>
-  </url>
-  <url>
-    <loc>${baseUrl}/properties</loc>
-    <lastmod>${today}</lastmod>
-    <changefreq>daily</changefreq>
-    <priority>0.9</priority>
-  </url>
-  <url>
-    <loc>${baseUrl}/map</loc>
-    <lastmod>${today}</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.7</priority>
-  </url>`;
-
-    properties.forEach(p => {
-      const pMod = p.updatedAt ? new Date(p.updatedAt).toISOString().split('T')[0] : today;
-      xml += `
-  <url>
-    <loc>${baseUrl}/properties/${p._id}</loc>
-    <lastmod>${pMod}</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>`;
-    });
-
-    xml += '\n</urlset>';
-
-    res.setHeader('Content-Type', 'application/xml; charset=utf-8');
-    res.setHeader('Cache-Control', 'public, max-age=3600');
-    res.send(xml);
-  } catch (error) {
-    console.error('Error generating dynamic sitemap:', error);
-    res.status(500).send('Error generating sitemap');
-  }
-});
-
-// XSL Stylesheet for humans viewing sitemap in Chrome/Firefox
-app.get('/sitemap.xsl', (req, res) => {
-  res.setHeader('Content-Type', 'text/xsl; charset=utf-8');
-  res.setHeader('Cache-Control', 'public, max-age=86400');
-  res.send(`<?xml version="1.0" encoding="UTF-8"?>
-<xsl:stylesheet version="2.0"
-  xmlns:html="http://www.w3.org/TR/REC-html40"
-  xmlns:sitemap="http://www.sitemaps.org/schemas/sitemap/0.9"
-  xmlns:xsl="http://www.w3.org/1999/XSL/Transform">
-  <xsl:output method="html" version="1.0" encoding="UTF-8" indent="yes"/>
-  <xsl:template match="/">
-    <html xmlns="http://www.w3.org/1999/xhtml" lang="en">
-      <head>
-        <title>XML Sitemap | Homexa</title>
-        <meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
-        <style type="text/css">
-          body {
-            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-            color: #1f2937;
-            background: #f9fafb;
-            margin: 0;
-            padding: 30px 16px;
-          }
-          .container {
-            max-width: 980px;
-            margin: 0 auto;
-            background: #ffffff;
-            border-radius: 12px;
-            padding: 28px;
-            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.08);
-          }
-          h1 {
-            color: #111827;
-            font-size: 24px;
-            margin: 0 0 8px 0;
-            display: flex;
-            align-items: center;
-            gap: 8px;
-          }
-          p.desc {
-            color: #6b7280;
-            font-size: 14px;
-            margin-bottom: 24px;
-          }
-          table {
-            width: 100%;
-            border-collapse: collapse;
-            font-size: 13px;
-          }
-          th {
-            background: #f3f4f6;
-            color: #374151;
-            font-weight: 600;
-            text-align: left;
-            padding: 10px 14px;
-            border-bottom: 2px solid #e5e7eb;
-          }
-          td {
-            padding: 10px 14px;
-            border-bottom: 1px solid #f3f4f6;
-            color: #4b5563;
-          }
-          tr:hover td {
-            background: #f9fafb;
-          }
-          a {
-            color: #FF385C;
-            text-decoration: none;
-            word-break: break-all;
-          }
-          a:hover {
-            text-decoration: underline;
-          }
-          .badge {
-            background: #fee2e2;
-            color: #b91c1c;
-            padding: 2px 8px;
-            border-radius: 9999px;
-            font-weight: 600;
-            font-size: 11px;
-          }
-        </style>
-      </head>
-      <body>
-        <div class="container">
-          <h1>🏡 Homexa XML Sitemap</h1>
-          <p class="desc">This XML sitemap is generated dynamically for Google, Bing, and search engines. It contains <xsl:value-of select="count(sitemap:urlset/sitemap:url)"/> indexed URLs.</p>
-          <table>
-            <thead>
-              <tr>
-                <th>URL</th>
-                <th>Priority</th>
-                <th>Change Frequency</th>
-                <th>Last Modified</th>
-              </tr>
-            </thead>
-            <tbody>
-              <xsl:for-each select="sitemap:urlset/sitemap:url">
-                <tr>
-                  <td>
-                    <xsl:variable name="itemURL">
-                      <xsl:value-of select="sitemap:loc"/>
-                    </xsl:variable>
-                    <a href="{$itemURL}">
-                      <xsl:value-of select="sitemap:loc"/>
-                    </a>
-                  </td>
-                  <td><span class="badge"><xsl:value-of select="sitemap:priority"/></span></td>
-                  <td><xsl:value-of select="sitemap:changefreq"/></td>
-                  <td><xsl:value-of select="sitemap:lastmod"/></td>
-                </tr>
-              </xsl:for-each>
-            </tbody>
-          </table>
-        </div>
-      </body>
-    </html>
-  </xsl:template>
-</xsl:stylesheet>`);
-});
-
-
-
 // Serve frontend build if dist folder exists (Single-port fullstack deployment)
 if (fs.existsSync(frontendDistPath)) {
-  // Serve static assets without intercepting root '/'
-  app.use(express.static(frontendDistPath, { index: false }));
+  app.use(express.static(frontendDistPath));
 
-  // Dynamic SEO Pre-rendering & HTML handler for all client-side routes
-  app.get('*', async (req, res, next) => {
+  // SPA fallback for client-side routes
+  app.get('*', (req, res, next) => {
     if (req.originalUrl.startsWith('/api')) {
       return next();
     }
-    try {
-      const indexPath = path.join(frontendDistPath, 'index.html');
-      if (!fs.existsSync(indexPath)) {
-        return res.status(404).send('Frontend build index.html not found');
-      }
-
-      const rawHtml = fs.readFileSync(indexPath, 'utf-8');
-      const { html: renderedHtml, statusCode = 200 } = await prerenderRoute(req, rawHtml);
-      res.setHeader('Content-Type', 'text/html; charset=utf-8');
-      res.setHeader(
-        'Cache-Control',
-        statusCode === 404
-          ? 'no-cache, no-store, must-revalidate'
-          : 'public, max-age=120, stale-while-revalidate=600'
-      );
-      return res.status(statusCode).send(renderedHtml);
-    } catch (err) {
-      console.error('Error in SEO prerender handler:', err);
-      return res.sendFile(path.join(frontendDistPath, 'index.html'));
+    const indexPath = path.join(frontendDistPath, 'index.html');
+    if (!fs.existsSync(indexPath)) {
+      return res.status(404).send('Frontend build index.html not found');
     }
+    return res.sendFile(indexPath);
   });
 } else {
   app.get('/', (req, res) => {

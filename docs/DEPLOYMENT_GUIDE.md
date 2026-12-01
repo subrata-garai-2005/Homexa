@@ -147,7 +147,6 @@ Agar aapke paas apna domain hai (e.g. `yourdomain.com`):
 - [x] Hardcoded AWS EC2 IP (`44.222.204.56`) completely removed.
 - [x] Cloudflare Worker (`worker.js`) & Cloudflare Pages Functions configured with dynamic `env.BACKEND_URL`.
 - [x] Static SPA routing configured in `_redirects` (`/* /index.html 200`).
-- [x] Static sitemap generation fixed without live API dependency during build.
 - [x] Frontend builds cleanly with `npm run build`.
 - [ ] AWS EC2 instance terminated via AWS Console.
 - [ ] Backend deployed on Render.com with MongoDB Atlas.

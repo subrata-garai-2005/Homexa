@@ -2,7 +2,6 @@ import { useEffect, useState } from 'react';
 import api from '../../api/axios';
 import PropertyCard from '../../components/property/PropertyCard';
 import { FiHeart } from 'react-icons/fi';
-import SEO from '../../components/ui/SEO';
 
 const Wishlist = () => {
   const [wishlist, setWishlist] = useState([]);
@@ -41,10 +40,6 @@ const Wishlist = () => {
 
   return (
     <div className="min-h-screen bg-gray-50 dark:bg-[#0B0F19] text-gray-900 dark:text-gray-100 transition-colors">
-      <SEO
-        title="Saved Wishlist - Homexa Stays"
-        description="View and manage your favorite vacation homes, beach villas, and holiday stays saved on Homexa."
-      />
       <div className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 py-8">
         <div className="mb-8">
           <h1 className="font-display text-3xl font-bold flex items-center gap-3 text-gray-900 dark:text-white">
