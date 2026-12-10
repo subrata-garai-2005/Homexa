@@ -3,7 +3,8 @@ import { Link } from 'react-router-dom';
 import L from 'leaflet';
 import { useState, useEffect } from 'react';
 import { toast } from '../../utils/toast';
-import { FiCrosshair, FiLoader } from 'react-icons/fi';
+import { FiCrosshair, FiLoader, FiMapPin } from 'react-icons/fi';
+import { getFallbackImageByKey, handleImageFallback } from '../../utils/media';
 import 'leaflet/dist/leaflet.css';
 
 // Fix leaflet icon
@@ -150,7 +151,7 @@ const PropertyMap = ({ properties = [], center = [20.5937, 78.9629], zoom = 5, h
         {userLocation && (
           <Marker position={userLocation} icon={createUserLocationIcon()}>
             <Popup>
-              <div className="p-1 font-semibold text-xs text-blue-700">📍 You are here</div>
+              <div className="p-1 font-medium text-xs text-[#1f1b16] flex items-center gap-1"><FiMapPin className="w-3.5 h-3.5 text-primary-500" /> Current location</div>
             </Popup>
           </Marker>
         )}
@@ -166,15 +167,20 @@ const PropertyMap = ({ properties = [], center = [20.5937, 78.9629], zoom = 5, h
           >
             <Popup className="custom-popup" maxWidth={300}>
               <div className="w-[260px]">
-                <div className="relative h-32 rounded-xl overflow-hidden mb-3">
-                  <img src={property.images?.[0]?.url || (typeof property.images?.[0] === 'string' ? property.images[0] : '') || 'https://images.unsplash.com/photo-1522708323590-d24dbb6b0267?auto=format&fit=crop&w=400'} alt={property.title} className="w-full h-full object-cover" />
-                  <span className="absolute top-2 left-2 bg-white px-2 py-1 rounded-full text-[11px] font-semibold shadow-sm capitalize">{property.propertyType}</span>
+                <div className="relative h-32 rounded-lg overflow-hidden mb-3 bg-[#efe9df]">
+                  <img
+                    src={property.images?.[0]?.url || (typeof property.images?.[0] === 'string' ? property.images[0] : '') || getFallbackImageByKey(property._id)}
+                    onError={handleImageFallback(getFallbackImageByKey(property._id))}
+                    alt={property.title}
+                    className="w-full h-full object-cover"
+                  />
+                  <span className="absolute top-2 left-2 bg-[#fdfbf7] px-2 py-0.5 rounded-md text-[11px] font-medium capitalize text-[#1f1b16]">{property.propertyType}</span>
                 </div>
-                <h4 className="font-semibold text-sm line-clamp-1 mb-1">{property.title}</h4>
-                <p className="text-xs text-gray-500 mb-2">{property.location.city}, {property.location.state}</p>
+                <h4 className="font-medium text-sm line-clamp-1 mb-1 text-[#1f1b16]">{property.title}</h4>
+                <p className="text-xs text-[#5e554a] mb-2">{property.location.city}, {property.location.state}</p>
                 <div className="flex justify-between items-center">
-                  <span className="font-bold text-sm">₹{property.price?.toLocaleString('en-IN')} <span className="font-normal text-gray-500 text-xs">/ night</span></span>
-                  <Link to={`/properties/${property._id}`} className="text-xs bg-gray-900 text-white px-3 py-1.5 rounded-full hover:bg-black transition-colors">View</Link>
+                  <span className="font-medium text-sm text-[#1f1b16] tabular-nums">₹{property.price?.toLocaleString('en-IN')} <span className="font-normal text-[#7b7266] text-xs">/ night</span></span>
+                  <Link to={`/properties/${property._id}`} className="text-xs bg-[#1f1b16] text-[#efe9de] px-3 py-1.5 rounded-lg hover:bg-[#35312b] transition-colors">View</Link>
                 </div>
               </div>
             </Popup>

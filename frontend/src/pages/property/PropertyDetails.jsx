@@ -8,6 +8,7 @@ import PropertyMap from '../../components/map/PropertyMap';
 import PhotoLightbox from '../../components/property/PhotoLightbox';
 import DateRangePicker from '../../components/property/DateRangePicker';
 import { toast } from '../../utils/toast';
+import { getAvatarDataUri, getFallbackImageByKey, handleImageFallback } from '../../utils/media';
 import {
   FiHeart, FiShare2, FiStar, FiMapPin, FiHome, FiUsers, FiCalendar, FiCheck,
   FiWifi, FiCoffee, FiWind, FiTv, FiDroplet, FiShield,
@@ -405,7 +406,7 @@ const PropertyDetails = () => {
           razorpay_signature: 'mock_signature',
           bookingId
         });
-        toast.success('Booking confirmed! 🎉');
+        toast.success('Booking confirmed');
         navigate(`/bookings/${bookingId}?success=true`);
       } else {
         // Real Razorpay — loading is managed inside the modal callbacks
@@ -437,7 +438,7 @@ const PropertyDetails = () => {
                 razorpay_signature: response.razorpay_signature,
                 bookingId
               });
-              toast.success('Payment verified! Booking confirmed! 🎉');
+              toast.success('Payment verified and booking confirmed');
               navigate(`/bookings/${bookingId}?success=true`);
             } catch (err) {
               console.error('Payment verification error:', err);
@@ -485,13 +486,13 @@ const PropertyDetails = () => {
   if (detailLoading || (!property && isWakeupError && autoRetryCount < 3)) {
     return (
       <div className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 py-8">
-        <div className="animate-pulse space-y-6">
-          <div className="h-8 bg-gray-200 rounded w-1/3" />
+        <div className="space-y-6">
+          <div className="h-8 shimmer rounded w-1/3" />
           <div className="grid grid-cols-4 gap-2 h-[400px]">
-            <div className="col-span-3 bg-gray-200 rounded-2xl" />
+            <div className="col-span-3 shimmer rounded-xl" />
             <div className="space-y-2">
-              <div className="h-1/2 bg-gray-200 rounded-2xl" />
-              <div className="h-1/2 bg-gray-200 rounded-2xl" />
+              <div className="h-1/2 shimmer rounded-xl" />
+              <div className="h-1/2 shimmer rounded-xl" />
             </div>
           </div>
         </div>
@@ -502,8 +503,10 @@ const PropertyDetails = () => {
   if (!property) {
     return (
       <div className="max-w-xl mx-auto px-4 py-24 text-center">
-        <p className="text-4xl mb-3">🏡</p>
-        <h2 className="font-display text-2xl font-bold text-gray-900 dark:text-white mb-2">
+        <div className="w-12 h-12 rounded-xl bg-[#efe9df] dark:bg-[#262421] text-[#7b7266] dark:text-[#8a847a] flex items-center justify-center mx-auto mb-4">
+          <FiHome className="w-6 h-6" />
+        </div>
+        <h2 className="font-display text-2xl font-medium text-[#1f1b16] dark:text-[#efe9de] mb-2">
           {propertyError ? 'Unable to load this stay right now' : 'Property not found'}
         </h2>
         <p className="text-sm text-gray-600 dark:text-gray-400 mb-6">
@@ -563,9 +566,10 @@ const PropertyDetails = () => {
             className="md:col-span-3 md:row-span-2 relative group cursor-pointer overflow-hidden"
           >
             <img
-              src={getImageUrl(images[0]) || 'https://images.unsplash.com/photo-1522708323590-d24dbb6b0267?auto=format&fit=crop&w=1200'}
+              src={getImageUrl(images[0]) || getFallbackImageByKey(property._id)}
+              onError={handleImageFallback(getFallbackImageByKey(property._id))}
               alt={property.title}
-              className="w-full h-full object-cover group-hover:scale-105 group-hover:brightness-95 transition-all duration-500"
+              className="w-full h-full object-cover group-hover:brightness-95 transition-[filter] duration-200"
             />
             <div className="absolute inset-0 bg-black/0 group-hover:bg-black/10 transition-colors" />
           </div>
@@ -574,9 +578,10 @@ const PropertyDetails = () => {
             className="hidden md:block relative group cursor-pointer overflow-hidden"
           >
             <img
-              src={getImageUrl(images[1]) || getImageUrl(images[0]) || 'https://images.unsplash.com/photo-1560448204-e02f11c3d0e2?auto=format&fit=crop&w=600'}
+              src={getImageUrl(images[1]) || getImageUrl(images[0]) || getFallbackImageByKey(property._id)}
+              onError={handleImageFallback(getFallbackImageByKey(property._id))}
               alt=""
-              className="w-full h-full object-cover group-hover:scale-105 group-hover:brightness-95 transition-all duration-500"
+              className="w-full h-full object-cover group-hover:brightness-95 transition-[filter] duration-200"
             />
           </div>
           <div
@@ -584,16 +589,17 @@ const PropertyDetails = () => {
             className="hidden md:block relative group cursor-pointer overflow-hidden"
           >
             <img
-              src={getImageUrl(images[2]) || getImageUrl(images[0]) || 'https://images.unsplash.com/photo-1499793983690-e29da59ef1c2?auto=format&fit=crop&w=600'}
+              src={getImageUrl(images[2]) || getImageUrl(images[0]) || getFallbackImageByKey(property._id)}
+              onError={handleImageFallback(getFallbackImageByKey(property._id))}
               alt=""
-              className="w-full h-full object-cover group-hover:scale-105 group-hover:brightness-95 transition-all duration-500"
+              className="w-full h-full object-cover group-hover:brightness-95 transition-[filter] duration-200"
             />
           </div>
 
           {/* Show all photos button */}
           <button
             onClick={() => openLightbox(0)}
-            className="absolute bottom-4 right-4 bg-white/95 dark:bg-gray-900/90 hover:bg-white dark:hover:bg-gray-900 text-gray-900 dark:text-white px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold shadow-medium backdrop-blur border border-black/5 dark:border-white/10 flex items-center gap-2 hover:scale-105 transition-all"
+            className="absolute bottom-4 right-4 bg-[#fdfbf7]/95 dark:bg-[#1c1a18]/95 hover:bg-white dark:hover:bg-[#262421] text-[#1f1b16] dark:text-[#efe9de] px-3.5 py-2 rounded-lg text-xs sm:text-sm font-medium border border-[#1f1b16]/10 dark:border-[#efe9de]/10 flex items-center gap-2 transition-colors cursor-pointer"
           >
             <FiGrid className="w-4 h-4 text-primary-500" /> Show all {images.length || 1} photos
           </button>
@@ -607,7 +613,12 @@ const PropertyDetails = () => {
                 <h2 className="font-semibold text-[22px] text-gray-900 dark:text-white">Hosted by {property.host?.name || 'Host'}</h2>
                 <p className="text-gray-600 dark:text-gray-400 text-sm mt-1">{property.maxGuests} guests • {property.bedrooms} bedrooms • {property.beds} beds • {property.bathrooms} bathrooms</p>
               </div>
-              <img src={property.host?.avatar || `https://ui-avatars.com/api/?name=${encodeURIComponent(property.host?.name || 'Host')}&background=FF385C&color=fff`} alt="host" className="w-14 h-14 rounded-full object-cover" />
+              <img
+                src={property.host?.avatar || getAvatarDataUri(property.host?.name || 'Host')}
+                onError={handleImageFallback(getAvatarDataUri(property.host?.name || 'Host'))}
+                alt={property.host?.name || 'Host'}
+                className="w-12 h-12 rounded-full object-cover"
+              />
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-6 pb-8 border-b border-gray-200 dark:border-gray-800">
@@ -981,7 +992,8 @@ const PropertyDetails = () => {
                           <div className="flex items-start justify-between gap-3 mb-3">
                             <div className="flex items-center gap-3">
                               <img
-                                src={rev.user?.avatar || `https://ui-avatars.com/api/?name=${encodeURIComponent(rev.user?.name || 'Guest')}&background=FF385C&color=fff`}
+                                src={rev.user?.avatar || getAvatarDataUri(rev.user?.name || 'Guest')}
+                                onError={handleImageFallback(getAvatarDataUri(rev.user?.name || 'Guest'))}
                                 alt={rev.user?.name || 'User'}
                                 className="w-10 h-10 rounded-full object-cover border border-gray-200 dark:border-gray-700"
                               />
@@ -1251,11 +1263,12 @@ const PropertyDetails = () => {
               <p className="text-xs text-gray-500 dark:text-gray-400 mb-5">Spread the word with friends, family, or travel companions.</p>
 
               {/* Property Preview Card */}
-              <div className="flex gap-3.5 p-3 rounded-2xl bg-gray-50 dark:bg-gray-800/70 border border-gray-200 dark:border-gray-700 mb-5 items-center">
+              <div className="flex gap-3.5 p-3 rounded-xl bg-gray-50 dark:bg-gray-800/70 border border-gray-200 dark:border-gray-700 mb-5 items-center">
                 <img
-                  src={images[0]?.url || images[0] || 'https://images.unsplash.com/photo-1522708323590-d24dbb6b0267?auto=format&fit=crop&w=400'}
+                  src={images[0]?.url || images[0] || getFallbackImageByKey(property._id)}
+                  onError={handleImageFallback(getFallbackImageByKey(property._id))}
                   alt={property.title}
-                  className="w-16 h-16 rounded-xl object-cover shrink-0"
+                  className="w-16 h-16 rounded-lg object-cover shrink-0"
                 />
                 <div className="min-w-0 flex-1">
                   <h4 className="font-semibold text-sm text-gray-900 dark:text-white truncate">{property.title}</h4>

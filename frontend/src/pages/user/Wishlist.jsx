@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
 import api from '../../api/axios';
 import PropertyCard from '../../components/property/PropertyCard';
 import { FiHeart } from 'react-icons/fi';
@@ -11,7 +12,6 @@ const Wishlist = () => {
     const fetchWishlist = async () => {
       try {
         const res = await api.get('/auth/wishlist');
-        // BUG FIX: Filter out null/deleted properties to prevent crashes
         const validItems = (res.data.wishlist || []).filter(item => item && item._id);
         setWishlist(validItems);
       } catch (err) {
@@ -31,32 +31,33 @@ const Wishlist = () => {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-gray-50 dark:bg-[#0B0F19] text-gray-900 dark:text-gray-100 py-20 text-center">
-        <div className="w-8 h-8 border-2 border-primary-500 border-t-transparent rounded-full animate-spin mx-auto mb-3" />
-        <p className="text-gray-500 dark:text-gray-400 text-sm">Loading your saved stays...</p>
+      <div className="min-h-screen py-20 text-center">
+        <div className="w-7 h-7 border-2 border-primary-500 border-t-transparent rounded-full animate-spin mx-auto mb-3" />
+        <p className="text-[#5e554a] dark:text-[#aaa398] text-sm">Loading saved stays…</p>
       </div>
     );
   }
 
   return (
-    <div className="min-h-screen bg-gray-50 dark:bg-[#0B0F19] text-gray-900 dark:text-gray-100 transition-colors">
+    <div className="min-h-screen transition-colors">
       <div className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 py-8">
         <div className="mb-8">
-          <h1 className="font-display text-3xl font-bold flex items-center gap-3 text-gray-900 dark:text-white">
-            <FiHeart className="text-primary-500 fill-primary-500" /> Wishlist
+          <h1 className="font-display text-3xl font-medium flex items-center gap-2.5 text-[#1f1b16] dark:text-[#efe9de]">
+            <FiHeart className="w-6 h-6 text-primary-500" /> Wishlist
           </h1>
-          <p className="text-gray-600 dark:text-gray-400 mt-1">{validWishlist.length} saved stays</p>
+          <p className="text-[#5e554a] dark:text-[#aaa398] mt-1 text-sm tabular-nums">{validWishlist.length} saved stays</p>
         </div>
 
         {validWishlist.length === 0 ? (
-          <div className="card p-12 text-center bg-white dark:bg-gray-850 border border-gray-100 dark:border-gray-800">
-            <div className="w-16 h-16 bg-gray-100 dark:bg-gray-800 rounded-full flex items-center justify-center mx-auto mb-4">
-              <FiHeart className="w-8 h-8 text-gray-400" />
+          <div className="card p-12 text-center">
+            <div className="w-12 h-12 bg-[#efe9df] dark:bg-[#262421] rounded-xl flex items-center justify-center mx-auto mb-4 text-[#7b7266] dark:text-[#8a847a]">
+              <FiHeart className="w-6 h-6" />
             </div>
-            <h3 className="font-semibold text-lg text-gray-900 dark:text-white">No saved stays yet</h3>
-            <p className="text-gray-600 dark:text-gray-400 text-sm mt-1">
-              Tap the heart icon on any property to save it here for later
+            <h3 className="font-medium text-lg text-[#1f1b16] dark:text-[#efe9de]">No saved stays yet</h3>
+            <p className="text-[#5e554a] dark:text-[#aaa398] text-sm mt-1 mb-5">
+              Select the heart icon on any stay to save it here
             </p>
+            <Link to="/properties" className="btn-primary inline-flex text-sm">Explore stays</Link>
           </div>
         ) : (
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">

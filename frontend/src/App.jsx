@@ -21,6 +21,11 @@ const Bookings = lazy(() => import('./pages/booking/Bookings'));
 const BookingDetails = lazy(() => import('./pages/booking/BookingDetails'));
 const MapView = lazy(() => import('./pages/property/MapView'));
 const Profile = lazy(() => import('./pages/user/Profile'));
+const UserDashboard = lazy(() => import('./pages/user/UserDashboard'));
+const AdminDashboard = lazy(() => import('./pages/admin/AdminDashboard'));
+const About = lazy(() => import('./pages/About'));
+const Services = lazy(() => import('./pages/Services'));
+const Contact = lazy(() => import('./pages/Contact'));
 const Wishlist = lazy(() => import('./pages/user/Wishlist'));
 const NotFound = lazy(() => import('./pages/NotFound'));
 
@@ -59,6 +64,9 @@ const AnimatedRoutes = () => {
       <Suspense fallback={<RouteFallback />}>
         <Routes location={location}>
           <Route path="/" element={<Home />} />
+          <Route path="/about" element={<About />} />
+          <Route path="/services" element={<Services />} />
+          <Route path="/contact" element={<Contact />} />
           <Route path="/properties" element={<Properties />} />
           <Route path="/properties/:id" element={<PropertyDetails />} />
           <Route path="/login" element={<Login />} />
@@ -66,9 +74,12 @@ const AnimatedRoutes = () => {
           <Route path="/map" element={<MapView />} />
           <Route path="/trip-planner" element={<Navigate to="/" replace />} />
 
+          <Route path="/dashboard" element={<ProtectedRoute><UserDashboard /></ProtectedRoute>} />
+          <Route path="/admin" element={<ProtectedRoute><AdminDashboard /></ProtectedRoute>} />
           <Route path="/bookings" element={<ProtectedRoute><Bookings /></ProtectedRoute>} />
           <Route path="/bookings/:id" element={<ProtectedRoute><BookingDetails /></ProtectedRoute>} />
           <Route path="/profile" element={<ProtectedRoute><Profile /></ProtectedRoute>} />
+          <Route path="/settings" element={<ProtectedRoute><Profile /></ProtectedRoute>} />
           <Route path="/wishlist" element={<ProtectedRoute><Wishlist /></ProtectedRoute>} />
           <Route path="/host" element={<ProtectedRoute><HostDashboard /></ProtectedRoute>} />
           <Route path="/host/bookings" element={<Navigate to="/host" replace />} />

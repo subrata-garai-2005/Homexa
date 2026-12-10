@@ -9,6 +9,7 @@ import {
 } from 'react-icons/fi';
 import { format } from 'date-fns';
 import { toast } from '../../utils/toast';
+import { getAvatarDataUri, getFallbackImageByKey, handleImageFallback } from '../../utils/media';
 
 const formatSafeDate = (dateVal, pattern) => {
   const d = new Date(dateVal);
@@ -96,9 +97,10 @@ const BookingDetails = () => {
               </div>
 
               <img 
-                src={property?.images?.[0]?.url || (typeof property?.images?.[0] === 'string' ? property.images[0] : '') || 'https://images.unsplash.com/photo-1522708323590-d24dbb6b0267?auto=format&fit=crop&w=800'} 
+                src={property?.images?.[0]?.url || (typeof property?.images?.[0] === 'string' ? property.images[0] : '') || getFallbackImageByKey(property?._id || booking._id)}
+                onError={handleImageFallback(getFallbackImageByKey(property?._id || booking._id))}
                 alt={property?.title} 
-                className="w-full h-64 object-cover rounded-2xl mb-6" 
+                className="w-full h-64 object-cover rounded-xl mb-6" 
               />
 
               <div className="grid grid-cols-3 gap-4">
@@ -189,9 +191,10 @@ const BookingDetails = () => {
               <h3 className="font-semibold mb-3">{isHost ? 'Guest' : 'Host'} info</h3>
               <div className="flex gap-3">
                 <img 
-                  src={(isHost ? booking.guest?.avatar : booking.host?.avatar) || `https://ui-avatars.com/api/?name=${encodeURIComponent((isHost ? booking.guest?.name : booking.host?.name) || (isHost ? 'Guest' : 'Host'))}&background=random`} 
+                  src={(isHost ? booking.guest?.avatar : booking.host?.avatar) || getAvatarDataUri((isHost ? booking.guest?.name : booking.host?.name) || (isHost ? 'Guest' : 'Host'))}
+                  onError={handleImageFallback(getAvatarDataUri((isHost ? booking.guest?.name : booking.host?.name) || (isHost ? 'Guest' : 'Host')))}
                   alt="" 
-                  className="w-12 h-12 rounded-full" 
+                  className="w-12 h-12 rounded-full object-cover" 
                 />
                 <div>
                   <p className="font-medium">{isHost ? booking.guest?.name : booking.host?.name}</p>

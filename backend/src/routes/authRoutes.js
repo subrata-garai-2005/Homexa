@@ -7,6 +7,7 @@ import {
   logoutAll,
   getProfile,
   updateProfile,
+  changePassword,
   toggleWishlist,
   becomeHost,
   getWishlist
@@ -29,6 +30,7 @@ router.post('/logout-all', protect, logoutAll);
 // Profile and Wishlist routes
 router.get('/profile', protect, getProfile);
 router.put('/profile', protect, updateProfile);
+router.put('/password', protect, changePassword);
 router.post('/become-host', protect, becomeHost);
 router.get('/wishlist', protect, getWishlist);
 router.post('/wishlist/:propertyId', protect, validateObjectId('propertyId'), toggleWishlist);

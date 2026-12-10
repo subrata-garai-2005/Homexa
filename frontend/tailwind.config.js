@@ -8,48 +8,44 @@ export default {
   theme: {
     extend: {
       colors: {
+        // Warm architectural stone ramp aligned with Homexa's hospitality direction
         gray: {
-          850: '#172033',
+          50: '#f7f4ee',
+          100: '#efe9df',
+          200: '#e2dad0',
+          300: '#cec4b8',
+          400: '#9c9285',
+          500: '#7b7266',
+          600: '#5e554a',
+          700: '#35312b',
+          800: '#262421',
+          850: '#1c1a18',
+          900: '#161513',
+          950: '#12110f',
         },
         primary: {
-          50: '#fff1f2',
-          100: '#ffe4e6',
-          200: '#fecdd3',
-          300: '#fda4af',
-          400: '#fb7185',
-          500: '#FF385C',
-          600: '#e11d48',
-          700: '#be123c',
-          800: '#9f1239',
-          900: '#881337',
+          50: '#fff1f3',
+          100: '#ffe1e6',
+          200: '#fec7d0',
+          300: '#fc9eae',
+          400: '#f86882',
+          500: '#e02e4f',
+          600: '#c82342',
+          700: '#a81935',
+          800: '#8d1730',
+          900: '#78172c',
         },
-        dark: {
-          50: '#f8fafc',
-          100: '#f1f5f9',
-          200: '#e2e8f0',
-          300: '#cbd5e1',
-          400: '#94a3b8',
-          500: '#64748b',
-          600: '#475569',
-          700: '#334155',
-          800: '#1e293b',
-          900: '#0f172a',
-        }
       },
       fontFamily: {
         sans: ['"DM Sans"', 'system-ui', '-apple-system', 'sans-serif'],
         display: ['"Poppins"', '"DM Sans"', 'system-ui', 'sans-serif'],
       },
       animation: {
-        'fade-in': 'fadeIn 0.35s cubic-bezier(0.16, 1, 0.3, 1)',
-        'slide-up': 'slideUp 0.35s cubic-bezier(0.16, 1, 0.3, 1)',
-        'pulse-slow': 'pulse 3s ease-in-out infinite',
-        'heart-pop': 'heartPop 0.36s cubic-bezier(0.16, 1, 0.3, 1)',
-        'burst': 'burst 0.5s cubic-bezier(0.16, 1, 0.3, 1) forwards',
-        'toast-in': 'toastIn 0.32s cubic-bezier(0.16, 1, 0.3, 1) forwards',
-        'toast-out': 'toastOut 0.25s ease-in forwards',
-        'scale-in': 'scaleIn 0.24s cubic-bezier(0.16, 1, 0.3, 1)',
-        'shimmer-move': 'shimmerMove 1.6s linear infinite',
+        'fade-in': 'fadeIn 0.3s cubic-bezier(0.22, 1, 0.36, 1)',
+        'slide-up': 'slideUp 0.24s cubic-bezier(0.22, 1, 0.36, 1)',
+        'toast-in': 'toastIn 0.24s cubic-bezier(0.22, 1, 0.36, 1) forwards',
+        'toast-out': 'toastOut 0.18s cubic-bezier(0.22, 1, 0.36, 1) forwards',
+        'scale-in': 'scaleIn 0.2s cubic-bezier(0.22, 1, 0.36, 1)',
         'progress': 'progress linear forwards',
       },
       keyframes: {
@@ -58,33 +54,20 @@ export default {
           '100%': { opacity: '1' },
         },
         slideUp: {
-          '0%': { transform: 'translateY(14px)', opacity: '0' },
+          '0%': { transform: 'translateY(8px)', opacity: '0' },
           '100%': { transform: 'translateY(0)', opacity: '1' },
         },
-        heartPop: {
-          '0%': { transform: 'scale(1)' },
-          '45%': { transform: 'scale(1.24)' },
-          '100%': { transform: 'scale(1)' },
-        },
-        burst: {
-          '0%': { transform: 'scale(0.3)', opacity: '0.9' },
-          '100%': { transform: 'scale(2.4)', opacity: '0' },
-        },
         toastIn: {
-          '0%': { transform: 'translateY(16px) scale(0.96)', opacity: '0' },
-          '100%': { transform: 'translateY(0) scale(1)', opacity: '1' },
+          '0%': { transform: 'translateY(10px)', opacity: '0' },
+          '100%': { transform: 'translateY(0)', opacity: '1' },
         },
         toastOut: {
           '0%': { transform: 'translateX(0)', opacity: '1' },
-          '100%': { transform: 'translateX(110%)', opacity: '0' },
+          '100%': { transform: 'translateX(105%)', opacity: '0' },
         },
         scaleIn: {
-          '0%': { transform: 'scale(0.95)', opacity: '0' },
+          '0%': { transform: 'scale(0.98)', opacity: '0' },
           '100%': { transform: 'scale(1)', opacity: '1' },
-        },
-        shimmerMove: {
-          '0%': { backgroundPosition: '200% 0' },
-          '100%': { backgroundPosition: '-200% 0' },
         },
         progress: {
           '0%': { width: '100%' },
@@ -92,12 +75,11 @@ export default {
         },
       },
       boxShadow: {
-        'soft': '0 2px 15px -3px rgba(0,0,0,0.07), 0 10px 20px -2px rgba(0,0,0,0.04)',
-        'medium': '0 4px 25px -5px rgba(0,0,0,0.1), 0 10px 10px -5px rgba(0,0,0,0.04)',
-        'large': '0 10px 40px -10px rgba(0,0,0,0.15)',
+        'soft': '0 1px 2px rgba(31, 27, 22, 0.05)',
+        'medium': '0 4px 16px rgba(31, 27, 22, 0.06)',
+        'large': '0 8px 24px rgba(31, 27, 22, 0.08)',
       }
     },
   },
   plugins: [],
 }
-

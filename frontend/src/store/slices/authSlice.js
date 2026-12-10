@@ -97,6 +97,15 @@ export const updateProfile = createAsyncThunk('auth/updateProfile', async (data,
   }
 });
 
+export const changePassword = createAsyncThunk('auth/changePassword', async ({ currentPassword, newPassword }, { rejectWithValue }) => {
+  try {
+    const res = await api.put('/auth/password', { currentPassword, newPassword });
+    return res.data;
+  } catch (err) {
+    return rejectWithValue(err.response?.data?.message || 'Password update failed');
+  }
+});
+
 export const becomeHost = createAsyncThunk('auth/becomeHost', async (_, { rejectWithValue }) => {
   try {
     const res = await api.post('/auth/become-host');

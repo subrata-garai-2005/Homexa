@@ -1,28 +1,40 @@
 import { Link } from 'react-router-dom';
-import { FiArrowLeft, FiCompass } from 'react-icons/fi';
+import { FiArrowLeft, FiCompass, FiMail } from 'react-icons/fi';
+import { LOCAL_MEDIA, handleImageFallback } from '../utils/media';
 
 const NotFound = () => (
-  <section className="min-h-[75vh] flex items-center justify-center px-4 py-16 bg-white dark:bg-[#0B0F19]">
-    <div className="text-center max-w-md animate-scale-in">
-      <div className="mx-auto mb-6 w-14 h-14 rounded-2xl bg-stone-100 dark:bg-stone-800 border border-stone-200 dark:border-stone-700 flex items-center justify-center">
-        <FiCompass className="w-7 h-7 text-primary-500" />
+  <section className="min-h-[78vh] flex items-center justify-center px-4 py-16">
+    <div className="max-w-3xl w-full card grid md:grid-cols-2 overflow-hidden animate-scale-in">
+      <div className="relative h-56 md:h-auto bg-[#161513]">
+        <img
+          src={LOCAL_MEDIA.notFoundCabin}
+          onError={handleImageFallback(LOCAL_MEDIA.defaultStay)}
+          alt="Quiet timber cabin surrounded by pine trees at twilight"
+          className="w-full h-full object-cover"
+        />
       </div>
-      <p className="font-display text-7xl sm:text-8xl leading-none font-bold tracking-tight text-stone-900 dark:text-white tabular-nums">
-        404
-      </p>
-      <h1 className="mt-4 text-2xl font-semibold text-stone-900 dark:text-white">
-        Looks like you&apos;re off the map
-      </h1>
-      <p className="mt-2.5 text-sm sm:text-base text-stone-600 dark:text-stone-400">
-        The page you&apos;re looking for doesn&apos;t exist or has moved.
-      </p>
-      <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
-        <Link to="/" className="btn-primary inline-flex items-center gap-2 !rounded-full">
-          <FiArrowLeft className="w-4 h-4" /> Back to home
-        </Link>
-        <Link to="/properties" className="btn-secondary inline-flex items-center gap-2 !rounded-full">
-          Explore stays
-        </Link>
+      <div className="p-8 sm:p-10 flex flex-col justify-center">
+        <div className="inline-flex items-center gap-2 text-xs font-medium text-[#7b7266] dark:text-[#8a847a] mb-3">
+          <FiCompass className="w-4 h-4 text-primary-500" />
+          <span>Error 404</span>
+        </div>
+        <h1 className="font-display text-3xl sm:text-4xl font-medium tracking-tight text-[#1f1b16] dark:text-[#efe9de]">
+          Page not found
+        </h1>
+        <p className="mt-3 text-sm text-[#5e554a] dark:text-[#aaa398] leading-relaxed">
+          The page you requested has moved or does not exist. Return home or browse verified stays across India.
+        </p>
+        <div className="mt-6 flex flex-wrap items-center gap-3">
+          <Link to="/" className="btn-primary inline-flex items-center gap-2 text-sm">
+            <FiArrowLeft className="w-4 h-4" /> Back to home
+          </Link>
+          <Link to="/properties" className="btn-secondary inline-flex items-center gap-2 text-sm">
+            Explore stays
+          </Link>
+          <Link to="/contact" className="btn-ghost inline-flex items-center gap-1.5 text-sm">
+            <FiMail className="w-4 h-4" /> Contact
+          </Link>
+        </div>
       </div>
     </div>
   </section>

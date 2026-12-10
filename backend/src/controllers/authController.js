@@ -13,7 +13,7 @@ import {
   formatUserPayload,
   issueSession
 } from '../services/authService.js';
-import { validateRegisterPayload, validateLoginPayload } from '../validators/authValidator.js';
+import { validateRegisterPayload, validateLoginPayload, validatePasswordChangePayload } from '../validators/authValidator.js';
 
 export { REFRESH_COOKIE_NAME, hashRefreshToken };
 
@@ -242,17 +242,24 @@ export const getProfile = async (req, res) => {
 
 export const updateProfile = async (req, res) => {
   try {
-    const { name, phone, bio, avatar } = req.body;
+    const { name, phone, bio, avatar, notificationPrefs } = req.body;
     const user = await User.findById(req.user._id);
 
     if (!user) {
       return res.status(404).json({ success: false, message: 'User not found' });
     }
 
-    if (name) user.name = name;
+    if (name && typeof name === 'string' && name.trim()) user.name = name.trim();
     if (phone !== undefined) user.phone = phone;
     if (bio !== undefined) user.bio = bio;
     if (avatar !== undefined) user.avatar = avatar;
+    if (notificationPrefs && typeof notificationPrefs === 'object') {
+      user.notificationPrefs = {
+        emailBookings: Boolean(notificationPrefs.emailBookings ?? user.notificationPrefs?.emailBookings ?? true),
+        securityAlerts: Boolean(notificationPrefs.securityAlerts ?? user.notificationPrefs?.securityAlerts ?? true),
+        marketing: Boolean(notificationPrefs.marketing ?? user.notificationPrefs?.marketing ?? false)
+      };
+    }
 
     await user.save();
 
@@ -263,6 +270,49 @@ export const updateProfile = async (req, res) => {
     });
   } catch (error) {
     res.status(500).json({ success: false, message: 'Profile update failed' });
+  }
+};
+
+export const changePassword = async (req, res) => {
+  try {
+    const { currentPassword, newPassword } = req.body || {};
+    const validation = validatePasswordChangePayload({ currentPassword, newPassword });
+    if (!validation.valid) {
+      return res.status(400).json({ success: false, message: validation.message });
+    }
+
+    const user = await User.findById(req.user._id).select('+password');
+    if (!user) {
+      return res.status(404).json({ success: false, message: 'User not found' });
+    }
+
+    const isMatch = await user.comparePassword(currentPassword);
+    if (!isMatch) {
+      return res.status(401).json({ success: false, message: 'Current password is incorrect' });
+    }
+
+    user.password = newPassword;
+    await user.save();
+
+    // Revoke other active refresh sessions while keeping the current cookie session if present
+    const currentRawRefresh = req.cookies?.[REFRESH_COOKIE_NAME];
+    const currentHash = currentRawRefresh ? hashRefreshToken(currentRawRefresh) : null;
+    await RefreshToken.updateMany(
+      {
+        user: user._id,
+        revokedAt: null,
+        ...(currentHash ? { tokenHash: { $ne: currentHash } } : {})
+      },
+      { $set: { revokedAt: new Date(), revokedReason: 'password_changed' } }
+    );
+
+    res.json({
+      success: true,
+      message: 'Password updated successfully'
+    });
+  } catch (error) {
+    logger.error('Password change error', { errMessage: error.message });
+    res.status(500).json({ success: false, message: 'Failed to update password' });
   }
 };
 

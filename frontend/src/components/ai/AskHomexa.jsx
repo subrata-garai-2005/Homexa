@@ -56,13 +56,13 @@ export const RobotIcon = ({ className = "w-6 h-6", color = "currentColor" }) => 
 const INITIAL_MESSAGE = {
   id: 'welcome-1',
   role: 'assistant',
-  content: `👋 Hi! I'm **Homexa**, your personal AI concierge for **Homexa** Stays & Travel.\n\nI can help you find verified vacation homes, create custom travel itineraries, answer booking & payment questions, or guide you on hosting.\n\nHow can I help you today?`,
+  content: `Hello, I am **Homexa**, your stay and travel concierge.\n\nAsk me to suggest verified homes, build a day-by-day itinerary, explain Razorpay UPI checkout, or help you list a property.`,
   quickReplies: [
-    '🗺️ Plan a Trip',
-    '🏖️ Stays in Goa',
-    '🏔️ Cabins in Manali',
-    '💳 UPI & QR Payments',
-    '🏡 Become a Host'
+    'Plan a trip',
+    'Stays in Goa',
+    'Cabins in Manali',
+    'UPI & QR payments',
+    'Become a host'
   ],
   timestamp: new Date()
 };
@@ -172,65 +172,65 @@ const getFallbackResponse = (query) => {
     const dest = q.includes('manali') ? 'Manali' : q.includes('jaipur') ? 'Jaipur' : q.includes('kerala') ? 'Kerala' : 'Goa';
     const plan = generateClientTripPlan({ destination: dest, days: 3 });
     return {
-      content: `I've prepared a customized **${plan.duration} itinerary for ${dest}**! 🗺️✨\n\nTake a look at your daily schedule, stay recommendations, estimated expenses, and packing essentials below. You can also customize days, interests, and budget in the **Trip Planner** tab above!`,
+      content: `Prepared a **${plan.duration} itinerary for ${dest}**.\n\nReview the daily schedule, estimated costs, and packing checklist below, or adjust days and interests in the **Trip planner** tab.`,
       tripPlan: plan,
-      quickReplies: [`🔍 View ${dest} Stays`, '✈️ Customize Trip', '🎒 Packing List', '💰 Budget Details'],
-      action: { label: `Customize ${dest} Trip`, actionType: 'open_planner', destination: dest }
+      quickReplies: [`View ${dest} stays`, 'Customize trip', 'Packing list', 'Budget details'],
+      action: { label: `Customize ${dest} trip`, actionType: 'open_planner', destination: dest }
     };
   }
 
   if (q.includes('goa')) {
     return {
-      content: `🌴 **Goa Stays & Recommendations:**\n\nGoa has some of our highest-rated beach villas and luxury apartments:\n• **North Goa (Anjuna, Vagator):** Vibrant nightlife, beach clubs, and cafes.\n• **South Goa (Palolem, Colva):** Serene, peaceful beaches and private luxury villas.\n\nWould you like to browse our available Goa properties or generate a 3-day itinerary?`,
-      quickReplies: ['🗺️ Plan 3-day Goa trip', '🔍 View Goa Stays', '💰 Budget stays under ₹3000'],
-      action: { label: 'Explore Goa Properties', link: '/properties?city=Goa' }
+      content: `**Goa stays and neighbourhoods**\n\n• **North Goa (Anjuna, Vagator):** Cafes, coastal lanes, and contemporary villas.\n• **South Goa (Palolem, Colva):** Quieter beaches and private pool homes.`,
+      quickReplies: ['Plan 3-day Goa trip', 'View Goa stays', 'Budget stays under ₹3000'],
+      action: { label: 'Explore Goa stays', link: '/properties?city=Goa' }
     };
   }
 
   if (q.includes('manali') || q.includes('mountain') || q.includes('cabin') || q.includes('snow')) {
     return {
-      content: `🏔️ **Manali & Mountain Escapes:**\n\nDiscover scenic wooden cottages and mountain retreats with panoramic Himalayan views, indoor fireplaces, and high-speed Wi-Fi for workation or getaways!`,
-      quickReplies: ['🗺️ Plan Manali Trek Itinerary', '🔍 View Manali Stays', '🔥 Cabins with Fireplace'],
-      action: { label: 'Browse Manali Stays', link: '/properties?city=Manali' }
+      content: `**Manali & mountain retreats**\n\nBrowse timber cottages and ridge cabins with indoor fireplaces, mountain views, and reliable workspace Wi-Fi.`,
+      quickReplies: ['Plan Manali itinerary', 'View Manali stays', 'Cabins with fireplace'],
+      action: { label: 'Browse Manali stays', link: '/properties?city=Manali' }
     };
   }
 
   if (q.includes('host') || q.includes('list') || q.includes('earn')) {
     return {
-      content: `🏡 **Become a Host on Homexa:**\n\n1. **Zero listing fees:** List your apartment, villa, or spare room in minutes.\n2. **AI listing descriptions:** Let our AI craft catchy descriptions for you.\n3. **Full control:** You decide your calendar, prices, and house rules.\n4. **Secure payouts:** Fast & direct bank payouts via Razorpay.`,
-      quickReplies: ['🏡 Create Listing Now', '❓ Host FAQ', '📸 Photo Tips'],
-      action: { label: 'Start Hosting', link: '/host/new' }
+      content: `**Hosting on Homexa**\n\n1. **Zero upfront fee:** List a villa, apartment, or cottage in minutes.\n2. **Calendar control:** Set nightly rates, guest limits, and house rules.\n3. **Direct payouts:** Confirmed bookings settle through Razorpay.`,
+      quickReplies: ['Create listing now', 'Host FAQ', 'Photo tips'],
+      action: { label: 'Start hosting', link: '/host/new' }
     };
   }
 
   if (q.includes('pay') || q.includes('payment') || q.includes('upi') || q.includes('qr') || q.includes('card') || q.includes('refund') || q.includes('cancel')) {
     return {
-      content: `💳 **Payments & Cancellation on Homexa:**\n\n• **Supported Methods:** UPI (Google Pay, PhonePe, Paytm), Dynamic QR Code, Cards, and Net Banking.\n• **Security:** End-to-end encrypted checkout powered by Razorpay.\n• **Cancellation:** Free cancellation up to 48 hours before check-in with 100% instant refund.`,
-      quickReplies: ['📅 View My Bookings', '🔍 Browse Available Stays'],
-      action: { label: 'View My Bookings', link: '/bookings' }
+      content: `**Payments & cancellation**\n\n• **Methods:** UPI (GPay, PhonePe, Paytm), QR code, cards, and net banking via Razorpay.\n• **Cancellation:** Flexible stays support free cancellation up to 48 hours before check-in.`,
+      quickReplies: ['View my trips', 'Browse available stays'],
+      action: { label: 'View my trips', link: '/bookings' }
     };
   }
 
   if (q.includes('budget') || q.includes('cheap') || q.includes('price') || q.includes('discount')) {
     return {
-      content: `💰 **Best Budget Deals:**\n\n• Stays starting from ₹999/night\n• Enjoy up to 15% discount on weekly bookings (7+ nights)\n• Use the price filter in the Stays tab to set your exact budget!`,
-      quickReplies: ['🔍 Stays under ₹2500', '🏖️ Budget Beach Stays'],
-      action: { label: 'Browse Budget Stays', link: '/properties?maxPrice=3000' }
+      content: `**Value stays in India**\n\n• Studios and cottages starting from ₹999/night\n• Filter by max nightly rate in the Stays catalog`,
+      quickReplies: ['Stays under ₹2500', 'Budget beach stays'],
+      action: { label: 'Browse stays under ₹3,000', link: '/properties?maxPrice=3000' }
     };
   }
 
   return {
-    content: `I'm happy to help you with anything on **Homexa**! 🌟\n\nYou can ask me to:\n• Plan day-by-day custom trip itineraries\n• Suggest destinations and stays\n• Help with bookings, UPI payments & cancellations\n• Guide you on listing your own property`,
-    quickReplies: ['🗺️ Plan a Trip', '🏖️ Beachfront Stays', '🏔️ Mountain Cabins', '🏡 List a Property']
+    content: `Ask me to plan a multi-day itinerary, filter stays by city or budget, explain UPI checkout, or walk through hosting.`,
+    quickReplies: ['Plan a trip', 'Beachfront stays', 'Mountain cabins', 'List a property']
   };
 };
 
 const interestOptions = [
-  { id: 'beach', label: 'Beach', icon: '🏖️' },
-  { id: 'mountain', label: 'Mountain', icon: '🏔️' },
-  { id: 'culture', label: 'Culture', icon: '🏛️' },
-  { id: 'food', label: 'Food', icon: '🍜' },
-  { id: 'adventure', label: 'Adventure', icon: '🪂' }
+  { id: 'beach', label: 'Beach' },
+  { id: 'mountain', label: 'Mountain' },
+  { id: 'culture', label: 'Culture' },
+  { id: 'food', label: 'Food' },
+  { id: 'adventure', label: 'Adventure' }
 ];
 
 const AskHomexa = () => {
@@ -330,7 +330,7 @@ const AskHomexa = () => {
     if (!text || loading) return;
 
     // Check if user specifically requested to switch to planner or plan trip
-    if (text.toLowerCase() === '🗺️ plan a trip' || text.toLowerCase() === 'plan a trip') {
+    if (text.toLowerCase() === 'plan a trip') {
       setActiveTab('planner');
       setInputValue('');
       return;
@@ -456,8 +456,8 @@ const AskHomexa = () => {
                   </div>
                   <div>
                     <div className="flex items-center gap-2">
-                      <h3 className="font-bold text-[16px] leading-tight">Homexa</h3>
-                      <span className="text-[10px] bg-primary-500 text-white px-2 py-0.5 rounded-full font-semibold tracking-wide uppercase">Concierge</span>
+                      <h3 className="font-medium text-[15px] leading-tight">Homexa</h3>
+                      <span className="text-[11px] bg-[#262421] text-[#d6cfc3] px-2 py-0.5 rounded font-medium">Concierge</span>
                     </div>
                     <p className="text-[12px] text-stone-300 leading-tight">Travel &amp; Stays Assistant</p>
                   </div>
@@ -722,12 +722,12 @@ const AskHomexa = () => {
                 {!currentPlan ? (
                   /* Form View inside Homexa */
                   <div className="p-4 space-y-4">
-                    <div className="bg-white dark:bg-gray-900 border border-stone-200 dark:border-gray-800 rounded-2xl p-3.5 text-center">
-                      <div className="inline-flex items-center gap-1.5 text-primary-600 dark:text-primary-400 font-bold text-xs uppercase tracking-wider mb-1">
-                        <FiZap className="w-3.5 h-3.5" /> AI Itinerary Engine
+                    <div className="bg-white dark:bg-gray-900 border border-stone-200 dark:border-gray-800 rounded-xl p-3.5 text-center">
+                      <div className="inline-flex items-center gap-1.5 text-primary-600 dark:text-primary-400 font-medium text-xs mb-1">
+                        <FiCompass className="w-3.5 h-3.5" /> Trip planner
                       </div>
-                      <h4 className="font-bold text-gray-900 dark:text-white text-sm">Where do you want to travel?</h4>
-                      <p className="text-[11px] text-gray-600 dark:text-gray-400 mt-0.5">Tell Homexa your destination and preferences for a custom day-wise itinerary.</p>
+                      <h4 className="font-medium text-gray-900 dark:text-white text-sm">Plan a custom itinerary</h4>
+                      <p className="text-xs text-gray-600 dark:text-gray-400 mt-0.5">Choose a destination and preferences for a day-wise schedule.</p>
                     </div>
 
                     <form onSubmit={handleGenerateTripPlan} className="space-y-3.5">
@@ -818,7 +818,6 @@ const AskHomexa = () => {
                                     : 'bg-white dark:bg-gray-800 text-gray-700 dark:text-gray-300 border-gray-200 dark:border-gray-700 hover:border-gray-300 dark:hover:border-gray-600'
                                 }`}
                               >
-                                <span>{opt.icon}</span>
                                 <span>{opt.label}</span>
                               </button>
                             );
@@ -1039,11 +1038,11 @@ const AskHomexa = () => {
             <button
               type="button"
               onClick={() => setIsOpen(prev => !prev)}
-              aria-label="Ask Homexa AI"
-              className="relative flex items-center gap-2.5 px-5 py-3 rounded-full bg-[#181614] hover:bg-stone-800 dark:bg-primary-500 dark:hover:bg-primary-600 text-white font-semibold text-[15px] tracking-wide shadow-large border border-stone-700/80 dark:border-primary-400/30 transition-all duration-200 hover:scale-[1.02] active:scale-[0.98] cursor-pointer"
+              aria-label="Ask Homexa"
+              className="relative flex items-center gap-2.5 px-4 py-2.5 rounded-xl bg-[#161513] hover:bg-[#262421] dark:bg-primary-500 dark:hover:bg-primary-600 text-[#efe9de] font-medium text-sm shadow-large border border-[#efe9de]/15 transition-[background-color,transform] duration-150 active:scale-[0.98] cursor-pointer"
             >
-              <RobotIcon className="w-5 h-5 text-primary-400 dark:text-white shrink-0" />
-              <span className="font-semibold text-white tracking-wide">Ask Homexa</span>
+              <RobotIcon className="w-4 h-4 text-primary-400 dark:text-white shrink-0" />
+              <span>Ask Homexa</span>
             </button>
 
             <button
@@ -1054,9 +1053,9 @@ const AskHomexa = () => {
               }}
               title="Dismiss"
               aria-label="Dismiss Ask Homexa button"
-              className="absolute -top-2 -right-1.5 w-5 h-5 rounded-full bg-stone-900 text-white border border-stone-700 flex items-center justify-center shadow-md hover:bg-stone-700 transition-transform hover:scale-110 active:scale-90 z-10 cursor-pointer"
+              className="absolute -top-2 -right-1.5 w-5 h-5 rounded-full bg-[#161513] text-[#efe9de] border border-[#efe9de]/20 flex items-center justify-center hover:bg-[#262421] transition-colors z-10 cursor-pointer"
             >
-              <FiX className="w-3 h-3 text-white stroke-[2.5]" />
+              <FiX className="w-3 h-3" />
             </button>
           </div>
         ) : (
@@ -1066,12 +1065,12 @@ const AskHomexa = () => {
               setIsDismissed(false);
               setIsOpen(true);
             }}
-            title="Chat with Homexa AI"
-            aria-label="Chat with Homexa AI"
-            className="w-12 h-12 rounded-full bg-[#181614] hover:bg-stone-800 dark:bg-primary-500 dark:hover:bg-primary-600 text-white flex items-center justify-center shadow-large border border-stone-700/80 dark:border-transparent hover:scale-105 active:scale-95 transition-all duration-200 group cursor-pointer relative"
+            title="Open Homexa concierge"
+            aria-label="Open Homexa concierge"
+            className="w-11 h-11 rounded-xl bg-[#161513] hover:bg-[#262421] dark:bg-primary-500 dark:hover:bg-primary-600 text-[#efe9de] flex items-center justify-center shadow-large border border-[#efe9de]/15 transition-colors duration-150 cursor-pointer relative"
           >
-            <RobotIcon className="w-6 h-6 text-white" />
-            <span className="absolute -top-0.5 -right-0.5 w-3 h-3 bg-emerald-400 border-2 border-white dark:border-gray-900 rounded-full"></span>
+            <RobotIcon className="w-5 h-5 text-white" />
+            <span className="absolute -top-0.5 -right-0.5 w-2.5 h-2.5 bg-emerald-400 border-2 border-[#fdfbf7] dark:border-[#161513] rounded-full"></span>
           </button>
         )}
       </div>

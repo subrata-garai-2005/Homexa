@@ -44,6 +44,11 @@ const userSchema = new mongoose.Schema({
     type: Boolean,
     default: false
   },
+  notificationPrefs: {
+    emailBookings: { type: Boolean, default: true },
+    securityAlerts: { type: Boolean, default: true },
+    marketing: { type: Boolean, default: false }
+  },
   wishlist: [{
     type: mongoose.Schema.Types.ObjectId,
     ref: 'Property'

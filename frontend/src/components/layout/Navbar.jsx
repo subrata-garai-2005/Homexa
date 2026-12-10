@@ -3,19 +3,25 @@ import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { useSelector, useDispatch } from 'react-redux';
 import { logoutUser } from '../../store/slices/authSlice';
 import { useTheme } from '../../context/ThemeContext';
-import { 
-  FiSearch, 
-  FiHeart, 
-  FiUser, 
-  FiLogOut, 
-  FiHome, 
-  FiPlusCircle, 
-  FiCalendar, 
-  FiMap, 
-  FiMenu, 
+import { getAvatarDataUri, handleImageFallback } from '../../utils/media';
+import {
+  FiSearch,
+  FiHeart,
+  FiUser,
+  FiLogOut,
+  FiHome,
+  FiPlusCircle,
+  FiCalendar,
+  FiMap,
+  FiMenu,
   FiX,
   FiSun,
-  FiMoon
+  FiMoon,
+  FiLayout,
+  FiShield,
+  FiInfo,
+  FiLayers,
+  FiMail
 } from 'react-icons/fi';
 
 const Navbar = () => {
@@ -48,42 +54,48 @@ const Navbar = () => {
   const navLinks = [
     { to: '/properties', label: 'Stays', icon: FiHome },
     { to: '/map', label: 'Map', icon: FiMap },
+    { to: '/services', label: 'Services', icon: FiLayers },
+    { to: '/about', label: 'About', icon: FiInfo },
+    { to: '/contact', label: 'Contact', icon: FiMail },
   ];
 
+  const fallbackAvatar = getAvatarDataUri(user?.name);
+
   return (
-    <nav className="sticky top-0 z-50 bg-white/85 dark:bg-gray-900/85 backdrop-blur-xl border-b border-gray-100 dark:border-gray-800 transition-colors duration-200">
+    <nav className="sticky top-0 z-50 bg-[#fdfbf7]/92 dark:bg-[#161513]/92 backdrop-blur-md border-b border-[#1f1b16]/8 dark:border-[#efe9de]/8 transition-colors duration-150">
       <div className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="flex justify-between items-center h-[72px]">
+        <div className="flex justify-between items-center h-16">
           {/* Logo */}
-          <Link to="/" className="flex items-center gap-2.5 group">
-            <div className="w-9 h-9 rounded-xl bg-primary-500 flex items-center justify-center text-white font-extrabold text-xl group-hover:scale-105 transition-transform shadow-sm">
+          <Link to="/" className="flex items-center gap-2.5">
+            <div className="w-8 h-8 rounded-lg bg-primary-500 flex items-center justify-center text-white font-semibold text-base">
               H
             </div>
-            <div className="flex flex-col leading-none">
-              <span className="font-display font-extrabold text-[23px] tracking-tight text-gray-900 dark:text-white transition-colors">
-                Home<span className="text-primary-500">xa</span>
-              </span>
-            </div>
+            <span className="font-display font-semibold text-[18px] tracking-tight text-[#1f1b16] dark:text-[#efe9de]">
+              Homexa
+            </span>
           </Link>
 
           {/* Desktop Nav */}
-          <div className="hidden md:flex items-center gap-1 bg-gray-50 dark:bg-gray-800/80 rounded-full p-1 border border-gray-200 dark:border-gray-700 transition-colors">
-            {navLinks.map(link => (
-              <Link
-                key={link.to}
-                to={link.to}
-                className={`px-4 py-2 rounded-full text-sm font-medium transition-colors flex items-center gap-1.5 ${
-                  location.pathname === link.to 
-                    ? 'bg-white dark:bg-gray-700 shadow-sm text-gray-900 dark:text-white' 
-                    : 'text-gray-600 dark:text-gray-300 hover:text-gray-900 dark:hover:text-white'
-                }`}
-              >
-                {link.label}
-              </Link>
-            ))}
+          <div className="hidden lg:flex items-center gap-1">
+            {navLinks.map(link => {
+              const active = location.pathname === link.to;
+              return (
+                <Link
+                  key={link.to}
+                  to={link.to}
+                  className={`px-3.5 py-2 rounded-lg text-sm font-medium transition-colors ${
+                    active
+                      ? 'bg-[#efe9df] dark:bg-[#262421] text-[#1f1b16] dark:text-[#efe9de]'
+                      : 'text-[#5e554a] dark:text-[#aaa398] hover:text-[#1f1b16] dark:hover:text-[#efe9de] hover:bg-[#efe9df]/60 dark:hover:bg-[#262421]/60'
+                  }`}
+                >
+                  {link.label}
+                </Link>
+              );
+            })}
           </div>
 
-          {/* Right Action Icons & Theme Toggle */}
+          {/* Right Action Controls */}
           <div className="flex items-center gap-2">
             {/* Command Palette Trigger */}
             <button
@@ -91,97 +103,101 @@ const Navbar = () => {
               onClick={() => window.dispatchEvent(new CustomEvent('open-command-palette'))}
               title="Quick Search (Ctrl+K)"
               aria-label="Quick search (Ctrl+K)"
-              className="hidden sm:flex items-center gap-2.5 px-3.5 py-1.5 rounded-full bg-gray-100 dark:bg-gray-800 hover:bg-gray-200/80 dark:hover:bg-gray-700 text-gray-500 dark:text-gray-400 text-xs font-medium border border-gray-200 dark:border-gray-700 transition-colors cursor-pointer whitespace-nowrap"
+              className="hidden sm:flex items-center gap-2 px-3 py-1.5 rounded-lg bg-[#efe9df]/80 dark:bg-[#262421] hover:bg-[#efe9df] dark:hover:bg-[#312e2a] text-[#5e554a] dark:text-[#aaa398] text-xs font-medium border border-[#1f1b16]/8 dark:border-[#efe9de]/8 transition-colors cursor-pointer whitespace-nowrap"
             >
-              <FiSearch className="w-3.5 h-3.5 text-gray-500 dark:text-gray-400 shrink-0" aria-hidden="true" />
-              <span>Search stays…</span>
-              <kbd className="px-1.5 py-0.5 rounded bg-white dark:bg-gray-900 text-[10px] font-semibold text-gray-500 dark:text-gray-400 border border-gray-200 dark:border-gray-700">
+              <FiSearch className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+              <span>Search</span>
+              <kbd className="px-1.5 py-0.5 rounded bg-[#fdfbf7] dark:bg-[#161513] text-[10px] font-medium text-[#7b7266] dark:text-[#8a847a] border border-[#1f1b16]/10 dark:border-[#efe9de]/10">
                 ⌘K
               </kbd>
             </button>
 
-            {/* Theme Switcher Button */}
+            {/* Theme Switcher */}
             <button
               type="button"
               onClick={toggleTheme}
-              title={isDark ? "Switch to Light Mode" : "Switch to Dark Mode"}
-              aria-label={isDark ? "Switch to Light Mode" : "Switch to Dark Mode"}
-              className="p-2.5 rounded-full hover:bg-gray-100 dark:hover:bg-gray-800 text-gray-700 dark:text-gray-200 transition-colors cursor-pointer relative"
+              title={isDark ? 'Switch to light mode' : 'Switch to dark mode'}
+              aria-label={isDark ? 'Switch to light mode' : 'Switch to dark mode'}
+              className="p-2 rounded-lg hover:bg-[#efe9df] dark:hover:bg-[#262421] text-[#5e554a] dark:text-[#aaa398] hover:text-[#1f1b16] dark:hover:text-[#efe9de] transition-colors cursor-pointer"
             >
-              {isDark ? (
-                <FiSun className="w-5 h-5 text-amber-400" />
-              ) : (
-                <FiMoon className="w-5 h-5 text-gray-600" />
-              )}
+              {isDark ? <FiSun className="w-4 h-4" /> : <FiMoon className="w-4 h-4" />}
             </button>
 
             {isAuthenticated ? (
               <>
-                <Link 
-                  to="/host" 
-                  className="hidden sm:flex items-center gap-2 text-sm font-medium text-gray-700 dark:text-gray-200 hover:bg-gray-50 dark:hover:bg-gray-800 px-4 py-2.5 rounded-full border border-gray-200 dark:border-gray-700 transition-colors"
+                <Link
+                  to="/dashboard"
+                  className="hidden sm:flex items-center gap-1.5 text-sm font-medium text-[#5e554a] dark:text-[#aaa398] hover:text-[#1f1b16] dark:hover:text-[#efe9de] hover:bg-[#efe9df]/60 dark:hover:bg-[#262421] px-3 py-2 rounded-lg transition-colors"
                 >
-                  <FiPlusCircle /> Host
+                  <FiLayout className="w-4 h-4" /> Dashboard
                 </Link>
-                <Link 
-                  to="/wishlist" 
-                  className="p-2.5 rounded-full hover:bg-gray-50 dark:hover:bg-gray-800 text-gray-700 dark:text-gray-200 transition-colors"
+                <Link
+                  to="/host"
+                  className="hidden md:flex items-center gap-1.5 text-sm font-medium text-[#5e554a] dark:text-[#aaa398] hover:text-[#1f1b16] dark:hover:text-[#efe9de] hover:bg-[#efe9df]/60 dark:hover:bg-[#262421] px-3 py-2 rounded-lg transition-colors"
+                >
+                  <FiPlusCircle className="w-4 h-4" /> Host
+                </Link>
+                <Link
+                  to="/wishlist"
+                  className="p-2 rounded-lg hover:bg-[#efe9df] dark:hover:bg-[#262421] text-[#5e554a] dark:text-[#aaa398] hover:text-[#1f1b16] dark:hover:text-[#efe9de] transition-colors"
                   title="Wishlist"
                   aria-label="Wishlist"
                 >
-                  <FiHeart className="w-5 h-5" />
-                </Link>
-                <Link 
-                  to="/bookings" 
-                  className="hidden sm:flex p-2.5 rounded-full hover:bg-gray-50 dark:hover:bg-gray-800 text-gray-700 dark:text-gray-200 transition-colors"
-                  title="My Trips"
-                  aria-label="My Trips"
-                >
-                  <FiCalendar className="w-5 h-5" />
+                  <FiHeart className="w-4 h-4" />
                 </Link>
 
                 <div className="relative" ref={profileRef}>
-                  <button 
+                  <button
                     type="button"
-                    onClick={() => setProfileOpen(!profileOpen)} 
+                    onClick={() => setProfileOpen(!profileOpen)}
                     aria-label="Account menu"
                     aria-expanded={profileOpen}
-                    className="flex items-center gap-2 pl-2 pr-1 py-1 rounded-full border border-gray-200 dark:border-gray-700 hover:shadow-soft transition-all bg-white dark:bg-gray-800 cursor-pointer"
+                    className="flex items-center gap-2 pl-2 pr-1 py-1 rounded-lg border border-[#1f1b16]/10 dark:border-[#efe9de]/10 hover:border-[#1f1b16]/20 dark:hover:border-[#efe9de]/20 transition-colors bg-[#fdfbf7] dark:bg-[#1c1a18] cursor-pointer"
                   >
-                    <FiMenu className="w-4 h-4 text-gray-600 dark:text-gray-300 ml-1" />
-                    <img 
-                      src={user?.avatar || `https://ui-avatars.com/api/?name=${encodeURIComponent(user?.name || 'User')}&background=FF385C&color=fff`} 
-                      alt="avatar" 
-                      className="w-8 h-8 rounded-full object-cover" 
+                    <FiMenu className="w-4 h-4 text-[#5e554a] dark:text-[#aaa398] ml-0.5" />
+                    <img
+                      src={user?.avatar || fallbackAvatar}
+                      onError={handleImageFallback(fallbackAvatar)}
+                      alt={user?.name || 'Account avatar'}
+                      className="w-7 h-7 rounded-md object-cover"
                     />
                   </button>
                   {profileOpen && (
-                    <div className="absolute right-0 mt-3 w-72 bg-white dark:bg-gray-900 rounded-2xl shadow-large border border-gray-100 dark:border-gray-800 py-2 z-50 animate-slide-up text-gray-900 dark:text-gray-100">
-                      <div className="px-5 py-3 border-b border-gray-100 dark:border-gray-800">
-                        <p className="font-semibold text-gray-900 dark:text-white">{user?.name}</p>
-                        <p className="text-sm text-gray-500 dark:text-gray-400 truncate">{user?.email}</p>
-                        <span className="inline-flex mt-2 text-[11px] px-2 py-0.5 rounded-full bg-primary-50 dark:bg-primary-950/60 text-primary-700 dark:text-primary-400 font-medium">
-                          {user?.isHost ? 'Host' : 'Guest'} • {user?.role}
+                    <div className="absolute right-0 mt-2 w-64 bg-[#fdfbf7] dark:bg-[#1c1a18] rounded-xl shadow-large border border-[#1f1b16]/10 dark:border-[#efe9de]/10 py-1.5 z-50 animate-slide-up text-[#1f1b16] dark:text-[#efe9de]">
+                      <div className="px-4 py-2.5 border-b border-[#1f1b16]/8 dark:border-[#efe9de]/8">
+                        <p className="font-medium text-sm text-[#1f1b16] dark:text-[#efe9de] truncate">{user?.name}</p>
+                        <p className="text-xs text-[#7b7266] dark:text-[#8a847a] truncate">{user?.email}</p>
+                        <span className="inline-flex mt-1.5 text-[11px] px-2 py-0.5 rounded bg-[#efe9df] dark:bg-[#262421] text-[#5e554a] dark:text-[#aaa398] font-medium capitalize">
+                          {user?.role === 'admin' ? 'Admin' : user?.isHost ? 'Host' : 'Guest'}
                         </span>
                       </div>
-                      <div className="py-2">
-                        <Link to="/profile" onClick={() => setProfileOpen(false)} className="flex items-center gap-3 px-5 py-2.5 hover:bg-gray-50 dark:hover:bg-gray-800 text-sm">
-                          <FiUser /> Profile
+                      <div className="py-1">
+                        <Link to="/dashboard" onClick={() => setProfileOpen(false)} className="flex items-center gap-2.5 px-4 py-2 hover:bg-[#efe9df]/70 dark:hover:bg-[#262421] text-sm">
+                          <FiLayout className="w-4 h-4 text-[#7b7266] dark:text-[#8a847a]" /> User dashboard
                         </Link>
-                        <Link to="/bookings" onClick={() => setProfileOpen(false)} className="flex items-center gap-3 px-5 py-2.5 hover:bg-gray-50 dark:hover:bg-gray-800 text-sm">
-                          <FiCalendar /> My Trips
+                        <Link to="/bookings" onClick={() => setProfileOpen(false)} className="flex items-center gap-2.5 px-4 py-2 hover:bg-[#efe9df]/70 dark:hover:bg-[#262421] text-sm">
+                          <FiCalendar className="w-4 h-4 text-[#7b7266] dark:text-[#8a847a]" /> My trips
                         </Link>
-                        <Link to="/host" onClick={() => setProfileOpen(false)} className="flex items-center gap-3 px-5 py-2.5 hover:bg-gray-50 dark:hover:bg-gray-800 text-sm">
-                          <FiHome /> Host Dashboard
+                        <Link to="/wishlist" onClick={() => setProfileOpen(false)} className="flex items-center gap-2.5 px-4 py-2 hover:bg-[#efe9df]/70 dark:hover:bg-[#262421] text-sm">
+                          <FiHeart className="w-4 h-4 text-[#7b7266] dark:text-[#8a847a]" /> Wishlist
                         </Link>
-                        <Link to="/wishlist" onClick={() => setProfileOpen(false)} className="flex items-center gap-3 px-5 py-2.5 hover:bg-gray-50 dark:hover:bg-gray-800 text-sm">
-                          <FiHeart /> Wishlist
+                        <Link to="/host" onClick={() => setProfileOpen(false)} className="flex items-center gap-2.5 px-4 py-2 hover:bg-[#efe9df]/70 dark:hover:bg-[#262421] text-sm">
+                          <FiHome className="w-4 h-4 text-[#7b7266] dark:text-[#8a847a]" /> Host dashboard
                         </Link>
-                        <button 
-                          onClick={handleLogout} 
-                          className="w-full flex items-center gap-3 px-5 py-2.5 hover:bg-gray-50 dark:hover:bg-gray-800 text-sm text-left text-red-600 dark:text-red-400 cursor-pointer"
+                        {user?.role === 'admin' && (
+                          <Link to="/admin" onClick={() => setProfileOpen(false)} className="flex items-center gap-2.5 px-4 py-2 hover:bg-[#efe9df]/70 dark:hover:bg-[#262421] text-sm">
+                            <FiShield className="w-4 h-4 text-primary-500" /> Admin dashboard
+                          </Link>
+                        )}
+                        <Link to="/profile" onClick={() => setProfileOpen(false)} className="flex items-center gap-2.5 px-4 py-2 hover:bg-[#efe9df]/70 dark:hover:bg-[#262421] text-sm">
+                          <FiUser className="w-4 h-4 text-[#7b7266] dark:text-[#8a847a]" /> Profile &amp; settings
+                        </Link>
+                        <div className="my-1 border-t border-[#1f1b16]/8 dark:border-[#efe9de]/8" />
+                        <button
+                          onClick={handleLogout}
+                          className="w-full flex items-center gap-2.5 px-4 py-2 hover:bg-[#efe9df]/70 dark:hover:bg-[#262421] text-sm text-left text-red-600 dark:text-red-400 cursor-pointer"
                         >
-                          <FiLogOut /> Log out
+                          <FiLogOut className="w-4 h-4" /> Log out
                         </button>
                       </div>
                     </div>
@@ -190,96 +206,101 @@ const Navbar = () => {
               </>
             ) : (
               <>
-                <Link 
-                  to="/login" 
-                  className="hidden sm:block text-sm font-medium text-gray-700 dark:text-gray-200 hover:bg-gray-50 dark:hover:bg-gray-800 px-5 py-2.5 rounded-full transition-colors"
+                <Link
+                  to="/login"
+                  className="hidden sm:inline-flex items-center text-sm font-medium text-[#5e554a] dark:text-[#aaa398] hover:text-[#1f1b16] dark:hover:text-[#efe9de] px-3 py-2 transition-colors"
                 >
                   Log in
                 </Link>
-                <Link to="/register" className="btn-primary rounded-full !py-2.5 !px-6 text-sm">
+                <Link to="/register" className="btn-primary !py-2 !px-4 text-sm">
                   Sign up
                 </Link>
               </>
             )}
 
             {/* Mobile Hamburger Button */}
-            <button 
+            <button
               type="button"
               aria-label={mobileOpen ? 'Close navigation menu' : 'Open navigation menu'}
               aria-expanded={mobileOpen}
-              className="md:hidden p-2 rounded-full hover:bg-gray-100 dark:hover:bg-gray-800 text-gray-700 dark:text-gray-200 cursor-pointer" 
+              className="lg:hidden p-2 rounded-lg hover:bg-[#efe9df] dark:hover:bg-[#262421] text-[#5e554a] dark:text-[#aaa398] cursor-pointer"
               onClick={() => setMobileOpen(!mobileOpen)}
             >
-              {mobileOpen ? <FiX className="w-6 h-6" /> : <FiMenu className="w-6 h-6" />}
+              {mobileOpen ? <FiX className="w-5 h-5" /> : <FiMenu className="w-5 h-5" />}
             </button>
           </div>
         </div>
 
         {/* Mobile Menu Dropdown */}
         {mobileOpen && (
-          <div className="md:hidden py-4 border-t border-gray-100 dark:border-gray-800 animate-slide-up">
-            <div className="flex flex-col gap-1 bg-gray-50 dark:bg-gray-800/60 p-2 rounded-2xl">
+          <div className="lg:hidden py-3 border-t border-[#1f1b16]/8 dark:border-[#efe9de]/8 animate-slide-up">
+            <div className="flex flex-col gap-1 bg-[#efe9df]/50 dark:bg-[#1c1a18] p-2 rounded-xl border border-[#1f1b16]/8 dark:border-[#efe9de]/8">
               {navLinks.map(link => (
                 <Link
                   key={link.to}
                   to={link.to}
                   onClick={() => setMobileOpen(false)}
-                  className={`px-4 py-3 rounded-xl text-sm font-medium flex items-center justify-between transition-colors ${
-                    location.pathname === link.to 
-                      ? 'bg-white dark:bg-gray-700 shadow-xs text-primary-600 dark:text-primary-400 font-semibold' 
-                      : 'text-gray-700 dark:text-gray-200 hover:bg-white dark:hover:bg-gray-700'
+                  className={`px-3.5 py-2.5 rounded-lg text-sm font-medium flex items-center gap-2.5 transition-colors ${
+                    location.pathname === link.to
+                      ? 'bg-[#fdfbf7] dark:bg-[#262421] text-[#1f1b16] dark:text-[#efe9de]'
+                      : 'text-[#5e554a] dark:text-[#aaa398] hover:bg-[#fdfbf7]/70 dark:hover:bg-[#262421]'
                   }`}
                 >
-                  <span className="flex items-center gap-2.5">
-                    <link.icon className="w-4 h-4 text-gray-500 dark:text-gray-400" />
-                    {link.label}
-                  </span>
+                  <link.icon className="w-4 h-4 shrink-0" />
+                  {link.label}
                 </Link>
               ))}
 
-              {/* Mobile Theme Switcher Row */}
               <button
                 type="button"
                 onClick={toggleTheme}
-                className="w-full px-4 py-3 rounded-xl text-sm font-medium flex items-center justify-between hover:bg-white dark:hover:bg-gray-700 text-gray-700 dark:text-gray-200 cursor-pointer transition-colors text-left"
+                className="w-full px-3.5 py-2.5 rounded-lg text-sm font-medium flex items-center justify-between hover:bg-[#fdfbf7]/70 dark:hover:bg-[#262421] text-[#5e554a] dark:text-[#aaa398] cursor-pointer transition-colors text-left"
               >
                 <span className="flex items-center gap-2.5">
-                  {isDark ? <FiSun className="w-4 h-4 text-amber-400" /> : <FiMoon className="w-4 h-4 text-gray-500 dark:text-gray-400" />}
-                  <span>{isDark ? 'Light Mode' : 'Dark Mode'}</span>
+                  {isDark ? <FiSun className="w-4 h-4" /> : <FiMoon className="w-4 h-4" />}
+                  <span>{isDark ? 'Light mode' : 'Dark mode'}</span>
                 </span>
-                <span className="text-xs px-2 py-0.5 rounded-full bg-gray-200 dark:bg-gray-700 text-gray-800 dark:text-gray-200 font-medium">
+                <span className="text-xs px-2 py-0.5 rounded bg-[#efe9df] dark:bg-[#262421] text-[#5e554a] dark:text-[#aaa398]">
                   {isDark ? 'Dark' : 'Light'}
                 </span>
               </button>
 
               {isAuthenticated ? (
                 <>
-                  <div className="my-1 border-t border-gray-200 dark:border-gray-700" />
-                  <Link to="/bookings" onClick={() => setMobileOpen(false)} className="px-4 py-2.5 rounded-xl text-sm font-medium hover:bg-white dark:hover:bg-gray-700 text-gray-700 dark:text-gray-200 flex items-center gap-2.5">
-                    <FiCalendar className="w-4 h-4 text-gray-500 dark:text-gray-400" /> My Trips
+                  <div className="my-1 border-t border-[#1f1b16]/8 dark:border-[#efe9de]/8" />
+                  <Link to="/dashboard" onClick={() => setMobileOpen(false)} className="px-3.5 py-2.5 rounded-lg text-sm font-medium hover:bg-[#fdfbf7]/70 dark:hover:bg-[#262421] text-[#1f1b16] dark:text-[#efe9de] flex items-center gap-2.5">
+                    <FiLayout className="w-4 h-4 text-[#7b7266]" /> User dashboard
                   </Link>
-                  <Link to="/wishlist" onClick={() => setMobileOpen(false)} className="px-4 py-2.5 rounded-xl text-sm font-medium hover:bg-white dark:hover:bg-gray-700 text-gray-700 dark:text-gray-200 flex items-center gap-2.5">
-                    <FiHeart className="w-4 h-4 text-gray-500 dark:text-gray-400" /> Wishlist
+                  <Link to="/bookings" onClick={() => setMobileOpen(false)} className="px-3.5 py-2.5 rounded-lg text-sm font-medium hover:bg-[#fdfbf7]/70 dark:hover:bg-[#262421] text-[#1f1b16] dark:text-[#efe9de] flex items-center gap-2.5">
+                    <FiCalendar className="w-4 h-4 text-[#7b7266]" /> My trips
                   </Link>
-                  <Link to="/host" onClick={() => setMobileOpen(false)} className="px-4 py-2.5 rounded-xl text-sm font-medium hover:bg-white dark:hover:bg-gray-700 text-gray-700 dark:text-gray-200 flex items-center gap-2.5">
-                    <FiHome className="w-4 h-4 text-gray-500 dark:text-gray-400" /> Host Dashboard
+                  <Link to="/wishlist" onClick={() => setMobileOpen(false)} className="px-3.5 py-2.5 rounded-lg text-sm font-medium hover:bg-[#fdfbf7]/70 dark:hover:bg-[#262421] text-[#1f1b16] dark:text-[#efe9de] flex items-center gap-2.5">
+                    <FiHeart className="w-4 h-4 text-[#7b7266]" /> Wishlist
                   </Link>
-                  <Link to="/profile" onClick={() => setMobileOpen(false)} className="px-4 py-2.5 rounded-xl text-sm font-medium hover:bg-white dark:hover:bg-gray-700 text-gray-700 dark:text-gray-200 flex items-center gap-2.5">
-                    <FiUser className="w-4 h-4 text-gray-500 dark:text-gray-400" /> Profile Settings
+                  <Link to="/host" onClick={() => setMobileOpen(false)} className="px-3.5 py-2.5 rounded-lg text-sm font-medium hover:bg-[#fdfbf7]/70 dark:hover:bg-[#262421] text-[#1f1b16] dark:text-[#efe9de] flex items-center gap-2.5">
+                    <FiHome className="w-4 h-4 text-[#7b7266]" /> Host dashboard
                   </Link>
-                  <button 
-                    onClick={() => { setMobileOpen(false); handleLogout(); }} 
-                    className="px-4 py-2.5 rounded-xl text-sm font-medium text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/40 flex items-center gap-2.5 text-left transition-colors cursor-pointer"
+                  {user?.role === 'admin' && (
+                    <Link to="/admin" onClick={() => setMobileOpen(false)} className="px-3.5 py-2.5 rounded-lg text-sm font-medium hover:bg-[#fdfbf7]/70 dark:hover:bg-[#262421] text-[#1f1b16] dark:text-[#efe9de] flex items-center gap-2.5">
+                      <FiShield className="w-4 h-4 text-primary-500" /> Admin dashboard
+                    </Link>
+                  )}
+                  <Link to="/profile" onClick={() => setMobileOpen(false)} className="px-3.5 py-2.5 rounded-lg text-sm font-medium hover:bg-[#fdfbf7]/70 dark:hover:bg-[#262421] text-[#1f1b16] dark:text-[#efe9de] flex items-center gap-2.5">
+                    <FiUser className="w-4 h-4 text-[#7b7266]" /> Profile &amp; settings
+                  </Link>
+                  <button
+                    onClick={() => { setMobileOpen(false); handleLogout(); }}
+                    className="px-3.5 py-2.5 rounded-lg text-sm font-medium text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/30 flex items-center gap-2.5 text-left transition-colors cursor-pointer"
                   >
                     <FiLogOut className="w-4 h-4" /> Log out
                   </button>
                 </>
               ) : (
-                <div className="pt-2 border-t border-gray-200 dark:border-gray-700 flex flex-col gap-2 mt-1">
-                  <Link to="/login" onClick={() => setMobileOpen(false)} className="px-4 py-2.5 rounded-xl text-sm font-medium text-center border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 hover:bg-gray-50 dark:hover:bg-gray-700 text-gray-800 dark:text-gray-100">
+                <div className="pt-2 border-t border-[#1f1b16]/8 dark:border-[#efe9de]/8 flex flex-col gap-2 mt-1">
+                  <Link to="/login" onClick={() => setMobileOpen(false)} className="btn-secondary text-center text-sm">
                     Log in
                   </Link>
-                  <Link to="/register" onClick={() => setMobileOpen(false)} className="px-4 py-2.5 rounded-xl text-sm font-medium text-center bg-primary-500 text-white hover:bg-primary-600 shadow-sm">
+                  <Link to="/register" onClick={() => setMobileOpen(false)} className="btn-primary text-center text-sm">
                     Sign up
                   </Link>
                 </div>

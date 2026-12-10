@@ -54,30 +54,30 @@ const SearchFilters = ({ onSearch }) => {
 
   return (
     <div className="space-y-4">
-      {/* Main search bar - Responsive Airbnb style */}
-      <div className="bg-white dark:bg-gray-900 rounded-2xl lg:rounded-full shadow-large border border-gray-100 dark:border-gray-800 max-w-4xl mx-auto p-2 lg:p-1.5 transition-colors focus-within:border-primary-500/60 focus-within:ring-2 focus-within:ring-primary-500/20">
+      {/* Main search bar */}
+      <div className="bg-[#fdfbf7] dark:bg-[#1c1a18] rounded-2xl shadow-large border border-[#1f1b16]/10 dark:border-[#efe9de]/10 max-w-4xl mx-auto p-2 transition-colors focus-within:border-primary-500/60 focus-within:ring-2 focus-within:ring-primary-500/15">
         <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
           {/* Destination / Keyword Input */}
-          <div className="flex-1 flex items-center gap-2.5 px-4 py-2 sm:py-1">
-            <FiSearch className="w-5 h-5 text-gray-400 dark:text-gray-500 shrink-0" aria-hidden="true" />
+          <div className="flex-1 flex items-center gap-2.5 px-3.5 py-2 sm:py-1">
+            <FiSearch className="w-4 h-4 text-[#7b7266] dark:text-[#8a847a] shrink-0" aria-hidden="true" />
             <input
               type="text"
               name="search"
               aria-label="Search destination or keyword"
-              placeholder="Where to? (e.g. Goa, Villa, Beach…)"
+              placeholder="Search destination or villa"
               value={localSearch}
               onChange={e => setLocalSearch(e.target.value)}
               onKeyDown={e => e.key === 'Enter' && handleSearch()}
-              className="w-full bg-transparent focus:outline-none text-[15px] placeholder-gray-400 dark:placeholder-gray-500 text-gray-900 dark:text-gray-100"
+              className="w-full bg-transparent focus:outline-none text-sm placeholder-[#7b7266] dark:placeholder-[#8a847a] text-[#1f1b16] dark:text-[#efe9de]"
             />
           </div>
 
-          <div className="hidden sm:block w-px h-8 bg-gray-200 dark:bg-gray-700" />
+          <div className="hidden sm:block w-px h-7 bg-[#1f1b16]/10 dark:bg-[#efe9de]/10" />
 
           {/* City & Filters Controls */}
-          <div className="flex items-center gap-2 px-2 pb-1 sm:pb-0">
+          <div className="flex items-center gap-2 px-1 pb-1 sm:pb-0">
             <div className="relative flex-1 sm:flex-initial">
-              <FiMapPin className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400 dark:text-gray-500" aria-hidden="true" />
+              <FiMapPin className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-[#7b7266] dark:text-[#8a847a]" aria-hidden="true" />
               <input
                 type="text"
                 name="city"
@@ -86,20 +86,20 @@ const SearchFilters = ({ onSearch }) => {
                 value={filters.city || ''}
                 onChange={e => dispatch(setFilters({ city: e.target.value }))}
                 onKeyDown={e => e.key === 'Enter' && handleSearch()}
-                className="w-full sm:w-32 pl-9 pr-3 py-2 sm:py-2.5 bg-gray-50 dark:bg-gray-800 rounded-xl sm:rounded-full text-sm focus:outline-none focus:bg-white dark:focus:bg-gray-700 focus:ring-2 focus:ring-primary-500/25 border border-gray-100 dark:border-gray-700 text-gray-900 dark:text-gray-100 placeholder-gray-400 dark:placeholder-gray-500"
+                className="w-full sm:w-32 pl-9 pr-3 py-2 bg-[#f7f4ee] dark:bg-[#262421] rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-primary-500/20 border border-[#1f1b16]/10 dark:border-[#efe9de]/10 text-[#1f1b16] dark:text-[#efe9de] placeholder-[#7b7266] dark:placeholder-[#8a847a]"
               />
             </div>
-            
+
             <button
               type="button"
               onClick={() => setShowAdvanced(!showAdvanced)}
               title="More filters"
               aria-label="More filters"
               aria-expanded={showAdvanced}
-              className={`p-2.5 rounded-xl sm:rounded-full border transition-colors shrink-0 cursor-pointer ${
-                showAdvanced 
-                  ? 'border-primary-500 bg-primary-50 dark:bg-primary-950/50 text-primary-600 dark:text-primary-400' 
-                  : 'border-gray-200 dark:border-gray-700 hover:bg-gray-50 dark:hover:bg-gray-800 text-gray-700 dark:text-gray-200'
+              className={`p-2.5 rounded-lg border transition-colors shrink-0 cursor-pointer ${
+                showAdvanced
+                  ? 'border-primary-500 bg-primary-50 dark:bg-primary-950/40 text-primary-600 dark:text-primary-400'
+                  : 'border-[#1f1b16]/10 dark:border-[#efe9de]/10 hover:bg-[#efe9df] dark:hover:bg-[#262421] text-[#5e554a] dark:text-[#aaa398]'
               }`}
             >
               <FiSliders className="w-4 h-4" />
@@ -109,26 +109,26 @@ const SearchFilters = ({ onSearch }) => {
               type="button"
               onClick={handleSearch}
               aria-label="Search stays"
-              className="bg-primary-500 hover:bg-primary-600 text-white px-5 sm:px-4 py-2 sm:py-2.5 rounded-xl sm:rounded-full transition-[background-color,transform] flex items-center justify-center gap-2 text-sm font-semibold shadow-sm shrink-0 active:scale-95 cursor-pointer"
+              className="bg-primary-500 hover:bg-primary-600 text-white px-4 py-2 rounded-lg transition-[background-color,transform] duration-150 flex items-center justify-center gap-2 text-sm font-medium shrink-0 active:scale-[0.98] cursor-pointer"
             >
               <FiSearch className="w-4 h-4" aria-hidden="true" />
-              <span className="sm:hidden font-medium">Search</span>
+              <span>Search</span>
             </button>
           </div>
         </div>
       </div>
 
-      {/* Property type pills */}
-      <div className="flex gap-2 overflow-x-auto scrollbar-hide pb-2 max-w-[1440px] mx-auto px-1">
+      {/* Property type tabs */}
+      <div className="flex gap-2 overflow-x-auto no-scrollbar pb-1 max-w-[1440px] mx-auto px-1">
         {propertyTypes.map(type => (
           <button
             key={type.value}
             type="button"
             onClick={() => handleTypeChange(type.value)}
-            className={`flex items-center gap-2 px-3.5 py-2 rounded-full text-xs sm:text-sm font-medium whitespace-nowrap transition-colors border cursor-pointer ${
+            className={`flex items-center gap-2 px-3.5 py-2 rounded-lg text-xs sm:text-sm font-medium whitespace-nowrap transition-colors border cursor-pointer ${
               filters.propertyType === type.value
-                ? 'bg-stone-900 text-white border-stone-900 dark:bg-white dark:text-stone-900 dark:border-white shadow-sm'
-                : 'bg-white dark:bg-stone-900 text-stone-700 dark:text-stone-300 border-stone-200 dark:border-stone-800 hover:border-stone-300 dark:hover:border-stone-700'
+                ? 'bg-[#1f1b16] text-[#efe9de] border-[#1f1b16] dark:bg-[#efe9de] dark:text-[#1f1b16] dark:border-[#efe9de]'
+                : 'bg-[#fdfbf7] dark:bg-[#1c1a18] text-[#5e554a] dark:text-[#aaa398] border-[#1f1b16]/10 dark:border-[#efe9de]/10 hover:border-[#1f1b16]/25 dark:hover:border-[#efe9de]/25'
             }`}
           >
             <type.icon className="w-3.5 h-3.5 shrink-0 text-current" aria-hidden="true" />

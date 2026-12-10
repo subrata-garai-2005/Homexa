@@ -1,0 +1,60 @@
+import ContactMessage from '../models/ContactMessage.js';
+import { logger } from '../utils/logger.js';
+
+export const submitContactMessage = async (req, res) => {
+  try {
+    const { name, email, phone, subject, message } = req.body || {};
+
+    if (!name || !email || !subject || !message) {
+      return res.status(400).json({
+        success: false,
+        message: 'Name, email, subject, and message are required'
+      });
+    }
+
+    if (typeof name !== 'string' || typeof email !== 'string' || typeof subject !== 'string' || typeof message !== 'string') {
+      return res.status(400).json({
+        success: false,
+        message: 'Invalid contact form payload'
+      });
+    }
+
+    const trimmedEmail = email.trim().toLowerCase();
+    if (!/^\S+@\S+\.\S+$/.test(trimmedEmail)) {
+      return res.status(400).json({
+        success: false,
+        message: 'Please provide a valid email address'
+      });
+    }
+
+    if (message.trim().length < 10) {
+      return res.status(400).json({
+        success: false,
+        message: 'Please write at least 10 characters in your message'
+      });
+    }
+
+    const entry = await ContactMessage.create({
+      name: name.trim(),
+      email: trimmedEmail,
+      phone: typeof phone === 'string' ? phone.trim() : '',
+      subject: subject.trim(),
+      message: message.trim(),
+      user: req.user?._id || null
+    });
+
+    logger.info('Contact message submitted', { contactId: entry._id, email: trimmedEmail });
+
+    res.status(201).json({
+      success: true,
+      message: 'Message received. Our support team will respond within 24 hours.',
+      ticketId: entry._id
+    });
+  } catch (error) {
+    logger.error('Contact submission failed', { errMessage: error.message });
+    res.status(500).json({
+      success: false,
+      message: 'Could not send message right now. Please try again.'
+    });
+  }
+};

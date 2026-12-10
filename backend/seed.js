@@ -37,6 +37,19 @@ const seedProperties = async () => {
         role: 'guest'
       });
     }
+
+    // Find or create demo admin user
+    let demoAdmin = await User.findOne({ email: 'admin@demo.com' });
+    if (!demoAdmin) {
+      console.log('🛡️ Creating demo admin account (admin@demo.com)...');
+      await User.create({
+        name: 'Platform Admin',
+        email: 'admin@demo.com',
+        password: 'password123',
+        isHost: true,
+        role: 'admin'
+      });
+    }
     console.log(`👤 Using host: ${host.name} (${host.email})`);
 
     // Check and add missing seed properties

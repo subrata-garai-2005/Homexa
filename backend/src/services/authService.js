@@ -47,7 +47,13 @@ export const formatUserPayload = (user) => ({
   isHost: user.isHost,
   phone: user.phone,
   bio: user.bio,
-  wishlist: user.wishlist
+  notificationPrefs: user.notificationPrefs || {
+    emailBookings: true,
+    securityAlerts: true,
+    marketing: false
+  },
+  wishlist: user.wishlist,
+  createdAt: user.createdAt
 });
 
 export const issueSession = async ({ user, req, res, familyId = crypto.randomUUID() }) => {

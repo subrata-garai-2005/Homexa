@@ -10,7 +10,10 @@ import app from '../server.js';
 import Property from '../src/models/Property.js';
 import { createProperty } from '../src/controllers/propertyController.js';
 import propertyRoutes from '../src/routes/propertyRoutes.js';
-import { authorizeHost } from '../src/middleware/auth.js';
+import { authorizeHost, authorizeAdmin } from '../src/middleware/auth.js';
+import { validatePasswordChangePayload } from '../src/validators/authValidator.js';
+import ContactMessage from '../src/models/ContactMessage.js';
+import { submitContactMessage } from '../src/controllers/contactController.js';
 import { withReadRetry, ensureDBConnected, _resetDBStateForTest } from '../src/config/db.js';
 import { requestTimeout, securityHeaders } from '../src/middleware/security.js';
 import { getClientIp, apiLimiter } from '../src/middleware/rateLimiter.js';
@@ -455,4 +458,69 @@ test('Global error handler maps Multer LIMIT_FILE_SIZE and missing boundary to 4
   const r2 = invokeErr(boundaryErr);
   assert.equal(r2.statusCode, 400);
   assert.match(r2.payload.message, /upload format/i);
+});
+
+test('authorizeAdmin enforces admin role and validatePasswordChangePayload rejects weak or identical passwords', () => {
+  let nextCalled = false;
+  let statusCode = null;
+  let jsonBody = null;
+  const res = {
+    status(c) { statusCode = c; return this; },
+    json(b) { jsonBody = b; return this; }
+  };
+
+  authorizeAdmin({ user: { role: 'host' } }, res, () => { nextCalled = true; });
+  assert.equal(nextCalled, false);
+  assert.equal(statusCode, 403);
+  assert.match(jsonBody.message, /Administrator/i);
+
+  authorizeAdmin({ user: { role: 'admin' } }, res, () => { nextCalled = true; });
+  assert.equal(nextCalled, true);
+
+  assert.equal(validatePasswordChangePayload({ currentPassword: 'old', newPassword: '123' }).valid, false);
+  assert.equal(validatePasswordChangePayload({ currentPassword: 'samepassword', newPassword: 'samepassword' }).valid, false);
+  assert.equal(validatePasswordChangePayload({ currentPassword: 'oldpassword', newPassword: 'newpassword123' }).valid, true);
+});
+
+test('submitContactMessage validates fields and persists contact ticket', async () => {
+  const origCreate = ContactMessage.create;
+  try {
+    let createdDoc = null;
+    ContactMessage.create = async (doc) => {
+      createdDoc = { _id: 'contact-1', ...doc };
+      return createdDoc;
+    };
+
+    const makeRes = () => {
+      let statusCode = 200;
+      let payload = null;
+      return {
+        status(c) { statusCode = c; return this; },
+        json(b) { payload = b; return this; },
+        get statusCode() { return statusCode; },
+        get payload() { return payload; }
+      };
+    };
+
+    const badRes = makeRes();
+    await submitContactMessage({ body: { name: 'A', email: 'bad', subject: 'Hi', message: 'short' } }, badRes);
+    assert.equal(badRes.statusCode, 400);
+
+    const goodRes = makeRes();
+    await submitContactMessage({
+      body: {
+        name: 'Ananya',
+        email: 'ananya@example.com',
+        phone: '+91 98200 11223',
+        subject: 'Group villa booking',
+        message: 'Looking for a 4-bedroom coastal villa in Goa for December.'
+      }
+    }, goodRes);
+    assert.equal(goodRes.statusCode, 201);
+    assert.equal(goodRes.payload.success, true);
+    assert.equal(goodRes.payload.ticketId, 'contact-1');
+    assert.equal(createdDoc.email, 'ananya@example.com');
+  } finally {
+    ContactMessage.create = origCreate;
+  }
 });

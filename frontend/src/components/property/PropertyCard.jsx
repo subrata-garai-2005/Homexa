@@ -4,8 +4,8 @@ import { useState, useRef } from 'react';
 import { useSelector, useDispatch } from 'react-redux';
 import { toggleWishlist } from '../../store/slices/authSlice';
 import { toast } from '../../utils/toast';
+import { getFallbackImageByKey, handleImageFallback } from '../../utils/media';
 
-const FALLBACK = 'https://images.unsplash.com/photo-1522708323590-d24dbb6b0267?auto=format&fit=crop&w=800';
 const MAX_SLIDES = 5;
 
 const PropertyCard = ({ property, onWishlistToggle }) => {
@@ -13,13 +13,13 @@ const PropertyCard = ({ property, onWishlistToggle }) => {
   const navigate = useNavigate();
   const { isAuthenticated, user } = useSelector(s => s.auth);
 
-  const images = (property.images?.length ? property.images : [{ url: FALLBACK }])
+  const fallbackImg = getFallbackImageByKey(property?._id || property?.title);
+  const images = (property.images?.length ? property.images : [{ url: fallbackImg }])
     .slice(0, MAX_SLIDES)
-    .map(img => img?.url || img);
+    .map(img => img?.url || img || fallbackImg);
 
   const [index, setIndex] = useState(0);
   const [loaded, setLoaded] = useState({});
-  const [popKey, setPopKey] = useState(0);
   const touchX = useRef(null);
 
   const isWishlisted = Boolean(
@@ -43,7 +43,6 @@ const PropertyCard = ({ property, onWishlistToggle }) => {
       navigate('/login');
       return;
     }
-    setPopKey(k => k + 1);
     const result = await dispatch(toggleWishlist(property._id));
     if (toggleWishlist.fulfilled.match(result)) {
       toast.success(isWishlisted ? 'Removed from wishlist' : 'Saved to wishlist', { duration: 2200 });
@@ -64,18 +63,18 @@ const PropertyCard = ({ property, onWishlistToggle }) => {
   const rating = Number(property.rating?.average) || 4.8;
   const reviewCount = property.rating?.count || 0;
   const isGuestFavourite = rating >= 4.8;
-  const city = property.location?.city || 'Unknown';
+  const city = property.location?.city || 'India';
 
   return (
     <Link to={`/properties/${property._id}`} className="group block" id={`property-card-${property._id}`}>
       <div
-        className="relative aspect-[20/19] rounded-2xl overflow-hidden bg-gray-100 dark:bg-gray-800 shadow-sm group-hover:shadow-large transition-shadow duration-300"
+        className="relative aspect-[20/19] rounded-xl overflow-hidden bg-[#efe9df] dark:bg-[#262421] border border-[#1f1b16]/8 dark:border-[#efe9de]/8"
         onTouchStart={onTouchStart}
         onTouchEnd={onTouchEnd}
       >
         {/* Slides */}
         <div
-          className="flex h-full transition-transform duration-500 ease-[cubic-bezier(.21,1.02,.73,1)]"
+          className="flex h-full transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]"
           style={{ transform: `translateX(-${index * 100}%)` }}
         >
           {images.map((src, i) => (
@@ -84,9 +83,9 @@ const PropertyCard = ({ property, onWishlistToggle }) => {
               <img
                 src={src}
                 alt={`${property.title} photo ${i + 1}`}
-                className={`w-full h-full object-cover group-hover:scale-105 transition-all duration-700 ${loaded[i] ? 'opacity-100' : 'opacity-0'}`}
+                className={`w-full h-full object-cover transition-opacity duration-300 ${loaded[i] ? 'opacity-100' : 'opacity-0'}`}
                 onLoad={() => setLoaded(l => ({ ...l, [i]: true }))}
-                onError={(e) => { e.currentTarget.src = FALLBACK; }}
+                onError={handleImageFallback(fallbackImg)}
                 loading={i === 0 ? 'eager' : 'lazy'}
                 draggable={false}
               />
@@ -94,74 +93,69 @@ const PropertyCard = ({ property, onWishlistToggle }) => {
           ))}
         </div>
 
-        {/* Gradient */}
-        <div className="absolute inset-0 bg-gradient-to-t from-black/40 via-transparent to-black/10 pointer-events-none" />
+        <div className="absolute inset-0 bg-gradient-to-t from-[#141311]/45 via-transparent to-[#141311]/10 pointer-events-none" />
 
-        {/* Top badges */}
-        <div className="absolute top-3 left-3 flex flex-wrap gap-2 pr-12">
+        {/* Top labels */}
+        <div className="absolute top-3 left-3 flex flex-wrap gap-1.5 pr-11">
           {isGuestFavourite ? (
-            <span className="flex items-center gap-1 px-2.5 py-1 rounded-full bg-white/95 dark:bg-gray-900/90 backdrop-blur text-[11px] font-semibold text-gray-900 dark:text-gray-100 shadow-sm border border-black/5 dark:border-white/10">
-              <FiAward className="w-3 h-3 text-amber-500" /> Guest favourite
+            <span className="inline-flex items-center gap-1 px-2 py-1 rounded-md bg-[#fdfbf7]/95 dark:bg-[#1c1a18]/95 text-[11px] font-medium text-[#1f1b16] dark:text-[#efe9de] border border-[#1f1b16]/10 dark:border-[#efe9de]/10">
+              <FiAward className="w-3 h-3 text-amber-600 dark:text-amber-400" /> Guest favourite
             </span>
           ) : (
-            <span className="px-2.5 py-1 rounded-full bg-white/95 dark:bg-gray-900/90 backdrop-blur text-[11px] font-semibold text-gray-900 dark:text-gray-100 shadow-sm capitalize border border-black/5 dark:border-white/10">
+            <span className="px-2 py-1 rounded-md bg-[#fdfbf7]/95 dark:bg-[#1c1a18]/95 text-[11px] font-medium text-[#1f1b16] dark:text-[#efe9de] capitalize border border-[#1f1b16]/10 dark:border-[#efe9de]/10">
               {property.propertyType || 'Stay'}
             </span>
           )}
           {property.instantBook && (
-            <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-gray-900/90 text-white text-[11px] font-medium shadow-sm backdrop-blur">
+            <span className="inline-flex items-center gap-1 px-2 py-1 rounded-md bg-[#161513]/90 text-[#efe9de] text-[11px] font-medium">
               <FiZap className="w-3 h-3 text-amber-300" /> Instant
             </span>
           )}
         </div>
 
-        {/* Wishlist with pop + burst */}
+        {/* Wishlist toggle */}
         <button
           onClick={handleWishlist}
           aria-label={isWishlisted ? 'Remove from wishlist' : 'Save to wishlist'}
           aria-pressed={isWishlisted}
-          className="absolute top-3 right-3 w-9 h-9 rounded-full bg-white/90 dark:bg-gray-900/90 backdrop-blur flex items-center justify-center shadow-sm hover:scale-110 active:scale-95 transition-transform cursor-pointer border border-black/5 dark:border-white/10"
+          className="absolute top-3 right-3 w-8 h-8 rounded-lg bg-[#fdfbf7]/95 dark:bg-[#1c1a18]/95 flex items-center justify-center active:scale-95 transition-[background-color,transform] duration-150 cursor-pointer border border-[#1f1b16]/10 dark:border-[#efe9de]/10"
         >
-          {popKey > 0 && isWishlisted && (
-            <span key={`b-${popKey}`} className="absolute inset-0 rounded-full border-2 border-primary-500 animate-burst pointer-events-none" />
-          )}
           <FiHeart
-            key={`h-${popKey}`}
-            className={`w-4 h-4 ${popKey > 0 ? 'animate-heart-pop' : ''} ${isWishlisted ? 'fill-primary-500 text-primary-500' : 'text-gray-700 dark:text-gray-200'}`}
+            className={`w-4 h-4 ${isWishlisted ? 'fill-primary-500 text-primary-500' : 'text-[#5e554a] dark:text-[#aaa398]'}`}
           />
         </button>
 
-        {/* Carousel arrows (desktop hover & keyboard focus) */}
+        {/* Carousel arrows */}
         {images.length > 1 && (
           <>
             <button
               onClick={(e) => go(e, -1)}
               aria-label="Previous photo"
-              className="hidden sm:flex absolute left-2 top-1/2 -translate-y-1/2 w-8 h-8 rounded-full bg-white/90 dark:bg-gray-900/90 items-center justify-center shadow-md opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 focus:opacity-100 hover:scale-110 transition-all"
+              className="hidden sm:flex absolute left-2.5 top-1/2 -translate-y-1/2 w-8 h-8 rounded-lg bg-[#fdfbf7]/95 dark:bg-[#1c1a18]/95 items-center justify-center opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 focus:opacity-100 transition-opacity duration-150 cursor-pointer border border-[#1f1b16]/10 dark:border-[#efe9de]/10"
             >
-              <FiChevronLeft className="w-4 h-4 text-gray-800 dark:text-gray-100" />
+              <FiChevronLeft className="w-4 h-4 text-[#1f1b16] dark:text-[#efe9de]" />
             </button>
             <button
               onClick={(e) => go(e, 1)}
               aria-label="Next photo"
-              className="hidden sm:flex absolute right-2 top-1/2 -translate-y-1/2 w-8 h-8 rounded-full bg-white/90 dark:bg-gray-900/90 items-center justify-center shadow-md opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 focus:opacity-100 hover:scale-110 transition-all"
+              className="hidden sm:flex absolute right-2.5 top-1/2 -translate-y-1/2 w-8 h-8 rounded-lg bg-[#fdfbf7]/95 dark:bg-[#1c1a18]/95 items-center justify-center opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 focus:opacity-100 transition-opacity duration-150 cursor-pointer border border-[#1f1b16]/10 dark:border-[#efe9de]/10"
             >
-              <FiChevronRight className="w-4 h-4 text-gray-800 dark:text-gray-100" />
+              <FiChevronRight className="w-4 h-4 text-[#1f1b16] dark:text-[#efe9de]" />
             </button>
           </>
         )}
 
-        {/* Bottom: price + dots */}
+        {/* Bottom price + dots */}
         <div className="absolute bottom-3 left-3 right-3 flex justify-between items-end">
-          <span className="px-2.5 py-1 rounded-full bg-white/95 dark:bg-gray-900/90 backdrop-blur text-xs font-bold text-gray-900 dark:text-white shadow-sm border border-black/5 dark:border-white/10">
-            ₹{property.price?.toLocaleString('en-IN')} <span className="font-normal text-gray-600 dark:text-gray-400">/{property.priceUnit || 'night'}</span>
+          <span className="px-2.5 py-1 rounded-md bg-[#fdfbf7]/95 dark:bg-[#1c1a18]/95 text-xs font-medium text-[#1f1b16] dark:text-[#efe9de] tabular-nums border border-[#1f1b16]/10 dark:border-[#efe9de]/10">
+            ₹{property.price?.toLocaleString('en-IN')} <span className="text-[#7b7266] dark:text-[#8a847a]">/{property.priceUnit || 'night'}</span>
           </span>
           {images.length > 1 && (
-            <div className="flex items-center gap-1 mb-1.5">
+            <div className="flex items-center gap-1 mb-1">
               {images.map((_, i) => (
                 <span
                   key={i}
-                  className={`h-1.5 rounded-full bg-white transition-all duration-300 ${i === index ? 'w-4 opacity-100' : 'w-1.5 opacity-60'}`}
+                  className={`h-1.5 rounded-full bg-white transition-[width,opacity] duration-200 ${i === index ? 'w-4 opacity-100' : 'w-1.5 opacity-60'}`}
                 />
               ))}
             </div>
@@ -171,18 +165,18 @@ const PropertyCard = ({ property, onWishlistToggle }) => {
 
       <div className="mt-3 space-y-1">
         <div className="flex items-start justify-between gap-2">
-          <h3 className="font-semibold text-[15px] leading-tight line-clamp-1 text-gray-900 dark:text-gray-100 group-hover:text-primary-500 transition-colors">
+          <h3 className="font-medium text-[15px] leading-tight line-clamp-1 text-[#1f1b16] dark:text-[#efe9de] group-hover:text-primary-600 dark:group-hover:text-primary-400 transition-colors">
             {property.title}
           </h3>
-          <span className="flex items-center gap-1 text-[13px] font-medium shrink-0 text-gray-900 dark:text-gray-200">
-            <FiStar className="w-3.5 h-3.5 fill-amber-400 text-amber-400" /> {rating.toFixed(1)}
-            {reviewCount > 0 && <span className="text-gray-500 dark:text-gray-400 font-normal">({reviewCount})</span>}
+          <span className="flex items-center gap-1 text-[13px] font-medium shrink-0 text-[#1f1b16] dark:text-[#efe9de] tabular-nums">
+            <FiStar className="w-3.5 h-3.5 fill-amber-500 text-amber-500" /> {rating.toFixed(1)}
+            {reviewCount > 0 && <span className="text-[#7b7266] dark:text-[#8a847a] font-normal">({reviewCount})</span>}
           </span>
         </div>
-        <p className="flex items-center gap-1 text-[13px] text-gray-500 dark:text-gray-400 line-clamp-1">
+        <p className="flex items-center gap-1 text-[13px] text-[#5e554a] dark:text-[#aaa398] line-clamp-1">
           <FiMapPin className="w-3.5 h-3.5 shrink-0" /> {city}{property.location?.state ? `, ${property.location.state}` : ''}
         </p>
-        <p className="text-[13px] text-gray-500 dark:text-gray-400">
+        <p className="text-[13px] text-[#7b7266] dark:text-[#8a847a] tabular-nums">
           {property.bedrooms} bed • {property.bathrooms} bath • {property.maxGuests} guests
         </p>
       </div>

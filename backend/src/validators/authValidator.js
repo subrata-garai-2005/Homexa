@@ -21,3 +21,23 @@ export const validateLoginPayload = ({ email, password } = {}) => {
 
   return { valid: true };
 };
+
+export const validatePasswordChangePayload = ({ currentPassword, newPassword } = {}) => {
+  if (!currentPassword || !newPassword) {
+    return { valid: false, message: 'Current password and new password are required' };
+  }
+
+  if (typeof currentPassword !== 'string' || typeof newPassword !== 'string') {
+    return { valid: false, message: 'Invalid password format' };
+  }
+
+  if (newPassword.length < 6) {
+    return { valid: false, message: 'New password must be at least 6 characters' };
+  }
+
+  if (newPassword === currentPassword) {
+    return { valid: false, message: 'New password must be different from current password' };
+  }
+
+  return { valid: true };
+};

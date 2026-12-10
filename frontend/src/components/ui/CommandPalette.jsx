@@ -116,9 +116,41 @@ const CommandPalette = () => {
       action: () => navigate('/wishlist')
     },
     {
+      id: 'dashboard',
+      title: 'User Dashboard',
+      subtitle: 'View trip activity, spend, and saved stays',
+      icon: FiHome,
+      category: 'Account',
+      action: () => navigate('/dashboard')
+    },
+    {
+      id: 'about',
+      title: 'About Homexa',
+      subtitle: 'Company profile, mission, and curation standards',
+      icon: FiCompass,
+      category: 'Pages',
+      action: () => navigate('/about')
+    },
+    {
+      id: 'services',
+      title: 'Services & Pricing',
+      subtitle: 'Stay collections and host plans',
+      icon: FiZap,
+      category: 'Pages',
+      action: () => navigate('/services')
+    },
+    {
+      id: 'contact',
+      title: 'Contact Support',
+      subtitle: 'Send an inquiry or view office details',
+      icon: FiUser,
+      category: 'Pages',
+      action: () => navigate('/contact')
+    },
+    {
       id: 'profile',
-      title: 'User Profile',
-      subtitle: user ? `Logged in as ${user.name}` : 'View and edit account settings',
+      title: 'Profile & Settings',
+      subtitle: user ? `Logged in as ${user.name}` : 'Personal details and password',
       icon: FiUser,
       category: 'Account',
       action: () => navigate('/profile')

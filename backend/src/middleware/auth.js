@@ -77,6 +77,16 @@ export const authorizeHost = (req, res, next) => {
   });
 };
 
+export const authorizeAdmin = (req, res, next) => {
+  if (req.user && req.user.role === 'admin') {
+    return next();
+  }
+  return res.status(403).json({
+    success: false,
+    message: 'Access denied. Administrator privileges required.'
+  });
+};
+
 export const generateAccessToken = (id) => {
   return jwt.sign({ id, type: 'access' }, process.env.JWT_SECRET, {
     expiresIn: ACCESS_TOKEN_EXPIRE()

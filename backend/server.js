@@ -21,6 +21,8 @@ import propertyRoutes from './src/routes/propertyRoutes.js';
 import bookingRoutes from './src/routes/bookingRoutes.js';
 import paymentRoutes from './src/routes/paymentRoutes.js';
 import aiRoutes from './src/routes/aiRoutes.js';
+import contactRoutes from './src/routes/contactRoutes.js';
+import adminRoutes from './src/routes/adminRoutes.js';
 import { apiLimiter } from './src/middleware/rateLimiter.js';
 import { requestContext, securityHeaders, requestTimeout, validateStartupEnv } from './src/middleware/security.js';
 import { logger } from './src/utils/logger.js';
@@ -112,7 +114,9 @@ app.get('/api', (req, res) => {
       properties: '/api/properties',
       bookings: '/api/bookings',
       payments: '/api/payments',
-      ai: '/api/ai'
+      ai: '/api/ai',
+      contact: '/api/contact',
+      admin: '/api/admin'
     },
     docs: 'See README for API documentation'
   });
@@ -125,6 +129,8 @@ app.use('/api/properties', propertyRoutes);
 app.use('/api/bookings', bookingRoutes);
 app.use('/api/payments', paymentRoutes);
 app.use('/api/ai', aiRoutes);
+app.use('/api/contact', contactRoutes);
+app.use('/api/admin', adminRoutes);
 
 // Serve frontend build if dist folder exists (Single-port fullstack deployment)
 if (fs.existsSync(frontendDistPath)) {

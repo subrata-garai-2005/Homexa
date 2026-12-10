@@ -5,7 +5,7 @@ import { fetchProperties, setFilters, clearFilters } from '../../store/slices/pr
 import PropertyCard from '../../components/property/PropertyCard';
 import SearchFilters from '../../components/property/SearchFilters';
 import PropertyMap from '../../components/map/PropertyMap';
-import { FiGrid, FiMap, FiLoader } from 'react-icons/fi';
+import { FiGrid, FiMap, FiLoader, FiHome } from 'react-icons/fi';
 
 const Properties = () => {
   const dispatch = useDispatch();
@@ -117,13 +117,15 @@ const Properties = () => {
         ) : viewMode === 'grid' ? (
           <>
             {properties.length === 0 ? (
-              <div className="text-center py-20 bg-white dark:bg-gray-900 rounded-2xl border border-gray-100 dark:border-gray-800">
-                <p className="text-5xl mb-4">🏡</p>
-                <h3 className="font-semibold text-lg text-gray-900 dark:text-white">No stays found</h3>
-                <p className="text-gray-600 dark:text-gray-400 text-sm mt-1 mb-4">Try adjusting your filters or search</p>
+              <div className="card text-center py-16 px-6">
+                <div className="w-12 h-12 rounded-xl bg-[#efe9df] dark:bg-[#262421] text-[#7b7266] dark:text-[#8a847a] flex items-center justify-center mx-auto mb-4">
+                  <FiHome className="w-6 h-6" />
+                </div>
+                <h3 className="font-medium text-lg text-[#1f1b16] dark:text-[#efe9de]">No stays found</h3>
+                <p className="text-[#5e554a] dark:text-[#aaa398] text-sm mt-1 mb-5">Try adjusting your filters or search</p>
                 <button
                   onClick={handleClearAll}
-                  className="px-5 py-2.5 rounded-full bg-primary-600 hover:bg-primary-700 text-white text-sm font-semibold shadow-md transition-all cursor-pointer"
+                  className="btn-primary text-sm cursor-pointer"
                 >
                   Clear all filters
                 </button>
