@@ -356,7 +356,7 @@ const Profile = () => {
         {/* Tab 3: Preferences */}
         {activeTab === 'preferences' && (
           <div className="card p-6 sm:p-8 space-y-6">
-            <div className="flex items-center justify-between pb-5 border-b border-[#1f1b16]/8 dark:border-[#efe9de]/8">
+            <div className="flex items-center justify-between pb-5 border-b border-[#1f1b16]/10 dark:border-[#efe9de]/10">
               <div>
                 <h3 className="font-medium text-base text-[#1f1b16] dark:text-[#efe9de]">Appearance</h3>
                 <p className="text-xs text-[#7b7266] dark:text-[#8a847a] mt-0.5">Switch between warm daylight and dark stone themes</p>

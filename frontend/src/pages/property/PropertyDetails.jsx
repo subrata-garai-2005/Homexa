@@ -1122,27 +1122,27 @@ const PropertyDetails = () => {
 
           {/* Booking card */}
           <div id="booking-card" className="lg:col-span-1">
-            <div className="sticky top-24 card p-6 shadow-large bg-white dark:bg-gray-850 border border-gray-100 dark:border-gray-800">
+            <div className="sticky top-24 card p-6 shadow-large">
               <div className="flex justify-between items-start mb-6">
-                <p className="text-[22px] font-semibold text-gray-900 dark:text-white">
+                <p className="text-[22px] font-medium text-[#1f1b16] dark:text-[#efe9de] tabular-nums">
                   ₹{property.price?.toLocaleString('en-IN')}{' '}
-                  <span className="text-[15px] font-normal text-gray-600 dark:text-gray-400">/{property.priceUnit || 'night'}</span>
+                  <span className="text-[15px] font-normal text-[#5e554a] dark:text-[#aaa398]">/{property.priceUnit || 'night'}</span>
                 </p>
-                <span className="flex items-center gap-1 text-sm font-medium text-gray-700 dark:text-gray-300">
-                  <FiStar className="fill-amber-400 text-amber-400 w-4 h-4" />{' '}
+                <span className="flex items-center gap-1 text-sm font-medium text-[#5e554a] dark:text-[#aaa398] tabular-nums">
+                  <FiStar className="fill-amber-500 text-amber-500 w-4 h-4" />{' '}
                   {property.rating?.average ? Number(property.rating.average).toFixed(1) : '4.8'} • {property.rating?.count || ratingStats.total || 0} reviews
                 </span>
               </div>
 
-              <div className="border border-gray-300 dark:border-gray-700 rounded-xl overflow-hidden">
+              <div className="border border-[#1f1b16]/15 dark:border-[#efe9de]/15 rounded-xl overflow-hidden">
                 {/* Visual date trigger button */}
                 <button
                   type="button"
                   id="date-picker-trigger"
                   onClick={() => setShowDatePicker(v => !v)}
-                  className="w-full text-left p-3 hover:bg-gray-50 dark:hover:bg-gray-800/60 transition-colors cursor-pointer"
+                  className="w-full text-left p-3 hover:bg-[#efe9df]/60 dark:hover:bg-[#262421] transition-colors cursor-pointer"
                 >
-                  <div className="grid grid-cols-2 divide-x divide-gray-300 dark:divide-gray-700">
+                  <div className="grid grid-cols-2 divide-x divide-[#1f1b16]/15 dark:divide-[#efe9de]/15">
                     <div className="pr-2">
                       <span className="text-[11px] font-medium text-[#7b7266] dark:text-[#8a847a] block">Check-in</span>
                       <p className="text-sm font-medium text-[#1f1b16] dark:text-[#efe9de] mt-0.5 tabular-nums">
@@ -1161,7 +1161,7 @@ const PropertyDetails = () => {
 
                 {/* Expandable DateRangePicker */}
                 {showDatePicker && (
-                  <div className="border-t border-gray-200 dark:border-gray-700">
+                  <div className="border-t border-[#1f1b16]/15 dark:border-[#efe9de]/15">
                     <DateRangePicker
                       checkIn={checkIn}
                       checkOut={checkOut}
@@ -1172,7 +1172,7 @@ const PropertyDetails = () => {
                       }}
                       bookedRanges={bookedRanges}
                       pricePerNight={property.price}
-                      className="border-0 shadow-none !p-3"
+                      className="border-0 shadow-none !rounded-none !p-3.5"
                     />
                   </div>
                 )}
@@ -1181,11 +1181,11 @@ const PropertyDetails = () => {
                   <label className="text-[11px] font-medium text-[#7b7266] dark:text-[#8a847a]">Guests</label>
                   <div className="flex items-center justify-between mt-2">
                     <div className="flex items-center gap-3">
-                      <button onClick={() => setGuests(g => ({ ...g, adults: Math.max(1, g.adults - 1) }))} className="w-8 h-8 rounded-full border border-gray-300 dark:border-gray-600 flex items-center justify-center hover:border-gray-900 dark:hover:border-white text-gray-800 dark:text-gray-200">-</button>
-                      <span className="text-sm font-medium w-16 text-center text-gray-900 dark:text-white">{totalGuests} guests</span>
-                      <button onClick={() => setGuests(g => ({ ...g, adults: Math.min(property.maxGuests, g.adults + 1) }))} className="w-8 h-8 rounded-full border border-gray-300 dark:border-gray-600 flex items-center justify-center hover:border-gray-900 dark:hover:border-white text-gray-800 dark:text-gray-200">+</button>
+                      <button type="button" onClick={() => setGuests(g => ({ ...g, adults: Math.max(1, g.adults - 1) }))} className="w-8 h-8 rounded-lg border border-[#1f1b16]/15 dark:border-[#efe9de]/15 flex items-center justify-center hover:bg-[#efe9df] dark:hover:bg-[#262421] text-[#1f1b16] dark:text-[#efe9de] cursor-pointer">-</button>
+                      <span className="text-sm font-medium w-16 text-center text-[#1f1b16] dark:text-[#efe9de] tabular-nums">{totalGuests} guests</span>
+                      <button type="button" onClick={() => setGuests(g => ({ ...g, adults: Math.min(property.maxGuests, g.adults + 1) }))} className="w-8 h-8 rounded-lg border border-[#1f1b16]/15 dark:border-[#efe9de]/15 flex items-center justify-center hover:bg-[#efe9df] dark:hover:bg-[#262421] text-[#1f1b16] dark:text-[#efe9de] cursor-pointer">+</button>
                     </div>
-                    <FiUsers className="w-4 h-4 text-gray-500 dark:text-gray-400" />
+                    <FiUsers className="w-4 h-4 text-[#7b7266] dark:text-[#8a847a]" />
                   </div>
                 </div>
               </div>

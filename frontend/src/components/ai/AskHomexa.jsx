@@ -444,7 +444,7 @@ const AskHomexa = () => {
           <div 
             role="dialog"
             aria-label="Homexa AI Concierge"
-            className="w-[calc(100vw-2rem)] sm:w-[420px] md:w-[460px] h-[560px] max-h-[82vh] bg-[#fdfbf7] dark:bg-[#1c1a18] rounded-2xl shadow-large border border-[#1f1b16]/12 dark:border-[#efe9de]/12 flex flex-col overflow-hidden mb-3 animate-slide-up"
+            className="w-[calc(100vw-2rem)] sm:w-[420px] md:w-[460px] h-[560px] max-h-[82vh] bg-[#fdfbf7] dark:bg-[#1c1a18] rounded-2xl shadow-large border border-[#1f1b16]/10 dark:border-[#efe9de]/10 flex flex-col overflow-hidden mb-3 animate-slide-up"
           >
             {/* Header */}
             <div className="bg-[#181614] p-4 text-white border-b border-stone-800 shrink-0">
@@ -606,7 +606,7 @@ const AskHomexa = () => {
 
                           {/* Attached Suggested Properties */}
                           {msg.suggestedProperties && msg.suggestedProperties.length > 0 && (
-                            <div className="mt-3 space-y-2 pt-2 border-t border-[#1f1b16]/8 dark:border-[#efe9de]/8">
+                            <div className="mt-3 space-y-2 pt-2 border-t border-[#1f1b16]/10 dark:border-[#efe9de]/10">
                               <p className="text-xs font-medium text-[#7b7266] dark:text-[#8a847a]">Recommended stays</p>
                               <div className="grid gap-2">
                                 {msg.suggestedProperties.map((prop) => (

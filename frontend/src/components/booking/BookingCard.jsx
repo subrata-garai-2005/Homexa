@@ -57,19 +57,19 @@ const BookingCard = ({ booking, isHost = false }) => {
           </div>
 
           <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 mt-4 text-sm">
-            <div className="bg-[#f7f4ee] dark:bg-[#262421] rounded-lg p-3 border border-[#1f1b16]/8 dark:border-[#efe9de]/8">
+            <div className="bg-[#f7f4ee] dark:bg-[#262421] rounded-lg p-3 border border-[#1f1b16]/10 dark:border-[#efe9de]/10">
               <p className="text-xs text-[#7b7266] dark:text-[#8a847a] flex items-center gap-1.5">
                 <FiCalendar className="w-3.5 h-3.5" /> Check-in
               </p>
               <p className="font-medium mt-1 text-[#1f1b16] dark:text-[#efe9de] tabular-nums">{formatSafeDate(booking.checkIn, 'MMM dd, yyyy')}</p>
             </div>
-            <div className="bg-[#f7f4ee] dark:bg-[#262421] rounded-lg p-3 border border-[#1f1b16]/8 dark:border-[#efe9de]/8">
+            <div className="bg-[#f7f4ee] dark:bg-[#262421] rounded-lg p-3 border border-[#1f1b16]/10 dark:border-[#efe9de]/10">
               <p className="text-xs text-[#7b7266] dark:text-[#8a847a] flex items-center gap-1.5">
                 <FiCalendar className="w-3.5 h-3.5" /> Check-out
               </p>
               <p className="font-medium mt-1 text-[#1f1b16] dark:text-[#efe9de] tabular-nums">{formatSafeDate(booking.checkOut, 'MMM dd, yyyy')}</p>
             </div>
-            <div className="bg-[#f7f4ee] dark:bg-[#262421] rounded-lg p-3 border border-[#1f1b16]/8 dark:border-[#efe9de]/8 col-span-2 sm:col-span-1">
+            <div className="bg-[#f7f4ee] dark:bg-[#262421] rounded-lg p-3 border border-[#1f1b16]/10 dark:border-[#efe9de]/10 col-span-2 sm:col-span-1">
               <p className="text-xs text-[#7b7266] dark:text-[#8a847a] flex items-center gap-1.5">
                 <FiUsers className="w-3.5 h-3.5" /> Guests
               </p>
@@ -77,7 +77,7 @@ const BookingCard = ({ booking, isHost = false }) => {
             </div>
           </div>
 
-          <div className="flex justify-between items-center mt-4 pt-4 border-t border-[#1f1b16]/8 dark:border-[#efe9de]/8">
+          <div className="flex justify-between items-center mt-4 pt-4 border-t border-[#1f1b16]/10 dark:border-[#efe9de]/10">
             <div className="flex items-center gap-2 text-sm text-[#5e554a] dark:text-[#aaa398]">
               <img
                 src={counterpartyAvatar || fallbackAvatar}

@@ -68,7 +68,7 @@ const PropertyCard = ({ property, onWishlistToggle }) => {
   return (
     <Link to={`/properties/${property._id}`} className="group block" id={`property-card-${property._id}`}>
       <div
-        className="relative aspect-[20/19] rounded-xl overflow-hidden bg-[#efe9df] dark:bg-[#262421] border border-[#1f1b16]/8 dark:border-[#efe9de]/8"
+        className="relative aspect-[20/19] rounded-xl overflow-hidden bg-[#efe9df] dark:bg-[#262421] border border-[#1f1b16]/10 dark:border-[#efe9de]/10"
         onTouchStart={onTouchStart}
         onTouchEnd={onTouchEnd}
       >

@@ -141,7 +141,7 @@ const Home = () => {
       </section>
 
       {/* Destinations */}
-      <section className="bg-[#efe9df]/55 dark:bg-[#1c1a18] border-y border-[#1f1b16]/8 dark:border-[#efe9de]/8 transition-colors">
+      <section className="bg-[#efe9df]/55 dark:bg-[#1c1a18] border-y border-[#1f1b16]/10 dark:border-[#efe9de]/10 transition-colors">
         <div className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 py-16 sm:py-20">
           <Reveal className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-8">
             <div>

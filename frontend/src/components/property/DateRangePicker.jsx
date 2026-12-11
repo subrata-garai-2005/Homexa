@@ -23,6 +23,7 @@ const DateRangePicker = ({
   onChange,
   bookedRanges = [],
   pricePerNight,
+  twoMonths = false,
   className = ''
 }) => {
   const [currentMonth, setCurrentMonth] = useState(new Date());
@@ -94,11 +95,11 @@ const DateRangePicker = ({
     const startDayOfWeek = monthStart.getDay(); // 0 is Sunday
 
     return (
-      <div className="flex-1 min-w-[260px]">
-        <div className="text-center font-semibold text-sm mb-4 text-gray-900 dark:text-white">
+      <div className="flex-1 w-full min-w-0">
+        <div className="text-center font-medium text-sm mb-3 text-[#1f1b16] dark:text-[#efe9de]">
           {format(monthDate, 'MMMM yyyy')}
         </div>
-        <div className="grid grid-cols-7 gap-1 text-center mb-2">
+        <div className="grid grid-cols-7 gap-1 text-center mb-1.5">
           {DAYS_OF_WEEK.map(d => (
             <span key={d} className="text-[11px] font-medium text-[#7b7266] dark:text-[#8a847a]">
               {d}
@@ -129,10 +130,10 @@ const DateRangePicker = ({
               !hasBookedDateBetween(checkInDate, hoverDate);
 
             let bgClass = '';
-            let textClass = 'text-gray-900 dark:text-gray-100';
+            let textClass = 'text-[#1f1b16] dark:text-[#efe9de]';
 
             if (isDisabled) {
-              textClass = 'text-gray-300 dark:text-gray-600 line-through cursor-not-allowed';
+              textClass = 'text-[#9c9285] dark:text-[#5e554a] line-through cursor-not-allowed';
             } else if (isStart && isEnd) {
               bgClass = 'bg-primary-500 text-white rounded-lg font-medium';
               textClass = 'text-white';
@@ -156,8 +157,8 @@ const DateRangePicker = ({
                 onClick={() => handleDateClick(day)}
                 onMouseEnter={() => !isDisabled && setHoverDate(day)}
                 onMouseLeave={() => setHoverDate(null)}
-                className={`h-9 flex flex-col items-center justify-center text-xs transition-colors relative font-medium ${bgClass} ${textClass} ${
-                  !isDisabled && !isStart && !isEnd ? 'hover:bg-gray-100 dark:hover:bg-gray-800 rounded-full' : ''
+                className={`h-9 w-full flex items-center justify-center text-xs tabular-nums transition-colors relative font-medium ${bgClass} ${textClass} ${
+                  !isDisabled && !isStart && !isEnd ? 'hover:bg-[#efe9df] dark:hover:bg-[#262421] rounded-lg cursor-pointer' : ''
                 }`}
               >
                 <span>{format(day, 'd')}</span>
@@ -174,27 +175,27 @@ const DateRangePicker = ({
   return (
     <div className={`p-4 sm:p-5 bg-[#fdfbf7] dark:bg-[#1c1a18] rounded-xl border border-[#1f1b16]/10 dark:border-[#efe9de]/10 shadow-large ${className}`}>
       {/* Header with controls and info */}
-      <div className="flex items-center justify-between mb-4 pb-3 border-b border-gray-100 dark:border-gray-800">
-        <div>
-          <h4 className="font-semibold text-sm text-gray-900 dark:text-white flex items-center gap-2">
-            <FiCalendar className="text-primary-500" />
-            {nights > 0 ? `${nights} night${nights > 1 ? 's' : ''} selected` : 'Select dates'}
+      <div className="flex items-center justify-between gap-2 mb-4 pb-3 border-b border-[#1f1b16]/10 dark:border-[#efe9de]/10">
+        <div className="min-w-0">
+          <h4 className="font-medium text-sm text-[#1f1b16] dark:text-[#efe9de] flex items-center gap-2">
+            <FiCalendar className="w-4 h-4 text-primary-500 shrink-0" />
+            <span className="truncate">{nights > 0 ? `${nights} night${nights > 1 ? 's' : ''} selected` : 'Select dates'}</span>
           </h4>
-          <p className="text-xs text-gray-500 dark:text-gray-400 mt-0.5">
+          <p className="text-xs text-[#7b7266] dark:text-[#8a847a] mt-0.5 truncate">
             {checkIn && checkOut
               ? `${format(new Date(checkIn), 'MMM d, yyyy')} – ${format(new Date(checkOut), 'MMM d, yyyy')}`
               : checkIn
               ? `Check-in: ${format(new Date(checkIn), 'MMM d, yyyy')} • Select check-out`
-              : 'Add your travel dates for exact pricing'}
+              : 'Add travel dates for exact pricing'}
           </p>
         </div>
 
-        <div className="flex items-center gap-1">
+        <div className="flex items-center gap-1 shrink-0">
           {(checkIn || checkOut) && (
             <button
               type="button"
               onClick={handleClear}
-              className="text-xs font-semibold text-gray-500 hover:text-gray-900 dark:hover:text-white px-2.5 py-1 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors mr-2"
+              className="text-xs font-medium text-[#5e554a] dark:text-[#aaa398] hover:text-[#1f1b16] dark:hover:text-[#efe9de] px-2.5 py-1 rounded-lg hover:bg-[#efe9df] dark:hover:bg-[#262421] transition-colors mr-1 cursor-pointer"
             >
               Clear
             </button>
@@ -219,27 +220,31 @@ const DateRangePicker = ({
         </div>
       </div>
 
-      {/* Calendars container: 1 month on mobile, 2 months on desktop */}
-      <div className="flex flex-col md:flex-row gap-6 md:gap-8 justify-center">
+      {/* Calendar grid (single month for compact booking cards, optional two-month layout for wide containers) */}
+      <div className={twoMonths ? 'flex flex-col md:flex-row gap-6 justify-center' : 'w-full'}>
         {renderMonth(currentMonth)}
-        <div className="hidden md:block w-px bg-gray-100 dark:bg-gray-800" />
-        <div className="hidden md:block flex-1">
-          {renderMonth(nextMonth)}
-        </div>
+        {twoMonths && (
+          <>
+            <div className="hidden md:block w-px bg-[#1f1b16]/10 dark:bg-[#efe9de]/10" />
+            <div className="hidden md:block flex-1 min-w-0">
+              {renderMonth(nextMonth)}
+            </div>
+          </>
+        )}
       </div>
 
       {/* Legend */}
-      <div className="mt-4 pt-3 border-t border-gray-100 dark:border-gray-800 flex items-center justify-between text-[11px] text-gray-500 dark:text-gray-400">
-        <div className="flex items-center gap-4">
+      <div className="mt-4 pt-3 border-t border-[#1f1b16]/10 dark:border-[#efe9de]/10 flex flex-wrap items-center justify-between gap-2 text-[11px] text-[#7b7266] dark:text-[#8a847a]">
+        <div className="flex items-center gap-3">
           <span className="flex items-center gap-1.5">
             <span className="w-2.5 h-2.5 rounded-full bg-primary-500 inline-block" /> Selected
           </span>
           <span className="flex items-center gap-1.5">
-            <span className="w-2.5 h-2.5 rounded-full bg-gray-200 dark:bg-gray-700 line-through inline-block" /> Booked / Unavailable
+            <span className="w-2.5 h-2.5 rounded-full bg-[#e2dad0] dark:bg-[#35312b] inline-block" /> Unavailable
           </span>
         </div>
         {pricePerNight && (
-          <span className="font-semibold text-gray-900 dark:text-white">
+          <span className="font-medium text-[#1f1b16] dark:text-[#efe9de] tabular-nums">
             ₹{pricePerNight.toLocaleString('en-IN')}/night
           </span>
         )}

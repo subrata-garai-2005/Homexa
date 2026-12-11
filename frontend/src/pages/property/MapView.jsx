@@ -33,7 +33,7 @@ const MapView = () => {
             <PropertyMap properties={properties} height="76vh" onMarkerClick={setSelected} />
           </div>
           <div className="space-y-4 max-h-[76vh] overflow-y-auto pr-2">
-            <h2 className="font-medium text-sm sticky top-0 bg-[#f7f4ee] dark:bg-[#161513] text-[#1f1b16] dark:text-[#efe9de] py-2 z-10 border-b border-[#1f1b16]/8 dark:border-[#efe9de]/8">
+            <h2 className="font-medium text-sm sticky top-0 bg-[#f7f4ee] dark:bg-[#161513] text-[#1f1b16] dark:text-[#efe9de] py-2 z-10 border-b border-[#1f1b16]/10 dark:border-[#efe9de]/10">
               All properties ({properties.length})
             </h2>
             {properties.map(p => (

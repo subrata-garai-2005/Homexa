@@ -125,7 +125,7 @@ const Services = () => {
       </section>
 
       {/* Stay collections */}
-      <section className="bg-[#efe9df]/55 dark:bg-[#1c1a18] border-y border-[#1f1b16]/8 dark:border-[#efe9de]/8">
+      <section className="bg-[#efe9df]/55 dark:bg-[#1c1a18] border-y border-[#1f1b16]/10 dark:border-[#efe9de]/10">
         <div className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 py-16 sm:py-20">
           <div className="mb-8">
             <h2 className="font-display text-2xl sm:text-3xl font-medium text-[#1f1b16] dark:text-[#efe9de]">
@@ -154,7 +154,7 @@ const Services = () => {
                     <h3 className="font-medium text-base text-[#1f1b16] dark:text-[#efe9de] mt-1">{item.name}</h3>
                     <p className="text-sm text-[#5e554a] dark:text-[#aaa398] mt-2 leading-relaxed">{item.desc}</p>
                   </div>
-                  <p className="text-sm font-medium text-[#1f1b16] dark:text-[#efe9de] mt-4 pt-3 border-t border-[#1f1b16]/8 dark:border-[#efe9de]/8 tabular-nums">
+                  <p className="text-sm font-medium text-[#1f1b16] dark:text-[#efe9de] mt-4 pt-3 border-t border-[#1f1b16]/10 dark:border-[#efe9de]/10 tabular-nums">
                     {item.rate}
                   </p>
                 </div>
@@ -221,7 +221,7 @@ const Services = () => {
                 </div>
                 <p className="text-sm text-[#5e554a] dark:text-[#aaa398] mt-2">{plan.desc}</p>
 
-                <div className="mt-6 pb-6 border-b border-[#1f1b16]/8 dark:border-[#efe9de]/8">
+                <div className="mt-6 pb-6 border-b border-[#1f1b16]/10 dark:border-[#efe9de]/10">
                   <p className="font-display text-3xl font-medium text-[#1f1b16] dark:text-[#efe9de] tabular-nums">
                     {annualBilling ? plan.annual : plan.monthly}
                   </p>

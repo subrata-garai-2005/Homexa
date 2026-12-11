@@ -250,7 +250,7 @@ const CommandPalette = () => {
       onClick={() => setIsOpen(false)}
     >
       <div
-        className="w-full max-w-2xl bg-[#fdfbf7] dark:bg-[#1c1a18] rounded-2xl border border-[#1f1b16]/12 dark:border-[#efe9de]/12 shadow-large overflow-hidden animate-scale-in"
+        className="w-full max-w-2xl bg-[#fdfbf7] dark:bg-[#1c1a18] rounded-2xl border border-[#1f1b16]/10 dark:border-[#efe9de]/10 shadow-large overflow-hidden animate-scale-in"
         onClick={e => e.stopPropagation()}
         onKeyDown={handleKeyDown}
       >

@@ -452,7 +452,7 @@ const PropertyForm = () => {
                   className={`px-3.5 py-2 rounded-lg text-xs font-medium border capitalize transition-colors cursor-pointer ${
                     form.amenities.includes(amenity)
                       ? 'bg-[#1f1b16] dark:bg-[#efe9de] text-[#efe9de] dark:text-[#1f1b16] border-[#1f1b16] dark:border-[#efe9de]'
-                      : 'bg-[#fdfbf7] dark:bg-[#262421] border-[#1f1b16]/12 dark:border-[#efe9de]/12 text-[#5e554a] dark:text-[#aaa398] hover:border-[#1f1b16]/25'
+                      : 'bg-[#fdfbf7] dark:bg-[#262421] border-[#1f1b16]/10 dark:border-[#efe9de]/10 text-[#5e554a] dark:text-[#aaa398] hover:border-[#1f1b16]/25'
                   }`}
                 >
                   {amenity.replace('_', ' ')}

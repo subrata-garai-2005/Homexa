@@ -298,7 +298,7 @@ const AdminDashboard = () => {
                         <th className="py-3 font-medium">Joined</th>
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-[#1f1b16]/8 dark:divide-[#efe9de]/8">
+                    <tbody className="divide-y divide-[#1f1b16]/10 dark:divide-[#efe9de]/10">
                       {filteredUsers.map(u => (
                         <tr key={u._id}>
                           <td className="py-3 pr-4 font-medium text-[#1f1b16] dark:text-[#efe9de]">{u.name}</td>
@@ -341,7 +341,7 @@ const AdminDashboard = () => {
                         <th className="py-3 font-medium">Action</th>
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-[#1f1b16]/8 dark:divide-[#efe9de]/8">
+                    <tbody className="divide-y divide-[#1f1b16]/10 dark:divide-[#efe9de]/10">
                       {properties.map(p => (
                         <tr key={p._id}>
                           <td className="py-3 pr-4 font-medium text-[#1f1b16] dark:text-[#efe9de] max-w-xs truncate">
@@ -384,7 +384,7 @@ const AdminDashboard = () => {
                   ) : (
                     <div className="space-y-3">
                       {bookings.slice(0, 12).map(b => (
-                        <div key={b._id} className="p-3.5 rounded-xl bg-[#f7f4ee] dark:bg-[#262421] border border-[#1f1b16]/8 dark:border-[#efe9de]/8 flex justify-between gap-4">
+                        <div key={b._id} className="p-3.5 rounded-xl bg-[#f7f4ee] dark:bg-[#262421] border border-[#1f1b16]/10 dark:border-[#efe9de]/10 flex justify-between gap-4">
                           <div className="min-w-0">
                             <p className="text-sm font-medium text-[#1f1b16] dark:text-[#efe9de] truncate">{b.property?.title || 'Stay'}</p>
                             <p className="text-xs text-[#5e554a] dark:text-[#aaa398] mt-0.5">
@@ -408,7 +408,7 @@ const AdminDashboard = () => {
                   ) : (
                     <div className="space-y-3">
                       {contacts.map(c => (
-                        <div key={c._id} className="p-3.5 rounded-xl bg-[#f7f4ee] dark:bg-[#262421] border border-[#1f1b16]/8 dark:border-[#efe9de]/8 space-y-2">
+                        <div key={c._id} className="p-3.5 rounded-xl bg-[#f7f4ee] dark:bg-[#262421] border border-[#1f1b16]/10 dark:border-[#efe9de]/10 space-y-2">
                           <div className="flex items-start justify-between gap-3">
                             <div>
                               <p className="text-sm font-medium text-[#1f1b16] dark:text-[#efe9de]">{c.subject}</p>

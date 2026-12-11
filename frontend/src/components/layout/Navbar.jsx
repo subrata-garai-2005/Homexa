@@ -62,7 +62,7 @@ const Navbar = () => {
   const fallbackAvatar = getAvatarDataUri(user?.name);
 
   return (
-    <nav className="sticky top-0 z-50 bg-[#fdfbf7]/92 dark:bg-[#161513]/92 backdrop-blur-md border-b border-[#1f1b16]/8 dark:border-[#efe9de]/8 transition-colors duration-150">
+    <nav className="sticky top-0 z-50 bg-[#fdfbf7]/95 dark:bg-[#161513]/95 backdrop-blur-md border-b border-[#1f1b16]/10 dark:border-[#efe9de]/10 transition-colors duration-150">
       <div className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8">
         <div className="flex justify-between items-center h-16">
           {/* Logo */}
@@ -103,7 +103,7 @@ const Navbar = () => {
               onClick={() => window.dispatchEvent(new CustomEvent('open-command-palette'))}
               title="Quick Search (Ctrl+K)"
               aria-label="Quick search (Ctrl+K)"
-              className="hidden sm:flex items-center gap-2 px-3 py-1.5 rounded-lg bg-[#efe9df]/80 dark:bg-[#262421] hover:bg-[#efe9df] dark:hover:bg-[#312e2a] text-[#5e554a] dark:text-[#aaa398] text-xs font-medium border border-[#1f1b16]/8 dark:border-[#efe9de]/8 transition-colors cursor-pointer whitespace-nowrap"
+              className="hidden sm:flex items-center gap-2 px-3 py-1.5 rounded-lg bg-[#efe9df]/80 dark:bg-[#262421] hover:bg-[#efe9df] dark:hover:bg-[#312e2a] text-[#5e554a] dark:text-[#aaa398] text-xs font-medium border border-[#1f1b16]/10 dark:border-[#efe9de]/10 transition-colors cursor-pointer whitespace-nowrap"
             >
               <FiSearch className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
               <span>Search</span>
@@ -164,7 +164,7 @@ const Navbar = () => {
                   </button>
                   {profileOpen && (
                     <div className="absolute right-0 mt-2 w-64 bg-[#fdfbf7] dark:bg-[#1c1a18] rounded-xl shadow-large border border-[#1f1b16]/10 dark:border-[#efe9de]/10 py-1.5 z-50 animate-slide-up text-[#1f1b16] dark:text-[#efe9de]">
-                      <div className="px-4 py-2.5 border-b border-[#1f1b16]/8 dark:border-[#efe9de]/8">
+                      <div className="px-4 py-2.5 border-b border-[#1f1b16]/10 dark:border-[#efe9de]/10">
                         <p className="font-medium text-sm text-[#1f1b16] dark:text-[#efe9de] truncate">{user?.name}</p>
                         <p className="text-xs text-[#7b7266] dark:text-[#8a847a] truncate">{user?.email}</p>
                         <span className="inline-flex mt-1.5 text-[11px] px-2 py-0.5 rounded bg-[#efe9df] dark:bg-[#262421] text-[#5e554a] dark:text-[#aaa398] font-medium capitalize">
@@ -192,7 +192,7 @@ const Navbar = () => {
                         <Link to="/profile" onClick={() => setProfileOpen(false)} className="flex items-center gap-2.5 px-4 py-2 hover:bg-[#efe9df]/70 dark:hover:bg-[#262421] text-sm">
                           <FiUser className="w-4 h-4 text-[#7b7266] dark:text-[#8a847a]" /> Profile &amp; settings
                         </Link>
-                        <div className="my-1 border-t border-[#1f1b16]/8 dark:border-[#efe9de]/8" />
+                        <div className="my-1 border-t border-[#1f1b16]/10 dark:border-[#efe9de]/10" />
                         <button
                           onClick={handleLogout}
                           className="w-full flex items-center gap-2.5 px-4 py-2 hover:bg-[#efe9df]/70 dark:hover:bg-[#262421] text-sm text-left text-red-600 dark:text-red-400 cursor-pointer"
@@ -233,8 +233,8 @@ const Navbar = () => {
 
         {/* Mobile Menu Dropdown */}
         {mobileOpen && (
-          <div className="lg:hidden py-3 border-t border-[#1f1b16]/8 dark:border-[#efe9de]/8 animate-slide-up">
-            <div className="flex flex-col gap-1 bg-[#efe9df]/50 dark:bg-[#1c1a18] p-2 rounded-xl border border-[#1f1b16]/8 dark:border-[#efe9de]/8">
+          <div className="lg:hidden py-3 border-t border-[#1f1b16]/10 dark:border-[#efe9de]/10 animate-slide-up">
+            <div className="flex flex-col gap-1 bg-[#efe9df]/50 dark:bg-[#1c1a18] p-2 rounded-xl border border-[#1f1b16]/10 dark:border-[#efe9de]/10">
               {navLinks.map(link => (
                 <Link
                   key={link.to}
@@ -267,7 +267,7 @@ const Navbar = () => {
 
               {isAuthenticated ? (
                 <>
-                  <div className="my-1 border-t border-[#1f1b16]/8 dark:border-[#efe9de]/8" />
+                  <div className="my-1 border-t border-[#1f1b16]/10 dark:border-[#efe9de]/10" />
                   <Link to="/dashboard" onClick={() => setMobileOpen(false)} className="px-3.5 py-2.5 rounded-lg text-sm font-medium hover:bg-[#fdfbf7]/70 dark:hover:bg-[#262421] text-[#1f1b16] dark:text-[#efe9de] flex items-center gap-2.5">
                     <FiLayout className="w-4 h-4 text-[#7b7266]" /> User dashboard
                   </Link>
@@ -296,7 +296,7 @@ const Navbar = () => {
                   </button>
                 </>
               ) : (
-                <div className="pt-2 border-t border-[#1f1b16]/8 dark:border-[#efe9de]/8 flex flex-col gap-2 mt-1">
+                <div className="pt-2 border-t border-[#1f1b16]/10 dark:border-[#efe9de]/10 flex flex-col gap-2 mt-1">
                   <Link to="/login" onClick={() => setMobileOpen(false)} className="btn-secondary text-center text-sm">
                     Log in
                   </Link>

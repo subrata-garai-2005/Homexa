@@ -3,7 +3,7 @@ import { FiGithub, FiTwitter, FiInstagram } from 'react-icons/fi';
 
 const Footer = () => {
   return (
-    <footer className="bg-[#fdfbf7] dark:bg-[#1c1a18] border-t border-[#1f1b16]/8 dark:border-[#efe9de]/8 mt-16 transition-colors">
+    <footer className="bg-[#fdfbf7] dark:bg-[#1c1a18] border-t border-[#1f1b16]/10 dark:border-[#efe9de]/10 mt-16 transition-colors">
       <div className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 py-12">
         <div className="grid grid-cols-2 md:grid-cols-5 gap-8">
           <div className="col-span-2">
@@ -52,7 +52,7 @@ const Footer = () => {
           </div>
         </div>
 
-        <div className="mt-12 pt-6 border-t border-[#1f1b16]/8 dark:border-[#efe9de]/8 flex flex-col md:flex-row justify-between items-center gap-4 text-sm text-[#7b7266] dark:text-[#8a847a]">
+        <div className="mt-12 pt-6 border-t border-[#1f1b16]/10 dark:border-[#efe9de]/10 flex flex-col md:flex-row justify-between items-center gap-4 text-sm text-[#7b7266] dark:text-[#8a847a]">
           <p>© 2026 Homexa. Curated stays across India.</p>
           <div className="flex gap-6">
             <Link to="/about" className="hover:text-[#1f1b16] dark:hover:text-[#efe9de]">About</Link>

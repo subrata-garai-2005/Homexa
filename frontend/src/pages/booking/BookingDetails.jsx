@@ -104,17 +104,17 @@ const BookingDetails = () => {
               />
 
               <div className="grid grid-cols-3 gap-4">
-                <div className="bg-[#f7f4ee] dark:bg-[#262421] rounded-lg p-4 border border-[#1f1b16]/8 dark:border-[#efe9de]/8">
+                <div className="bg-[#f7f4ee] dark:bg-[#262421] rounded-lg p-4 border border-[#1f1b16]/10 dark:border-[#efe9de]/10">
                   <p className="text-xs text-[#7b7266] dark:text-[#8a847a] font-medium">Check-in</p>
                   <p className="font-medium mt-1 text-[#1f1b16] dark:text-[#efe9de] tabular-nums">{formatSafeDate(booking.checkIn, 'EEE, MMM dd, yyyy')}</p>
                   <p className="text-sm text-[#5e554a] dark:text-[#aaa398] mt-1">3:00 PM</p>
                 </div>
-                <div className="bg-[#f7f4ee] dark:bg-[#262421] rounded-lg p-4 border border-[#1f1b16]/8 dark:border-[#efe9de]/8">
+                <div className="bg-[#f7f4ee] dark:bg-[#262421] rounded-lg p-4 border border-[#1f1b16]/10 dark:border-[#efe9de]/10">
                   <p className="text-xs text-[#7b7266] dark:text-[#8a847a] font-medium">Check-out</p>
                   <p className="font-medium mt-1 text-[#1f1b16] dark:text-[#efe9de] tabular-nums">{formatSafeDate(booking.checkOut, 'EEE, MMM dd, yyyy')}</p>
                   <p className="text-sm text-[#5e554a] dark:text-[#aaa398] mt-1">11:00 AM</p>
                 </div>
-                <div className="bg-[#f7f4ee] dark:bg-[#262421] rounded-lg p-4 border border-[#1f1b16]/8 dark:border-[#efe9de]/8">
+                <div className="bg-[#f7f4ee] dark:bg-[#262421] rounded-lg p-4 border border-[#1f1b16]/10 dark:border-[#efe9de]/10">
                   <p className="text-xs text-[#7b7266] dark:text-[#8a847a] font-medium">Guests</p>
                   <p className="font-semibold mt-1 text-gray-900 dark:text-white">{booking.totalGuests} guests</p>
                   <p className="text-sm text-gray-600 dark:text-gray-400 mt-1">
