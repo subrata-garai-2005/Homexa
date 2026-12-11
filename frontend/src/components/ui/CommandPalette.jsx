@@ -250,7 +250,7 @@ const CommandPalette = () => {
       onClick={() => setIsOpen(false)}
     >
       <div
-        className="w-full max-w-2xl bg-white dark:bg-[#111827] rounded-3xl border border-gray-200 dark:border-gray-800 shadow-2xl overflow-hidden animate-scale-in"
+        className="w-full max-w-2xl bg-[#fdfbf7] dark:bg-[#1c1a18] rounded-2xl border border-[#1f1b16]/12 dark:border-[#efe9de]/12 shadow-large overflow-hidden animate-scale-in"
         onClick={e => e.stopPropagation()}
         onKeyDown={handleKeyDown}
       >
@@ -305,10 +305,10 @@ const CommandPalette = () => {
                   key={item.id}
                   onClick={() => executeItem(item)}
                   onMouseEnter={() => setSelectedIndex(idx)}
-                  className={`w-full flex items-center justify-between p-3 rounded-2xl text-left transition-all ${
+                  className={`w-full flex items-center justify-between p-3 rounded-xl text-left transition-colors cursor-pointer ${
                     isSelected
                       ? 'bg-primary-50 dark:bg-primary-950/40 text-primary-600 dark:text-primary-300'
-                      : 'hover:bg-gray-50 dark:hover:bg-gray-800/50 text-gray-700 dark:text-gray-200'
+                      : 'hover:bg-[#efe9df]/60 dark:hover:bg-[#262421] text-[#1f1b16] dark:text-[#efe9de]'
                   }`}
                 >
                   <div className="flex items-center gap-3.5 min-w-0">

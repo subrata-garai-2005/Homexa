@@ -100,7 +100,7 @@ const DateRangePicker = ({
         </div>
         <div className="grid grid-cols-7 gap-1 text-center mb-2">
           {DAYS_OF_WEEK.map(d => (
-            <span key={d} className="text-[11px] font-semibold text-gray-400 dark:text-gray-500 uppercase">
+            <span key={d} className="text-[11px] font-medium text-[#7b7266] dark:text-[#8a847a]">
               {d}
             </span>
           ))}
@@ -134,13 +134,13 @@ const DateRangePicker = ({
             if (isDisabled) {
               textClass = 'text-gray-300 dark:text-gray-600 line-through cursor-not-allowed';
             } else if (isStart && isEnd) {
-              bgClass = 'bg-primary-500 text-white rounded-full font-bold shadow-md';
+              bgClass = 'bg-primary-500 text-white rounded-lg font-medium';
               textClass = 'text-white';
             } else if (isStart) {
-              bgClass = 'bg-primary-500 text-white rounded-l-full font-bold shadow-md';
+              bgClass = 'bg-primary-500 text-white rounded-l-lg font-medium';
               textClass = 'text-white';
             } else if (isEnd) {
-              bgClass = 'bg-primary-500 text-white rounded-r-full font-bold shadow-md';
+              bgClass = 'bg-primary-500 text-white rounded-r-lg font-medium';
               textClass = 'text-white';
             } else if (isInRange) {
               bgClass = 'bg-primary-50 dark:bg-primary-950/40 text-primary-700 dark:text-primary-300';
@@ -172,7 +172,7 @@ const DateRangePicker = ({
   const nights = checkInDate && checkOutDate ? differenceInDays(checkOutDate, checkInDate) : 0;
 
   return (
-    <div className={`p-4 sm:p-5 bg-white dark:bg-gray-900 rounded-2xl border border-gray-200 dark:border-gray-800 shadow-xl ${className}`}>
+    <div className={`p-4 sm:p-5 bg-[#fdfbf7] dark:bg-[#1c1a18] rounded-xl border border-[#1f1b16]/10 dark:border-[#efe9de]/10 shadow-large ${className}`}>
       {/* Header with controls and info */}
       <div className="flex items-center justify-between mb-4 pb-3 border-b border-gray-100 dark:border-gray-800">
         <div>
@@ -204,7 +204,7 @@ const DateRangePicker = ({
             onClick={() => setCurrentMonth(subMonths(currentMonth, 1))}
             disabled={isBefore(startOfMonth(currentMonth), today)}
             aria-label="Previous month"
-            className="w-8 h-8 rounded-full border border-gray-200 dark:border-gray-700 flex items-center justify-center hover:bg-gray-100 dark:hover:bg-gray-800 disabled:opacity-30 disabled:cursor-not-allowed transition-colors"
+            className="w-8 h-8 rounded-lg border border-[#1f1b16]/10 dark:border-[#efe9de]/10 flex items-center justify-center hover:bg-[#efe9df] dark:hover:bg-[#262421] disabled:opacity-30 disabled:cursor-not-allowed transition-colors cursor-pointer"
           >
             <FiChevronLeft className="w-4 h-4" />
           </button>
@@ -212,7 +212,7 @@ const DateRangePicker = ({
             type="button"
             onClick={() => setCurrentMonth(addMonths(currentMonth, 1))}
             aria-label="Next month"
-            className="w-8 h-8 rounded-full border border-gray-200 dark:border-gray-700 flex items-center justify-center hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors"
+            className="w-8 h-8 rounded-lg border border-[#1f1b16]/10 dark:border-[#efe9de]/10 flex items-center justify-center hover:bg-[#efe9df] dark:hover:bg-[#262421] transition-colors cursor-pointer"
           >
             <FiChevronRight className="w-4 h-4" />
           </button>

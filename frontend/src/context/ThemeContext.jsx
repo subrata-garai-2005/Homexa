@@ -29,7 +29,7 @@ export const ThemeProvider = ({ children }) => {
     }
     const themeMeta = document.querySelector('meta[name="theme-color"]');
     if (themeMeta) {
-      themeMeta.setAttribute('content', theme === 'dark' ? '#0B0F19' : '#ffffff');
+      themeMeta.setAttribute('content', theme === 'dark' ? '#161513' : '#f7f4ee');
     }
   }, [theme]);
 

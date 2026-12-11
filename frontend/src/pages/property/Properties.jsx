@@ -68,9 +68,9 @@ const Properties = () => {
   };
 
   return (
-    <div className="min-h-screen bg-gray-50 dark:bg-[#0B0F19] transition-colors duration-200">
-      <div className="bg-white dark:bg-gray-900 border-b border-gray-100 dark:border-gray-800 sticky top-[72px] z-30 transition-colors">
-        <div className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 py-6">
+    <div className="min-h-screen transition-colors duration-150">
+      <div className="bg-[#fdfbf7]/95 dark:bg-[#1c1a18]/95 backdrop-blur-md border-b border-[#1f1b16]/8 dark:border-[#efe9de]/8 sticky top-16 z-30 transition-colors">
+        <div className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 py-5">
           <SearchFilters onSearch={handleSearch} />
         </div>
       </div>
@@ -78,30 +78,34 @@ const Properties = () => {
       <div className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 py-8">
         <div className="flex justify-between items-center mb-6">
           <div>
-            <h1 className="font-display text-2xl font-bold text-gray-900 dark:text-white">
+            <h1 className="font-display text-2xl font-medium text-[#1f1b16] dark:text-[#efe9de] tabular-nums">
               {pagination?.total ? `${pagination.total} stays` : 'Stays'} {filters.city ? `in ${filters.city}` : ''}
             </h1>
-            <p className="text-sm text-gray-600 dark:text-gray-400 mt-1">
+            <p className="text-sm text-[#5e554a] dark:text-[#aaa398] mt-1 capitalize">
               {filters.propertyType !== 'all' ? `${filters.propertyType} • ` : ''}{filters.city || 'All destinations'}
             </p>
           </div>
-          <div className="flex items-center gap-2 bg-white dark:bg-gray-800 rounded-full p-1 border border-gray-200 dark:border-gray-700 transition-colors">
-            <button 
-              onClick={() => setViewMode('grid')} 
-              className={`p-2.5 rounded-full transition-colors cursor-pointer ${
-                viewMode === 'grid' 
-                  ? 'bg-gray-900 dark:bg-white text-white dark:text-gray-900' 
-                  : 'text-gray-600 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700'
+          <div className="flex items-center gap-1 bg-[#efe9df]/70 dark:bg-[#1c1a18] rounded-[10px] p-1 border border-[#1f1b16]/10 dark:border-[#efe9de]/10 transition-colors">
+            <button
+              type="button"
+              aria-label="Grid view"
+              onClick={() => setViewMode('grid')}
+              className={`p-2 rounded-lg transition-colors cursor-pointer ${
+                viewMode === 'grid'
+                  ? 'bg-[#fdfbf7] dark:bg-[#262421] text-[#1f1b16] dark:text-[#efe9de] shadow-soft'
+                  : 'text-[#5e554a] dark:text-[#aaa398] hover:text-[#1f1b16] dark:hover:text-[#efe9de]'
               }`}
             >
               <FiGrid className="w-4 h-4" />
             </button>
-            <button 
-              onClick={() => setViewMode('map')} 
-              className={`p-2.5 rounded-full transition-colors cursor-pointer ${
-                viewMode === 'map' 
-                  ? 'bg-gray-900 dark:bg-white text-white dark:text-gray-900' 
-                  : 'text-gray-600 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700'
+            <button
+              type="button"
+              aria-label="Map view"
+              onClick={() => setViewMode('map')}
+              className={`p-2 rounded-lg transition-colors cursor-pointer ${
+                viewMode === 'map'
+                  ? 'bg-[#fdfbf7] dark:bg-[#262421] text-[#1f1b16] dark:text-[#efe9de] shadow-soft'
+                  : 'text-[#5e554a] dark:text-[#aaa398] hover:text-[#1f1b16] dark:hover:text-[#efe9de]'
               }`}
             >
               <FiMap className="w-4 h-4" />
@@ -138,32 +142,32 @@ const Properties = () => {
 
             {pagination && pagination.pages > 1 && (
               <div className="flex justify-center items-center gap-2 mt-12">
-                <button 
-                  disabled={page === 1} 
-                  onClick={() => handlePageChange(page - 1)} 
-                  className="px-4 py-2 rounded-full border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 text-gray-700 dark:text-gray-200 text-sm disabled:opacity-50 cursor-pointer"
+                <button
+                  disabled={page === 1}
+                  onClick={() => handlePageChange(page - 1)}
+                  className="btn-secondary !py-2 !px-4 text-sm disabled:opacity-50 cursor-pointer"
                 >
                   Previous
                 </button>
                 <div className="flex gap-1">
                   {getPaginationPages().map((pageNum) => (
-                    <button 
-                      key={pageNum} 
-                      onClick={() => handlePageChange(pageNum)} 
-                      className={`w-9 h-9 rounded-full text-sm font-medium cursor-pointer ${
-                        page === pageNum 
-                          ? 'bg-gray-900 dark:bg-white text-white dark:text-gray-900' 
-                          : 'bg-white dark:bg-gray-800 text-gray-700 dark:text-gray-300 border border-gray-200 dark:border-gray-700 hover:bg-gray-50 dark:hover:bg-gray-700'
+                    <button
+                      key={pageNum}
+                      onClick={() => handlePageChange(pageNum)}
+                      className={`w-9 h-9 rounded-lg text-sm font-medium tabular-nums cursor-pointer transition-colors ${
+                        page === pageNum
+                          ? 'bg-[#1f1b16] dark:bg-[#efe9de] text-[#efe9de] dark:text-[#1f1b16]'
+                          : 'bg-[#fdfbf7] dark:bg-[#1c1a18] text-[#5e554a] dark:text-[#aaa398] border border-[#1f1b16]/10 dark:border-[#efe9de]/10 hover:bg-[#efe9df] dark:hover:bg-[#262421]'
                       }`}
                     >
                       {pageNum}
                     </button>
                   ))}
                 </div>
-                <button 
-                  disabled={page === pagination.pages} 
-                  onClick={() => handlePageChange(page + 1)} 
-                  className="px-4 py-2 rounded-full border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 text-gray-700 dark:text-gray-200 text-sm disabled:opacity-50 cursor-pointer"
+                <button
+                  disabled={page === pagination.pages}
+                  onClick={() => handlePageChange(page + 1)}
+                  className="btn-secondary !py-2 !px-4 text-sm disabled:opacity-50 cursor-pointer"
                 >
                   Next
                 </button>

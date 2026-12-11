@@ -38,7 +38,7 @@ const Login = () => {
   };
 
   return (
-    <div className="min-h-[82vh] flex transition-colors">
+    <div className="min-h-[calc(100vh-4rem)] flex transition-colors">
       <div className="flex-1 flex items-center justify-center p-4 sm:p-8">
         <div className="w-full max-w-[400px]">
           <div className="mb-8">

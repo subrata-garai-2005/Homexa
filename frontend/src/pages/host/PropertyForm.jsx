@@ -152,7 +152,7 @@ const PropertyForm = () => {
       });
       if (res.data?.description) {
         setForm(f => ({ ...f, description: res.data.description }));
-        toast.success('AI description generated!');
+        toast.success('Description generated');
       }
     } catch (err) {
       toast.error(err.response?.data?.message || 'AI generation failed. Please try again.');
@@ -196,7 +196,7 @@ const PropertyForm = () => {
 
       if (isEdit) {
         await api.put(`/properties/${id}`, formData);
-        toast.success('Property updated successfully!');
+        toast.success('Property updated');
       } else {
         const res = await api.post('/properties', formData);
         if (res.data?.user) {
@@ -205,7 +205,7 @@ const PropertyForm = () => {
             localStorage.setItem('homely_user', JSON.stringify(res.data.user));
           }
         }
-        toast.success('Property listed successfully!');
+        toast.success('Property listed');
       }
 
       invalidatePropertiesCache();
@@ -219,27 +219,27 @@ const PropertyForm = () => {
   };
 
   return (
-    <div className="min-h-screen bg-gray-50 dark:bg-[#0B0F19] text-gray-900 dark:text-gray-100 transition-colors py-8">
+    <div className="min-h-screen transition-colors py-8">
       <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="mb-8">
-          <h1 className="font-display text-3xl font-bold text-gray-900 dark:text-white">
-            {isEdit ? 'Edit Property' : 'List your property'}
+          <h1 className="font-display text-3xl font-medium text-[#1f1b16] dark:text-[#efe9de]">
+            {isEdit ? 'Edit property' : 'List your property'}
           </h1>
-          <p className="text-gray-600 dark:text-gray-400 mt-1">
-            {isEdit ? 'Update your listing details' : 'Share your space and start earning'}
+          <p className="text-[#5e554a] dark:text-[#aaa398] mt-1 text-sm">
+            {isEdit ? 'Update your listing details' : 'Share your home and accept verified bookings'}
           </p>
         </div>
 
-        <form onSubmit={handleSubmit} className="space-y-8">
+        <form onSubmit={handleSubmit} className="space-y-6">
           {/* Basic Info */}
-          <div className="card p-6 bg-white dark:bg-gray-850 border border-gray-100 dark:border-gray-800">
-            <h3 className="font-semibold text-lg mb-4 flex items-center gap-2 text-gray-900 dark:text-white">
-              <FiMapPin className="text-primary-500" /> Basic Info
+          <div className="card p-6">
+            <h3 className="font-medium text-base mb-4 flex items-center gap-2 text-[#1f1b16] dark:text-[#efe9de]">
+              <FiMapPin className="w-4 h-4 text-primary-500" /> Basic details
             </h3>
             <div className="grid md:grid-cols-2 gap-4">
               <div className="md:col-span-2">
-                <label className="text-xs font-semibold uppercase tracking-wider text-gray-600 dark:text-gray-400 mb-1.5 block">
-                  Property Title *
+                <label className="text-xs font-medium text-[#7b7266] dark:text-[#8a847a] mb-1.5 block">
+                  Property title *
                 </label>
                 <input
                   name="title"
@@ -252,8 +252,8 @@ const PropertyForm = () => {
               </div>
 
               <div>
-                <label className="text-xs font-semibold uppercase tracking-wider text-gray-600 dark:text-gray-400 mb-1.5 block">
-                  Property Type *
+                <label className="text-xs font-medium text-[#7b7266] dark:text-[#8a847a] mb-1.5 block">
+                  Property type *
                 </label>
                 <select
                   name="propertyType"
@@ -274,8 +274,8 @@ const PropertyForm = () => {
               </div>
 
               <div>
-                <label className="text-xs font-semibold uppercase tracking-wider text-gray-600 dark:text-gray-400 mb-1.5 flex items-center gap-1">
-                  <FiDollarSign /> Price per {form.priceUnit} (₹) *
+                <label className="text-xs font-medium text-[#7b7266] dark:text-[#8a847a] mb-1.5 flex items-center gap-1">
+                  <FiDollarSign className="w-3.5 h-3.5" /> Price per {form.priceUnit} (₹) *
                 </label>
                 <input
                   name="price"
@@ -291,16 +291,16 @@ const PropertyForm = () => {
 
               <div className="md:col-span-2">
                 <div className="flex justify-between items-center mb-1.5">
-                  <label className="text-xs font-semibold uppercase tracking-wider text-gray-600 dark:text-gray-400 block">
+                  <label className="text-xs font-medium text-[#7b7266] dark:text-[#8a847a] block">
                     Description *
                   </label>
                   <button
                     type="button"
                     onClick={generateAIDescription}
                     disabled={aiLoading}
-                    className="text-xs flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-stone-900 hover:bg-stone-800 dark:bg-white dark:text-stone-900 dark:hover:bg-stone-100 text-white disabled:opacity-50 cursor-pointer shadow-xs transition-colors font-medium"
+                    className="text-xs flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#1f1b16] hover:bg-[#35312b] dark:bg-[#efe9de] dark:text-[#1f1b16] dark:hover:bg-white text-[#efe9de] disabled:opacity-50 cursor-pointer transition-colors font-medium"
                   >
-                    <FiZap className="w-3 h-3 text-amber-400 dark:text-amber-600" /> {aiLoading ? 'Generating...' : 'AI Generate'}
+                    <FiZap className="w-3 h-3 text-amber-400 dark:text-amber-600" /> {aiLoading ? 'Generating…' : 'Draft description'}
                   </button>
                 </div>
                 <textarea
@@ -317,11 +317,11 @@ const PropertyForm = () => {
           </div>
 
           {/* Location */}
-          <div className="card p-6 bg-white dark:bg-gray-850 border border-gray-100 dark:border-gray-800">
-            <h3 className="font-semibold text-lg mb-4 text-gray-900 dark:text-white">Location</h3>
+          <div className="card p-6">
+            <h3 className="font-medium text-base mb-4 text-[#1f1b16] dark:text-[#efe9de]">Location</h3>
             <div className="grid md:grid-cols-2 gap-4">
               <div className="md:col-span-2">
-                <label className="text-xs font-semibold uppercase tracking-wider text-gray-600 dark:text-gray-400 mb-1.5 block">
+                <label className="text-xs font-medium text-[#7b7266] dark:text-[#8a847a] mb-1.5 block">
                   Address *
                 </label>
                 <input
@@ -334,7 +334,7 @@ const PropertyForm = () => {
                 />
               </div>
               <div>
-                <label className="text-xs font-semibold uppercase tracking-wider text-gray-600 dark:text-gray-400 mb-1.5 block">
+                <label className="text-xs font-medium text-[#7b7266] dark:text-[#8a847a] mb-1.5 block">
                   City *
                 </label>
                 <input
@@ -347,7 +347,7 @@ const PropertyForm = () => {
                 />
               </div>
               <div>
-                <label className="text-xs font-semibold uppercase tracking-wider text-gray-600 dark:text-gray-400 mb-1.5 block">
+                <label className="text-xs font-medium text-[#7b7266] dark:text-[#8a847a] mb-1.5 block">
                   State *
                 </label>
                 <input
@@ -360,7 +360,7 @@ const PropertyForm = () => {
                 />
               </div>
               <div>
-                <label className="text-xs font-semibold uppercase tracking-wider text-gray-600 dark:text-gray-400 mb-1.5 block">
+                <label className="text-xs font-medium text-[#7b7266] dark:text-[#8a847a] mb-1.5 block">
                   Country
                 </label>
                 <input
@@ -371,8 +371,8 @@ const PropertyForm = () => {
                 />
               </div>
               <div>
-                <label className="text-xs font-semibold uppercase tracking-wider text-gray-600 dark:text-gray-400 mb-1.5 block">
-                  Zip Code
+                <label className="text-xs font-medium text-[#7b7266] dark:text-[#8a847a] mb-1.5 block">
+                  Zip code
                 </label>
                 <input
                   name="zipCode"
@@ -383,7 +383,7 @@ const PropertyForm = () => {
                 />
               </div>
               <div>
-                <label className="text-xs font-semibold uppercase tracking-wider text-gray-600 dark:text-gray-400 mb-1.5 block">
+                <label className="text-xs font-medium text-[#7b7266] dark:text-[#8a847a] mb-1.5 block">
                   Latitude *
                 </label>
                 <input
@@ -397,7 +397,7 @@ const PropertyForm = () => {
                 />
               </div>
               <div>
-                <label className="text-xs font-semibold uppercase tracking-wider text-gray-600 dark:text-gray-400 mb-1.5 block">
+                <label className="text-xs font-medium text-[#7b7266] dark:text-[#8a847a] mb-1.5 block">
                   Longitude *
                 </label>
                 <input
@@ -414,17 +414,17 @@ const PropertyForm = () => {
           </div>
 
           {/* Details */}
-          <div className="card p-6 bg-white dark:bg-gray-850 border border-gray-100 dark:border-gray-800">
-            <h3 className="font-semibold text-lg mb-4 text-gray-900 dark:text-white">Capacity & Layout</h3>
+          <div className="card p-6">
+            <h3 className="font-medium text-base mb-4 text-[#1f1b16] dark:text-[#efe9de]">Capacity &amp; layout</h3>
             <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
               {[
                 { name: 'bedrooms', label: 'Bedrooms' },
                 { name: 'beds', label: 'Beds' },
                 { name: 'bathrooms', label: 'Bathrooms' },
-                { name: 'maxGuests', label: 'Max Guests' }
+                { name: 'maxGuests', label: 'Max guests' }
               ].map(field => (
                 <div key={field.name}>
-                  <label className="text-xs font-semibold uppercase tracking-wider text-gray-600 dark:text-gray-400 mb-1.5 block">
+                  <label className="text-xs font-medium text-[#7b7266] dark:text-[#8a847a] mb-1.5 block">
                     {field.label}
                   </label>
                   <input
@@ -441,18 +441,18 @@ const PropertyForm = () => {
           </div>
 
           {/* Amenities */}
-          <div className="card p-6 bg-white dark:bg-gray-850 border border-gray-100 dark:border-gray-800">
-            <h3 className="font-semibold text-lg mb-4 text-gray-900 dark:text-white">Amenities</h3>
+          <div className="card p-6">
+            <h3 className="font-medium text-base mb-4 text-[#1f1b16] dark:text-[#efe9de]">Amenities</h3>
             <div className="flex flex-wrap gap-2">
               {amenitiesOptions.map(amenity => (
                 <button
                   key={amenity}
                   type="button"
                   onClick={() => handleAmenityToggle(amenity)}
-                  className={`px-4 py-2 rounded-full text-xs font-medium border capitalize transition-colors cursor-pointer ${
+                  className={`px-3.5 py-2 rounded-lg text-xs font-medium border capitalize transition-colors cursor-pointer ${
                     form.amenities.includes(amenity)
-                      ? 'bg-gray-900 dark:bg-white text-white dark:text-gray-900 border-gray-900 dark:border-white shadow-xs'
-                      : 'bg-white dark:bg-gray-800 border-gray-200 dark:border-gray-700 text-gray-700 dark:text-gray-300 hover:border-gray-400'
+                      ? 'bg-[#1f1b16] dark:bg-[#efe9de] text-[#efe9de] dark:text-[#1f1b16] border-[#1f1b16] dark:border-[#efe9de]'
+                      : 'bg-[#fdfbf7] dark:bg-[#262421] border-[#1f1b16]/12 dark:border-[#efe9de]/12 text-[#5e554a] dark:text-[#aaa398] hover:border-[#1f1b16]/25'
                   }`}
                 >
                   {amenity.replace('_', ' ')}
@@ -462,11 +462,11 @@ const PropertyForm = () => {
           </div>
 
           {/* Images */}
-          <div className="card p-6 bg-white dark:bg-gray-850 border border-gray-100 dark:border-gray-800">
-            <h3 className="font-semibold text-lg mb-4 text-gray-900 dark:text-white">Photos</h3>
-            <div className="border-2 border-dashed border-gray-300 dark:border-gray-700 rounded-2xl p-8 text-center hover:border-gray-400 dark:hover:border-gray-600 transition-colors">
-              <FiUpload className="w-8 h-8 mx-auto text-gray-400 mb-3" />
-              <p className="text-sm text-gray-600 dark:text-gray-400 mb-2">
+          <div className="card p-6">
+            <h3 className="font-medium text-base mb-4 text-[#1f1b16] dark:text-[#efe9de]">Photos</h3>
+            <div className="border-2 border-dashed border-[#1f1b16]/15 dark:border-[#efe9de]/15 rounded-xl p-8 text-center hover:border-[#1f1b16]/30 dark:hover:border-[#efe9de]/30 transition-colors">
+              <FiUpload className="w-7 h-7 mx-auto text-[#7b7266] mb-3" />
+              <p className="text-sm text-[#5e554a] dark:text-[#aaa398] mb-3">
                 Upload property images (max 10, up to 5MB each)
               </p>
               <input
@@ -488,18 +488,18 @@ const PropertyForm = () => {
             {/* Display Existing Images */}
             {existingImages.length > 0 && (
               <div className="mt-6">
-                <p className="text-xs font-semibold uppercase tracking-wider text-gray-500 mb-2">
-                  Existing Listing Images ({existingImages.length})
+                <p className="text-xs font-medium text-[#7b7266] dark:text-[#8a847a] mb-2">
+                  Existing listing images ({existingImages.length})
                 </p>
                 <div className="grid grid-cols-3 md:grid-cols-5 gap-3">
                   {existingImages.map((url, i) => (
-                    <div key={`exist-${i}`} className="relative aspect-square rounded-xl overflow-hidden group border border-gray-200 dark:border-gray-700">
+                    <div key={`exist-${i}`} className="relative aspect-square rounded-lg overflow-hidden group border border-[#1f1b16]/10 dark:border-[#efe9de]/10">
                       <img src={url} alt={`existing-${i}`} className="w-full h-full object-cover" />
                       <button
                         type="button"
                         onClick={() => removeExistingImage(i)}
                         title="Remove image"
-                        className="absolute top-1 right-1 w-6 h-6 bg-black/70 hover:bg-red-600 text-white rounded-full flex items-center justify-center transition-all cursor-pointer"
+                        className="absolute top-1.5 right-1.5 w-6 h-6 bg-[#161513]/80 hover:bg-red-600 text-white rounded-md flex items-center justify-center transition-colors cursor-pointer"
                       >
                         <FiX className="w-4 h-4" />
                       </button>
@@ -512,18 +512,18 @@ const PropertyForm = () => {
             {/* Display New Uploads */}
             {newFilePreviews.length > 0 && (
               <div className="mt-6">
-                <p className="text-xs font-semibold uppercase tracking-wider text-gray-500 mb-2">
-                  New Photos to Upload ({newFilePreviews.length})
+                <p className="text-xs font-medium text-[#7b7266] dark:text-[#8a847a] mb-2">
+                  New photos to upload ({newFilePreviews.length})
                 </p>
                 <div className="grid grid-cols-3 md:grid-cols-5 gap-3">
                   {newFilePreviews.map((url, i) => (
-                    <div key={`new-${i}`} className="relative aspect-square rounded-xl overflow-hidden group border-2 border-primary-500">
+                    <div key={`new-${i}`} className="relative aspect-square rounded-lg overflow-hidden group border-2 border-primary-500">
                       <img src={url} alt={`new-${i}`} className="w-full h-full object-cover" />
                       <button
                         type="button"
                         onClick={() => removeNewFile(i)}
                         title="Remove image"
-                        className="absolute top-1 right-1 w-6 h-6 bg-black/70 hover:bg-red-600 text-white rounded-full flex items-center justify-center transition-all cursor-pointer"
+                        className="absolute top-1.5 right-1.5 w-6 h-6 bg-[#161513]/80 hover:bg-red-600 text-white rounded-md flex items-center justify-center transition-colors cursor-pointer"
                       >
                         <FiX className="w-4 h-4" />
                       </button>

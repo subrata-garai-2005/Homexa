@@ -137,7 +137,7 @@ const PropertyDetails = () => {
         rating: reviewRating,
         comment: reviewComment
       });
-      const successMsg = res.data.message || 'Review submitted successfully!';
+      const successMsg = res.data.message || 'Review submitted';
       setReviewComment('');
       setReviewMsg(successMsg);
       toast.success(successMsg);
@@ -532,29 +532,29 @@ const PropertyDetails = () => {
   const totalGuests = guests.adults + guests.children;
 
   return (
-    <div className="min-h-screen bg-white dark:bg-[#0B0F19] text-gray-900 dark:text-gray-100 transition-colors">
+    <div className="min-h-screen transition-colors">
       <div className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 py-6">
         {/* Header */}
         <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4 mb-6">
           <div>
-            <h1 className="font-display text-xl sm:text-[26px] font-bold leading-tight text-gray-900 dark:text-white">{property.title}</h1>
+            <h1 className="font-display text-2xl sm:text-[28px] font-medium leading-tight text-[#1f1b16] dark:text-[#efe9de]">{property.title}</h1>
             <div className="flex flex-wrap items-center gap-3 sm:gap-4 mt-2 text-xs sm:text-sm">
-              <span className="flex items-center gap-1 font-medium text-gray-900 dark:text-white"><FiStar className="fill-black dark:fill-amber-400 dark:text-amber-400" /> {property.rating?.average || 4.8} • {property.rating?.count || 0} reviews</span>
-              <span className="flex items-center gap-1 text-gray-600 dark:text-gray-400"><FiMapPin className="w-4 h-4" /> {property.location?.city}, {property.location?.state}, {property.location?.country}</span>
+              <span className="flex items-center gap-1 font-medium text-[#1f1b16] dark:text-[#efe9de] tabular-nums"><FiStar className="fill-amber-500 text-amber-500" /> {property.rating?.average || 4.8} • {property.rating?.count || 0} reviews</span>
+              <span className="flex items-center gap-1 text-[#5e554a] dark:text-[#aaa398]"><FiMapPin className="w-4 h-4" /> {property.location?.city}, {property.location?.state}, {property.location?.country}</span>
             </div>
           </div>
           <div className="flex gap-2 shrink-0">
             <button
               onClick={() => setShowShareModal(true)}
-              className="flex items-center gap-1.5 px-3.5 py-1.5 sm:px-4 sm:py-2 rounded-full border border-gray-200 dark:border-gray-700 hover:bg-gray-100 dark:hover:bg-gray-800 text-xs sm:text-sm font-medium transition-all active:scale-95 shadow-xs text-gray-700 dark:text-gray-200"
+              className="btn-secondary !py-2 !px-3.5 text-xs sm:text-sm flex items-center gap-1.5 cursor-pointer"
             >
-              <FiShare2 className="text-gray-700 dark:text-gray-300" /> Share
+              <FiShare2 className="w-4 h-4" /> Share
             </button>
             <button
               onClick={handleToggleSave}
-              className="flex items-center gap-1.5 px-3.5 py-1.5 sm:px-4 sm:py-2 rounded-full border border-gray-200 dark:border-gray-700 hover:bg-gray-100 dark:hover:bg-gray-800 text-xs sm:text-sm font-medium transition-all text-gray-700 dark:text-gray-200 cursor-pointer"
+              className="btn-secondary !py-2 !px-3.5 text-xs sm:text-sm flex items-center gap-1.5 cursor-pointer"
             >
-              <FiHeart className={isSaved ? "fill-primary-500 text-primary-500" : ""} /> {isSaved ? 'Saved' : 'Save'}
+              <FiHeart className={`w-4 h-4 ${isSaved ? 'fill-primary-500 text-primary-500' : ''}`} /> {isSaved ? 'Saved' : 'Save'}
             </button>
           </div>
         </div>
@@ -668,16 +668,16 @@ const PropertyDetails = () => {
               {/* Overall Score Header */}
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-8">
                 <div className="flex items-center gap-3">
-                  <div className="flex items-center gap-2 text-2xl sm:text-3xl font-bold text-gray-900 dark:text-white">
-                    <FiStar className="fill-amber-400 text-amber-400 w-7 h-7 sm:w-8 sm:h-8" />
+                  <div className="flex items-center gap-2 text-2xl sm:text-3xl font-medium text-[#1f1b16] dark:text-[#efe9de] tabular-nums">
+                    <FiStar className="fill-amber-500 text-amber-500 w-7 h-7" />
                     <span>{property.rating?.average ? Number(property.rating.average).toFixed(1) : '4.8'}</span>
                   </div>
-                  <span className="text-gray-300 dark:text-gray-600 text-2xl">•</span>
+                  <span className="text-[#cec4b8] dark:text-[#35312b] text-2xl">•</span>
                   <div>
-                    <h3 className="text-xl font-bold text-gray-900 dark:text-white">
+                    <h3 className="text-xl font-medium text-[#1f1b16] dark:text-[#efe9de] tabular-nums">
                       {ratingStats.total || property.rating?.count || 0} reviews
                     </h3>
-                    <p className="text-xs text-gray-500 dark:text-gray-400">Verified guest ratings</p>
+                    <p className="text-xs text-[#7b7266] dark:text-[#8a847a]">Verified guest ratings</p>
                   </div>
                 </div>
 
@@ -694,8 +694,8 @@ const PropertyDetails = () => {
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6 p-6 rounded-2xl bg-gray-50/70 dark:bg-gray-800/40 border border-gray-200 dark:border-gray-700/80 mb-8 transition-colors">
                 {/* Rating Distribution Bars */}
                 <div>
-                  <h4 className="text-xs font-bold uppercase tracking-wider text-gray-500 dark:text-gray-400 mb-3">
-                    Rating Breakdown
+                  <h4 className="text-xs font-medium text-[#7b7266] dark:text-[#8a847a] mb-3">
+                    Rating breakdown
                   </h4>
                   <div className="space-y-2">
                     {[5, 4, 3, 2, 1].map((star) => {
@@ -726,8 +726,8 @@ const PropertyDetails = () => {
 
                 {/* Category Hospitality Ratings (Airbnb Style) */}
                 <div>
-                  <h4 className="text-xs font-bold uppercase tracking-wider text-gray-500 dark:text-gray-400 mb-3">
-                    Hospitality Ratings
+                  <h4 className="text-xs font-medium text-[#7b7266] dark:text-[#8a847a] mb-3">
+                    Hospitality ratings
                   </h4>
                   <div className="grid grid-cols-2 gap-3 text-xs sm:text-sm">
                     {[
@@ -892,8 +892,8 @@ const PropertyDetails = () => {
                     )}
                     {/* Interactive Star Rating Picker */}
                     <div>
-                      <label className="block text-xs font-semibold uppercase tracking-wider text-gray-600 dark:text-gray-400 mb-1.5">
-                        Your Rating
+                      <label className="block text-xs font-medium text-[#7b7266] dark:text-[#8a847a] mb-1.5">
+                        Your rating
                       </label>
                       <div className="flex items-center gap-3">
                         <div className="flex items-center gap-1">
@@ -904,34 +904,34 @@ const PropertyDetails = () => {
                               onClick={() => setReviewRating(star)}
                               onMouseEnter={() => setHoverRating(star)}
                               onMouseLeave={() => setHoverRating(0)}
-                              className="p-1 focus:outline-none transition-transform hover:scale-125 cursor-pointer"
+                              className="p-1 focus:outline-none cursor-pointer"
                             >
                               <FiStar
-                                className={`w-7 h-7 transition-colors ${(hoverRating || reviewRating) >= star
-                                  ? 'fill-amber-400 text-amber-400'
-                                  : 'text-gray-300 dark:text-gray-600 hover:text-amber-300'
+                                className={`w-6 h-6 transition-colors ${(hoverRating || reviewRating) >= star
+                                  ? 'fill-amber-500 text-amber-500'
+                                  : 'text-[#cec4b8] dark:text-[#35312b] hover:text-amber-400'
                                   }`}
                               />
                             </button>
                           ))}
                         </div>
-                        <span className="text-xs font-semibold text-gray-700 dark:text-gray-300 bg-white dark:bg-gray-800 px-3 py-1.5 rounded-lg border border-gray-200 dark:border-gray-700 shadow-2xs">
-                          {['', '1 - Needs Improvement', '2 - Fair', '3 - Good', '4 - Great Stay', '5 - Exceptional!'][hoverRating || reviewRating]}
+                        <span className="text-xs font-medium text-[#5e554a] dark:text-[#aaa398] bg-[#fdfbf7] dark:bg-[#262421] px-3 py-1.5 rounded-lg border border-[#1f1b16]/10 dark:border-[#efe9de]/10">
+                          {['', '1 - Needs improvement', '2 - Fair', '3 - Good', '4 - Great stay', '5 - Exceptional'][hoverRating || reviewRating]}
                         </span>
                       </div>
                     </div>
 
                     {/* Comment Area */}
                     <div>
-                      <label className="block text-xs font-semibold uppercase tracking-wider text-gray-600 dark:text-gray-400 mb-1.5">
-                        Your Feedback
+                      <label className="block text-xs font-medium text-[#7b7266] dark:text-[#8a847a] mb-1.5">
+                        Your feedback
                       </label>
                       <textarea
                         rows={3}
                         value={reviewComment}
                         onChange={(e) => setReviewComment(e.target.value)}
-                        placeholder="What did you love about this place? How was the cleanliness, check-in, host communication, and location?"
-                        className="w-full p-3.5 bg-white dark:bg-gray-800 border border-gray-300 dark:border-gray-700 text-gray-900 dark:text-white rounded-xl text-sm focus:ring-2 focus:ring-primary-500 focus:border-transparent outline-none transition-all resize-none shadow-xs placeholder-gray-400 dark:placeholder-gray-500"
+                        placeholder="Share details on cleanliness, check-in, host communication, and location"
+                        className="input-field resize-none text-sm"
                         maxLength={1000}
                         required
                       />
@@ -1144,14 +1144,14 @@ const PropertyDetails = () => {
                 >
                   <div className="grid grid-cols-2 divide-x divide-gray-300 dark:divide-gray-700">
                     <div className="pr-2">
-                      <span className="text-[10px] font-bold uppercase tracking-wider text-gray-500 dark:text-gray-400 block">Check-in</span>
-                      <p className="text-sm font-semibold text-gray-900 dark:text-white mt-0.5">
+                      <span className="text-[11px] font-medium text-[#7b7266] dark:text-[#8a847a] block">Check-in</span>
+                      <p className="text-sm font-medium text-[#1f1b16] dark:text-[#efe9de] mt-0.5 tabular-nums">
                         {checkIn ? format(new Date(checkIn), 'MMM d, yyyy') : 'Add date'}
                       </p>
                     </div>
                     <div className="pl-3">
-                      <span className="text-[10px] font-bold uppercase tracking-wider text-gray-500 dark:text-gray-400 block">Check-out</span>
-                      <p className="text-sm font-semibold text-gray-900 dark:text-white mt-0.5 flex items-center justify-between">
+                      <span className="text-[11px] font-medium text-[#7b7266] dark:text-[#8a847a] block">Check-out</span>
+                      <p className="text-sm font-medium text-[#1f1b16] dark:text-[#efe9de] mt-0.5 flex items-center justify-between tabular-nums">
                         <span>{checkOut ? format(new Date(checkOut), 'MMM d, yyyy') : 'Add date'}</span>
                         <FiCalendar className="w-3.5 h-3.5 text-primary-500 shrink-0 ml-1" />
                       </p>
@@ -1177,8 +1177,8 @@ const PropertyDetails = () => {
                   </div>
                 )}
 
-                <div className="border-t border-gray-300 dark:border-gray-700 p-3">
-                  <label className="text-[11px] font-bold uppercase tracking-wide text-gray-600 dark:text-gray-400">Guests</label>
+                <div className="border-t border-[#1f1b16]/15 dark:border-[#efe9de]/15 p-3">
+                  <label className="text-[11px] font-medium text-[#7b7266] dark:text-[#8a847a]">Guests</label>
                   <div className="flex items-center justify-between mt-2">
                     <div className="flex items-center gap-3">
                       <button onClick={() => setGuests(g => ({ ...g, adults: Math.max(1, g.adults - 1) }))} className="w-8 h-8 rounded-full border border-gray-300 dark:border-gray-600 flex items-center justify-center hover:border-gray-900 dark:hover:border-white text-gray-800 dark:text-gray-200">-</button>

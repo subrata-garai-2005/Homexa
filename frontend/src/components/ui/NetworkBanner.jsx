@@ -47,7 +47,7 @@ const NetworkBanner = () => {
       ) : (
         <>
           <FiWifi className="w-4 h-4 shrink-0" />
-          <span>Back online! Connection restored.</span>
+          <span>Back online. Connection restored.</span>
         </>
       )}
     </div>

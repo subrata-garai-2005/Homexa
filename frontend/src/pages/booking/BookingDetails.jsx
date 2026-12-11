@@ -57,20 +57,20 @@ const BookingDetails = () => {
   const property = booking.property;
 
   return (
-    <div className="min-h-screen bg-gray-50 dark:bg-[#0B0F19] text-gray-900 dark:text-gray-100 transition-colors">
+    <div className="min-h-screen transition-colors">
       <div className="max-w-[1000px] mx-auto px-4 sm:px-6 lg:px-8 py-8">
-        <Link to="/bookings" className="inline-flex items-center gap-2 text-sm font-medium text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white mb-6">
-          <FiArrowLeft /> Back to trips
+        <Link to="/bookings" className="inline-flex items-center gap-2 text-sm font-medium text-[#5e554a] dark:text-[#aaa398] hover:text-[#1f1b16] dark:hover:text-[#efe9de] mb-6">
+          <FiArrowLeft className="w-4 h-4" /> Back to trips
         </Link>
 
         {isSuccess && booking.status === 'confirmed' && (
-          <div className="bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800 rounded-2xl p-6 mb-6 flex gap-4">
-            <div className="w-12 h-12 rounded-full bg-emerald-500 text-white flex items-center justify-center shrink-0">
-              <FiCheckCircle className="w-7 h-7" />
+          <div className="bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800 rounded-xl p-5 mb-6 flex gap-4">
+            <div className="w-10 h-10 rounded-lg bg-emerald-600 text-white flex items-center justify-center shrink-0">
+              <FiCheckCircle className="w-5 h-5" />
             </div>
             <div>
-              <h3 className="font-semibold text-emerald-900 dark:text-emerald-300 text-lg">Booking confirmed</h3>
-              <p className="text-emerald-700 dark:text-emerald-400 text-sm mt-1">Your trip to {property?.title} is confirmed. Confirmation email sent to your inbox.</p>
+              <h3 className="font-medium text-emerald-900 dark:text-emerald-300 text-base">Booking confirmed</h3>
+              <p className="text-emerald-700 dark:text-emerald-400 text-sm mt-0.5">Your trip to {property?.title} is confirmed. Confirmation email sent to your inbox.</p>
             </div>
           </div>
         )}
@@ -80,42 +80,42 @@ const BookingDetails = () => {
             <div className="card p-6">
               <div className="flex justify-between items-start mb-6">
                 <div>
-                  <h1 className="font-display text-2xl font-bold text-gray-900 dark:text-white">{property?.title}</h1>
-                  <p className="flex items-center gap-1 text-gray-600 dark:text-gray-400 text-sm mt-1">
+                  <h1 className="font-display text-2xl font-medium text-[#1f1b16] dark:text-[#efe9de]">{property?.title}</h1>
+                  <p className="flex items-center gap-1.5 text-[#5e554a] dark:text-[#aaa398] text-sm mt-1">
                     <FiMapPin className="w-4 h-4" /> {property?.location?.city}, {property?.location?.state}
                   </p>
                 </div>
-                <span className={`px-3 py-1 rounded-full text-xs font-semibold border ${
-                  booking.status === 'confirmed' 
-                    ? 'bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800' 
-                    : booking.status === 'pending' 
-                      ? 'bg-amber-50 dark:bg-amber-950/40 text-amber-700 dark:text-amber-300 border-amber-200 dark:border-amber-800' 
+                <span className={`px-2.5 py-1 rounded-md text-xs font-medium capitalize border ${
+                  booking.status === 'confirmed'
+                    ? 'bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800'
+                    : booking.status === 'pending'
+                      ? 'bg-amber-50 dark:bg-amber-950/40 text-amber-700 dark:text-amber-300 border-amber-200 dark:border-amber-800'
                       : 'bg-red-50 dark:bg-red-950/40 text-red-700 dark:text-red-300 border-red-200 dark:border-red-800'
                 }`}>
-                  {(booking.status || 'pending').toUpperCase()}
+                  {booking.status || 'pending'}
                 </span>
               </div>
 
-              <img 
+              <img
                 src={property?.images?.[0]?.url || (typeof property?.images?.[0] === 'string' ? property.images[0] : '') || getFallbackImageByKey(property?._id || booking._id)}
                 onError={handleImageFallback(getFallbackImageByKey(property?._id || booking._id))}
-                alt={property?.title} 
-                className="w-full h-64 object-cover rounded-xl mb-6" 
+                alt={property?.title}
+                className="w-full h-64 object-cover rounded-xl mb-6"
               />
 
               <div className="grid grid-cols-3 gap-4">
-                <div className="bg-gray-50 dark:bg-gray-800/60 rounded-xl p-4 border border-transparent dark:border-gray-700/50">
-                  <p className="text-xs text-gray-500 dark:text-gray-400 uppercase tracking-wide font-medium">Check-in</p>
-                  <p className="font-semibold mt-1 text-gray-900 dark:text-white">{formatSafeDate(booking.checkIn, 'EEE, MMM dd, yyyy')}</p>
-                  <p className="text-sm text-gray-600 dark:text-gray-400 mt-1">3:00 PM</p>
+                <div className="bg-[#f7f4ee] dark:bg-[#262421] rounded-lg p-4 border border-[#1f1b16]/8 dark:border-[#efe9de]/8">
+                  <p className="text-xs text-[#7b7266] dark:text-[#8a847a] font-medium">Check-in</p>
+                  <p className="font-medium mt-1 text-[#1f1b16] dark:text-[#efe9de] tabular-nums">{formatSafeDate(booking.checkIn, 'EEE, MMM dd, yyyy')}</p>
+                  <p className="text-sm text-[#5e554a] dark:text-[#aaa398] mt-1">3:00 PM</p>
                 </div>
-                <div className="bg-gray-50 dark:bg-gray-800/60 rounded-xl p-4 border border-transparent dark:border-gray-700/50">
-                  <p className="text-xs text-gray-500 dark:text-gray-400 uppercase tracking-wide font-medium">Check-out</p>
-                  <p className="font-semibold mt-1 text-gray-900 dark:text-white">{formatSafeDate(booking.checkOut, 'EEE, MMM dd, yyyy')}</p>
-                  <p className="text-sm text-gray-600 dark:text-gray-400 mt-1">11:00 AM</p>
+                <div className="bg-[#f7f4ee] dark:bg-[#262421] rounded-lg p-4 border border-[#1f1b16]/8 dark:border-[#efe9de]/8">
+                  <p className="text-xs text-[#7b7266] dark:text-[#8a847a] font-medium">Check-out</p>
+                  <p className="font-medium mt-1 text-[#1f1b16] dark:text-[#efe9de] tabular-nums">{formatSafeDate(booking.checkOut, 'EEE, MMM dd, yyyy')}</p>
+                  <p className="text-sm text-[#5e554a] dark:text-[#aaa398] mt-1">11:00 AM</p>
                 </div>
-                <div className="bg-gray-50 dark:bg-gray-800/60 rounded-xl p-4 border border-transparent dark:border-gray-700/50">
-                  <p className="text-xs text-gray-500 dark:text-gray-400 uppercase tracking-wide font-medium">Guests</p>
+                <div className="bg-[#f7f4ee] dark:bg-[#262421] rounded-lg p-4 border border-[#1f1b16]/8 dark:border-[#efe9de]/8">
+                  <p className="text-xs text-[#7b7266] dark:text-[#8a847a] font-medium">Guests</p>
                   <p className="font-semibold mt-1 text-gray-900 dark:text-white">{booking.totalGuests} guests</p>
                   <p className="text-sm text-gray-600 dark:text-gray-400 mt-1">
                     {booking.guests?.adults} adults{booking.guests?.children ? `, ${booking.guests.children} children` : ''}

@@ -444,7 +444,7 @@ const AskHomexa = () => {
           <div 
             role="dialog"
             aria-label="Homexa AI Concierge"
-            className="w-[calc(100vw-2rem)] sm:w-[420px] md:w-[460px] h-[580px] max-h-[82vh] bg-white dark:bg-gray-900 rounded-3xl shadow-[0_20px_60px_-15px_rgba(0,0,0,0.28)] dark:shadow-[0_20px_60px_-15px_rgba(0,0,0,0.7)] border border-gray-200/80 dark:border-gray-800 flex flex-col overflow-hidden mb-3 animate-slide-up"
+            className="w-[calc(100vw-2rem)] sm:w-[420px] md:w-[460px] h-[560px] max-h-[82vh] bg-[#fdfbf7] dark:bg-[#1c1a18] rounded-2xl shadow-large border border-[#1f1b16]/12 dark:border-[#efe9de]/12 flex flex-col overflow-hidden mb-3 animate-slide-up"
           >
             {/* Header */}
             <div className="bg-[#181614] p-4 text-white border-b border-stone-800 shrink-0">
@@ -567,25 +567,25 @@ const AskHomexa = () => {
                               <div className="flex items-center justify-between gap-2 mb-2">
                                 <div className="flex items-center gap-1.5">
                                   <FiCompass className="w-3.5 h-3.5 text-primary-500 shrink-0" />
-                                  <h4 className="font-bold text-xs text-gray-900 dark:text-white">
+                                  <h4 className="font-medium text-xs text-[#1f1b16] dark:text-[#efe9de]">
                                     {msg.tripPlan.destination} • {msg.tripPlan.duration}
                                   </h4>
                                 </div>
-                                <span className="text-[10px] bg-stone-900 dark:bg-stone-700 text-white px-2 py-0.5 rounded-full font-semibold">
+                                <span className="text-[11px] bg-[#1f1b16] dark:bg-[#262421] text-[#efe9de] px-2 py-0.5 rounded font-medium">
                                   {msg.tripPlan.budget}
                                 </span>
                               </div>
 
-                              <p className="text-[11px] text-gray-600 dark:text-gray-400 leading-relaxed mb-3 line-clamp-2">
+                              <p className="text-[11px] text-[#5e554a] dark:text-[#aaa398] leading-relaxed mb-3 line-clamp-2">
                                 {msg.tripPlan.overview}
                               </p>
 
                               {/* Daily highlights preview */}
                               <div className="space-y-1.5 mb-3">
                                 {msg.tripPlan.itinerary?.slice(0, 3).map((day) => (
-                                  <div key={day.day} className="flex items-center gap-2 text-[11px] text-gray-700 dark:text-gray-300 bg-white dark:bg-gray-800 p-1.5 rounded-lg border border-stone-200/80 dark:border-gray-700">
-                                    <span className="font-bold text-primary-600 dark:text-primary-400 w-5">D{day.day}</span>
-                                    <span className="truncate flex-1 font-medium">{day.theme}</span>
+                                  <div key={day.day} className="flex items-center gap-2 text-[11px] text-[#1f1b16] dark:text-[#efe9de] bg-[#fdfbf7] dark:bg-[#1c1a18] p-1.5 rounded-lg border border-[#1f1b16]/10 dark:border-[#efe9de]/10">
+                                    <span className="font-medium text-primary-600 dark:text-primary-400 w-5 tabular-nums">D{day.day}</span>
+                                    <span className="truncate flex-1">{day.theme}</span>
                                   </div>
                                 ))}
                               </div>
@@ -606,8 +606,8 @@ const AskHomexa = () => {
 
                           {/* Attached Suggested Properties */}
                           {msg.suggestedProperties && msg.suggestedProperties.length > 0 && (
-                            <div className="mt-3 space-y-2 pt-2 border-t border-gray-100 dark:border-gray-700">
-                              <p className="text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wider">Recommended Stays:</p>
+                            <div className="mt-3 space-y-2 pt-2 border-t border-[#1f1b16]/8 dark:border-[#efe9de]/8">
+                              <p className="text-xs font-medium text-[#7b7266] dark:text-[#8a847a]">Recommended stays</p>
                               <div className="grid gap-2">
                                 {msg.suggestedProperties.map((prop) => (
                                   <button
@@ -668,13 +668,11 @@ const AskHomexa = () => {
                   {/* Thinking Indicator */}
                   {loading && (
                     <div className="flex items-center gap-2">
-                      <div className="w-7 h-7 rounded-xl bg-stone-900 dark:bg-stone-800 text-white flex items-center justify-center border border-stone-700">
-                        <RobotIcon className="w-4 h-4 text-white" />
+                      <div className="w-7 h-7 rounded-lg bg-[#161513] dark:bg-[#262421] text-[#efe9de] flex items-center justify-center border border-[#efe9de]/10">
+                        <RobotIcon className="w-4 h-4 text-[#efe9de]" />
                       </div>
-                      <div className="bg-white dark:bg-gray-800 border border-gray-200/80 dark:border-gray-700 rounded-2xl rounded-tl-none px-4 py-3 shadow-sm flex items-center gap-1.5">
-                        <span className="w-2 h-2 rounded-full bg-primary-400 animate-pulse"></span>
-                        <span className="w-2 h-2 rounded-full bg-primary-500 animate-pulse [animation-delay:0.2s]"></span>
-                        <span className="w-2 h-2 rounded-full bg-primary-600 animate-pulse [animation-delay:0.4s]"></span>
+                      <div className="bg-[#fdfbf7] dark:bg-[#262421] border border-[#1f1b16]/10 dark:border-[#efe9de]/10 rounded-xl rounded-tl-none px-3.5 py-2 text-xs text-[#5e554a] dark:text-[#aaa398]">
+                        Thinking…
                       </div>
                     </div>
                   )}
@@ -883,35 +881,35 @@ const AskHomexa = () => {
                     </div>
 
                     {/* Header Card */}
-                    <div className="p-4 rounded-2xl bg-[#181614] text-white border border-stone-800 shadow-sm">
+                    <div className="p-4 rounded-xl bg-[#161513] text-[#efe9de] border border-[#efe9de]/10">
                       <div className="flex items-center justify-between gap-2 mb-2">
-                        <h3 className="font-display font-bold text-lg leading-tight">
+                        <h3 className="font-display font-medium text-base leading-tight">
                           {currentPlan.destination} • {currentPlan.duration}
                         </h3>
-                        <span className="text-[10px] bg-white/15 px-2 py-0.5 rounded-full font-medium">
+                        <span className="text-[11px] bg-white/10 px-2 py-0.5 rounded font-medium">
                           {currentPlan.travelers}
                         </span>
                       </div>
-                      <p className="text-stone-300 text-xs leading-relaxed mb-3">
+                      <p className="text-[#aaa398] text-xs leading-relaxed mb-3">
                         {currentPlan.overview}
                       </p>
-                      <div className="inline-flex items-center gap-1.5 text-[11px] bg-white/10 px-2.5 py-1 rounded-full font-medium">
+                      <div className="inline-flex items-center gap-1.5 text-[11px] bg-white/10 px-2.5 py-1 rounded font-medium">
                         <FiDollarSign className="w-3 h-3 text-amber-300" /> {currentPlan.budget}
                       </div>
                     </div>
 
                     {/* Day by Day Cards */}
                     <div className="space-y-3">
-                      <h4 className="font-bold text-xs uppercase tracking-wider text-gray-500 dark:text-gray-400">Day-by-Day Itinerary</h4>
+                      <h4 className="font-medium text-xs text-[#7b7266] dark:text-[#8a847a]">Day-by-day itinerary</h4>
                       {currentPlan.itinerary?.map((day) => (
-                        <div key={day.day} className="bg-white dark:bg-gray-800 rounded-2xl p-3.5 border border-gray-200 dark:border-gray-700 shadow-2xs space-y-2.5">
+                        <div key={day.day} className="bg-[#fdfbf7] dark:bg-[#262421] rounded-xl p-3.5 border border-[#1f1b16]/10 dark:border-[#efe9de]/10 space-y-2.5">
                           <div className="flex items-center gap-2.5">
-                            <div className="w-7 h-7 rounded-xl bg-gray-900 dark:bg-gray-700 text-white flex items-center justify-center font-bold text-xs shrink-0 tabular-nums">
+                            <div className="w-7 h-7 rounded-lg bg-[#1f1b16] dark:bg-[#161513] text-[#efe9de] flex items-center justify-center font-medium text-xs shrink-0 tabular-nums">
                               D{day.day}
                             </div>
                             <div className="min-w-0 flex-1">
-                              <h5 className="font-bold text-xs text-gray-900 dark:text-white truncate">Day {day.day}: {day.theme}</h5>
-                              <p className="text-[11px] text-gray-500 dark:text-gray-400 truncate">{day.foodSuggestion}</p>
+                              <h5 className="font-medium text-xs text-[#1f1b16] dark:text-[#efe9de] truncate">Day {day.day}: {day.theme}</h5>
+                              <p className="text-[11px] text-[#5e554a] dark:text-[#aaa398] truncate">{day.foodSuggestion}</p>
                             </div>
                           </div>
 
@@ -1039,9 +1037,9 @@ const AskHomexa = () => {
               type="button"
               onClick={() => setIsOpen(prev => !prev)}
               aria-label="Ask Homexa"
-              className="relative flex items-center gap-2.5 px-4 py-2.5 rounded-xl bg-[#161513] hover:bg-[#262421] dark:bg-primary-500 dark:hover:bg-primary-600 text-[#efe9de] font-medium text-sm shadow-large border border-[#efe9de]/15 transition-[background-color,transform] duration-150 active:scale-[0.98] cursor-pointer"
+              className="relative flex items-center gap-2.5 px-4 py-2.5 rounded-xl bg-[#161513] hover:bg-[#262421] dark:bg-[#262421] dark:hover:bg-[#312e2a] text-[#efe9de] font-medium text-sm shadow-large border border-[#efe9de]/15 transition-[background-color,transform] duration-150 active:scale-[0.98] cursor-pointer"
             >
-              <RobotIcon className="w-4 h-4 text-primary-400 dark:text-white shrink-0" />
+              <RobotIcon className="w-4 h-4 text-primary-400 shrink-0" />
               <span>Ask Homexa</span>
             </button>
 
@@ -1067,7 +1065,7 @@ const AskHomexa = () => {
             }}
             title="Open Homexa concierge"
             aria-label="Open Homexa concierge"
-            className="w-11 h-11 rounded-xl bg-[#161513] hover:bg-[#262421] dark:bg-primary-500 dark:hover:bg-primary-600 text-[#efe9de] flex items-center justify-center shadow-large border border-[#efe9de]/15 transition-colors duration-150 cursor-pointer relative"
+            className="w-11 h-11 rounded-xl bg-[#161513] hover:bg-[#262421] dark:bg-[#262421] dark:hover:bg-[#312e2a] text-[#efe9de] flex items-center justify-center shadow-large border border-[#efe9de]/15 transition-colors duration-150 cursor-pointer relative"
           >
             <RobotIcon className="w-5 h-5 text-white" />
             <span className="absolute -top-0.5 -right-0.5 w-2.5 h-2.5 bg-emerald-400 border-2 border-[#fdfbf7] dark:border-[#161513] rounded-full"></span>
