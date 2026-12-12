@@ -11,10 +11,19 @@ import cors from 'cors';
 import cookieParser from 'cookie-parser';
 import mongoose from 'mongoose';
 import fs from 'fs';
+import zlib from 'zlib';
 
 const frontendDistPath = path.join(__dirname, '../frontend/dist');
 
-import connectDB, { closeDB } from './src/config/db.js';
+import connectDB, { closeDB, ensureDBConnected } from './src/config/db.js';
+import Property from './src/models/Property.js';
+import {
+  PERMANENT_REDIRECTS,
+  getSiteUrl,
+  injectSeoIntoHtml,
+  isNoindexPath,
+  resolveRouteSeo
+} from './src/utils/seo.js';
 
 import authRoutes from './src/routes/authRoutes.js';
 import propertyRoutes from './src/routes/propertyRoutes.js';
@@ -23,6 +32,7 @@ import paymentRoutes from './src/routes/paymentRoutes.js';
 import aiRoutes from './src/routes/aiRoutes.js';
 import contactRoutes from './src/routes/contactRoutes.js';
 import adminRoutes from './src/routes/adminRoutes.js';
+import seoRoutes from './src/routes/seoRoutes.js';
 import { apiLimiter } from './src/middleware/rateLimiter.js';
 import { requestContext, securityHeaders, requestTimeout, validateStartupEnv } from './src/middleware/security.js';
 import { logger } from './src/utils/logger.js';
@@ -45,6 +55,11 @@ app.use((req, res, next) => {
     const query = req.url.slice(req.path.length);
     const safePath = req.path.replace(/\/{2,}/g, '/').slice(0, -1) || '/';
     return res.redirect(301, safePath + query);
+  }
+  const redirectTarget = PERMANENT_REDIRECTS.get(req.path);
+  if (redirectTarget && (req.method === 'GET' || req.method === 'HEAD')) {
+    const query = req.url.slice(req.path.length);
+    return res.redirect(301, redirectTarget + query);
   }
   next();
 });
@@ -113,6 +128,43 @@ app.use(express.json({
 app.use(express.urlencoded({ extended: true, limit: '10mb' }));
 app.use(cookieParser());
 
+// Apply X-Robots-Tag: noindex, nofollow and gzip/brotli compression on API responses
+app.use('/api', (req, res, next) => {
+  res.setHeader('X-Robots-Tag', 'noindex, nofollow');
+  const acceptEncoding = String(req.headers['accept-encoding'] || '');
+  if (!acceptEncoding || req.method === 'HEAD') return next();
+  const useBrotli = /\bbr\b/i.test(acceptEncoding);
+  const useGzip = /\bgzip\b/i.test(acceptEncoding);
+  if (!useBrotli && !useGzip) return next();
+
+  const origSend = res.send.bind(res);
+  res.send = (body) => {
+    if (res.headersSent || res.getHeader('Content-Encoding')) {
+      return origSend(body);
+    }
+    const contentType = String(res.getHeader('Content-Type') || '');
+    const isCompressible =
+      typeof body === 'string' ||
+      Buffer.isBuffer(body) ||
+      /json|text|xml|javascript/i.test(contentType);
+    if (!isCompressible) return origSend(body);
+
+    const buf = Buffer.isBuffer(body) ? body : Buffer.from(String(body));
+    if (buf.length < 1024) return origSend(body);
+
+    try {
+      const compressed = useBrotli ? zlib.brotliCompressSync(buf) : zlib.gzipSync(buf);
+      res.setHeader('Content-Encoding', useBrotli ? 'br' : 'gzip');
+      res.setHeader('Vary', 'Accept-Encoding');
+      res.removeHeader('Content-Length');
+      return origSend(compressed);
+    } catch {
+      return origSend(body);
+    }
+  };
+  next();
+});
+
 // Health (liveness) & Readiness (DB-backed) endpoints at both root and /api
 const handleHealth = (req, res) => {
   res.status(200).json({
@@ -148,6 +200,7 @@ app.get('/api', (req, res) => {
 
 // Apply general API rate limiting
 app.use('/api', apiLimiter);
+app.use(seoRoutes);
 app.use('/api/auth', authRoutes);
 app.use('/api/properties', propertyRoutes);
 app.use('/api/bookings', bookingRoutes);
@@ -158,10 +211,20 @@ app.use('/api/admin', adminRoutes);
 
 // Serve frontend build if dist folder exists (Single-port fullstack deployment)
 if (fs.existsSync(frontendDistPath)) {
-  app.use(express.static(frontendDistPath, { dotfiles: 'deny' }));
+  app.use(
+    express.static(frontendDistPath, {
+      dotfiles: 'deny',
+      index: false,
+      setHeaders: (res, filePath) => {
+        if (/[\\/](assets|fonts)[\\/]/i.test(filePath)) {
+          res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
+        }
+      }
+    })
+  );
 
-  // SPA fallback for client-side routes
-  app.get('*', (req, res, next) => {
+  // SPA fallback with dynamic route SEO metadata, JSON-LD, and accurate 200/404 status
+  app.get('*', async (req, res, next) => {
     if (req.originalUrl.startsWith('/api')) {
       return next();
     }
@@ -169,7 +232,42 @@ if (fs.existsSync(frontendDistPath)) {
     if (!fs.existsSync(indexPath)) {
       return res.status(404).send('Frontend build index.html not found');
     }
-    return res.sendFile(indexPath);
+
+    try {
+      const htmlTemplate = fs.readFileSync(indexPath, 'utf8');
+      const siteUrl = getSiteUrl(req);
+      let property = null;
+
+      const propMatch = req.path.match(/^\/properties\/([^/]+)$/);
+      if (propMatch) {
+        const propId = propMatch[1];
+        if (mongoose.Types.ObjectId.isValid(propId)) {
+          const dbReady =
+            mongoose.connection.readyState === 1 || (await ensureDBConnected().catch(() => false));
+          if (dbReady) {
+            property = await Property.findOne({ _id: propId, isAvailable: true })
+              .select('_id title description price priceUnit propertyType location images rating')
+              .lean();
+          }
+        }
+      }
+
+      const searchParams = new URLSearchParams(req.url.includes('?') ? req.url.slice(req.url.indexOf('?') + 1) : '');
+      const seo = resolveRouteSeo(req.path, searchParams, siteUrl, property);
+      const renderedHtml = injectSeoIntoHtml(
+        htmlTemplate,
+        seo,
+        process.env.GOOGLE_SITE_VERIFICATION || ''
+      );
+
+      if (isNoindexPath(req.path) || seo.robots.includes('noindex')) {
+        res.setHeader('X-Robots-Tag', 'noindex, nofollow');
+      }
+      res.setHeader('Content-Type', 'text/html; charset=utf-8');
+      return res.status(seo.statusCode).send(renderedHtml);
+    } catch {
+      return res.sendFile(indexPath);
+    }
   });
 } else {
   app.get('/', (req, res) => {

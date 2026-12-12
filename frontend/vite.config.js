@@ -1,11 +1,33 @@
 import react from '@vitejs/plugin-react'
-import { defineConfig } from 'vite'
+import { defineConfig, loadEnv } from 'vite'
 
 // https://vite.dev/config/
-export default defineConfig({
-  plugins: [react()],
-  build: {
+export default defineConfig(({ mode }) => {
+  const env = loadEnv(mode, process.cwd(), '')
+  const googleVerification = (env.VITE_GOOGLE_SITE_VERIFICATION || '').trim()
+
+  return {
+    plugins: [
+      react(),
+      {
+        name: 'homexa-seo-env-tags',
+        transformIndexHtml(html) {
+          if (!googleVerification) return html
+          const escaped = googleVerification.replace(/"/g, '&quot;')
+          return html.replace(
+            '</head>',
+            `  <meta name="google-site-verification" content="${escaped}" />\n</head>`
+          )
+        }
+      }
+    ],
+    build: {
     sourcemap: false,
+    modulePreload: {
+      resolveDependencies(_filename, deps) {
+        return deps.filter((dep) => !dep.includes('vendor-leaflet'))
+      }
+    },
     rollupOptions: {
       output: {
         manualChunks(id) {
@@ -41,4 +63,6 @@ export default defineConfig({
       }
     }
   }
+  }
 })
+

@@ -1,5 +1,7 @@
 import { Link } from 'react-router-dom';
 import { LOCAL_MEDIA, handleImageFallback } from '../utils/media';
+import SeoHead from '../components/seo/SeoHead';
+import { getSiteOrigin } from '../utils/seo';
 import { FiArrowRight, FiCheck, FiCompass, FiShield, FiHome } from 'react-icons/fi';
 
 const principles = [
@@ -21,8 +23,21 @@ const principles = [
 ];
 
 const About = () => {
+  const origin = getSiteOrigin();
   return (
     <div className="min-h-screen transition-colors">
+      <SeoHead
+        title="About Homexa — Curated Stays Across India"
+        description="Learn how Homexa verifies independent villas, heritage havelis, and mountain cabins across India with direct host relationships and transparent pricing."
+        canonicalPath="/about"
+        image={LOCAL_MEDIA.aboutJaipur}
+        jsonLd={{
+          '@context': 'https://schema.org',
+          '@type': 'AboutPage',
+          name: 'About Homexa',
+          url: `${origin}/about`,
+        }}
+      />
       {/* Intro split */}
       <section className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 pt-12 pb-16 sm:pt-16 sm:pb-20">
         <div className="grid lg:grid-cols-12 gap-10 lg:gap-12 items-center">

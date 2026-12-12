@@ -83,10 +83,11 @@ const PropertyCard = ({ property, onWishlistToggle }) => {
               <img
                 src={src}
                 alt={`${property.title} photo ${i + 1}`}
-                className={`w-full h-full object-cover transition-opacity duration-300 ${loaded[i] ? 'opacity-100' : 'opacity-0'}`}
+                className={`w-full h-full object-cover transition-opacity duration-300 ${i === 0 || loaded[i] ? 'opacity-100' : 'opacity-0'}`}
                 onLoad={() => setLoaded(l => ({ ...l, [i]: true }))}
                 onError={handleImageFallback(fallbackImg)}
                 loading={i === 0 ? 'eager' : 'lazy'}
+                decoding={i === 0 ? 'sync' : 'async'}
                 draggable={false}
               />
             </div>

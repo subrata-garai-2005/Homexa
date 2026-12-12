@@ -5,6 +5,35 @@ Disallow: /dashboard
 Disallow: /host
 Disallow: /bookings
 Disallow: /profile
+Disallow: /settings
 Disallow: /wishlist
 Disallow: /login
 Disallow: /register
+
+# Allow AI search & citation crawlers
+User-agent: OAI-SearchBot
+Allow: /
+Disallow: /api/
+
+User-agent: PerplexityBot
+Allow: /
+Disallow: /api/
+
+User-agent: Claude-SearchBot
+Allow: /
+Disallow: /api/
+
+# Opt out of AI model training crawlers
+User-agent: GPTBot
+Disallow: /
+
+User-agent: Google-Extended
+Disallow: /
+
+User-agent: ClaudeBot
+Disallow: /
+
+User-agent: Bytespider
+Disallow: /
+
+Sitemap: https://homexa-bqs.pages.dev/sitemap.xml

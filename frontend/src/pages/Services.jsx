@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { LOCAL_MEDIA, handleImageFallback } from '../utils/media';
+import SeoHead from '../components/seo/SeoHead';
 import { FiCheck, FiArrowRight, FiHome, FiMap, FiShield } from 'react-icons/fi';
 
 const collections = [
@@ -90,6 +91,12 @@ const Services = () => {
 
   return (
     <div className="min-h-screen transition-colors">
+      <SeoHead
+        title="Services, Stay Collections & Hosting Pricing"
+        description="Discover curated stay collections across India and transparent hosting plans with zero upfront listing fees and automated Razorpay settlement."
+        canonicalPath="/services"
+        image={LOCAL_MEDIA.servicesManali}
+      />
       {/* Header + Featured editorial photograph */}
       <section className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 pt-12 pb-16 sm:pt-16">
         <div className="grid lg:grid-cols-12 gap-10 items-center">

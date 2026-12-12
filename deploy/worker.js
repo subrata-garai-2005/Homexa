@@ -17,6 +17,458 @@ const HOP_BY_HOP_AND_CF_HEADERS = new Set([
   'cf-connecting-ip',
 ]);
 
+const STATIC_EXT_RE = /\.(js|css|mjs|map|png|jpe?g|webp|avif|gif|svg|ico|woff2?|ttf|eot|json|txt|xml|pdf)$/i;
+
+const PERMANENT_REDIRECTS = new Map([
+  ['/privacy', '/privacy-policy'],
+  ['/terms-and-conditions', '/terms'],
+  ['/cancellation-policy', '/refund-policy'],
+  ['/trip-planner', '/'],
+  ['/host/bookings', '/host'],
+]);
+
+const NOINDEX_PREFIXES = [
+  '/api',
+  '/admin',
+  '/dashboard',
+  '/host',
+  '/bookings',
+  '/profile',
+  '/settings',
+  '/wishlist',
+  '/login',
+  '/register',
+];
+
+const STATIC_PUBLIC_PATHS = [
+  '/',
+  '/properties',
+  '/map',
+  '/services',
+  '/about',
+  '/contact',
+  '/privacy-policy',
+  '/terms',
+  '/refund-policy',
+];
+
+const ROUTE_SEO = {
+  '/': {
+    title: 'Homexa - Vacation Rentals, Luxury Villas & Unique Stays Across India',
+    description:
+      'Book verified coastal villas in Goa, heritage courtyards in Jaipur, cedar cabins in Manali, and Kerala backwater retreats with transparent INR pricing.',
+    canonicalPath: '/',
+    image: '/assets/og-cover.jpg',
+  },
+  '/properties': {
+    title: 'Explore Verified Stays, Villas & Cabins | Homexa',
+    description:
+      'Browse verified vacation rentals, luxury pool villas, boutique apartments, and mountain cabins across India with instant INR checkout.',
+    canonicalPath: '/properties',
+    image: '/assets/og-cover.jpg',
+  },
+  '/map': {
+    title: 'Interactive Stay Map Across India | Homexa',
+    description:
+      'Explore Homexa vacation rentals, villas, and heritage homes on an interactive map with live nightly INR pricing across India.',
+    canonicalPath: '/map',
+    image: '/assets/og-cover.jpg',
+  },
+  '/services': {
+    title: 'Services, Stay Collections & Hosting Pricing | Homexa',
+    description:
+      'Discover curated stay collections across India and transparent hosting plans with zero upfront listing fees and automated Razorpay settlement.',
+    canonicalPath: '/services',
+    image: '/assets/services-manali-chalet.webp',
+  },
+  '/about': {
+    title: 'About Homexa — Curated Stays Across India | Homexa',
+    description:
+      'Learn how Homexa verifies independent villas, heritage havelis, and mountain cabins across India with direct host relationships and transparent pricing.',
+    canonicalPath: '/about',
+    image: '/assets/about-jaipur-courtyard.webp',
+  },
+  '/contact': {
+    title: 'Contact Homexa Support & Hospitality Desk | Homexa',
+    description:
+      'Get in touch with Homexa for group villa bookings, host onboarding, or Razorpay payment and refund support.',
+    canonicalPath: '/contact',
+    image: '/assets/kerala-backwater-villa.webp',
+  },
+  '/privacy-policy': {
+    title: 'Privacy Policy | Homexa',
+    description: 'Read how Homexa collects, protects, and uses account, booking, and Razorpay payment information.',
+    canonicalPath: '/privacy-policy',
+    image: '/assets/og-cover.jpg',
+  },
+  '/terms': {
+    title: 'Terms and Conditions | Homexa',
+    description: 'Review the terms governing stay bookings, guest responsibilities, host obligations, and INR payments on Homexa.',
+    canonicalPath: '/terms',
+    image: '/assets/og-cover.jpg',
+  },
+  '/refund-policy': {
+    title: 'Refund & Cancellation Policy | Homexa',
+    description: 'Clear cancellation windows and Razorpay refund timelines for Homexa stay reservations.',
+    canonicalPath: '/refund-policy',
+    image: '/assets/og-cover.jpg',
+  },
+};
+
+const isNoindexPath = (pathname = '/') =>
+  NOINDEX_PREFIXES.some((prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`));
+
+const escapeHtml = (value = '') =>
+  String(value)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+
+const buildOrgWebsiteJsonLd = (origin) => ({
+  '@context': 'https://schema.org',
+  '@graph': [
+    {
+      '@type': 'Organization',
+      '@id': `${origin}/#organization`,
+      name: 'Homexa',
+      url: `${origin}/`,
+      logo: { '@type': 'ImageObject', url: `${origin}/assets/logo.png` },
+      email: 'subratagarai050@gmail.com',
+      telephone: '+918918808600',
+      address: {
+        '@type': 'PostalAddress',
+        streetAddress: 'Chandrakona Road',
+        addressLocality: 'Paschim Medinipur',
+        addressRegion: 'West Bengal',
+        postalCode: '721253',
+        addressCountry: 'IN',
+      },
+    },
+    {
+      '@type': 'WebSite',
+      '@id': `${origin}/#website`,
+      url: `${origin}/`,
+      name: 'Homexa',
+      publisher: { '@id': `${origin}/#organization` },
+      potentialAction: {
+        '@type': 'SearchAction',
+        target: `${origin}/properties?search={search_term_string}`,
+        'query-input': 'required name=search_term_string',
+      },
+    },
+  ],
+});
+
+const buildPropertyJsonLd = (property, origin) => {
+  if (!property?._id) return null;
+  const url = `${origin}/properties/${property._id}`;
+  const images = (property.images || [])
+    .map((img) => (typeof img === 'string' ? img : img?.url))
+    .filter(Boolean);
+  const city = property.location?.city || '';
+
+  const lodgingNode = {
+    '@type': 'LodgingBusiness',
+    '@id': `${url}#lodging`,
+    name: property.title,
+    description: property.description,
+    url,
+    image: images.length ? images : [`${origin}/assets/og-cover.jpg`],
+    priceRange: property.price ? `₹${property.price}/${property.priceUnit || 'night'}` : undefined,
+    address: {
+      '@type': 'PostalAddress',
+      streetAddress: property.location?.address || '',
+      addressLocality: city,
+      addressRegion: property.location?.state || '',
+      postalCode: property.location?.zipCode || '',
+      addressCountry: property.location?.country || 'India',
+    },
+  };
+
+  if (property.location?.coordinates?.lat && property.location?.coordinates?.lng) {
+    lodgingNode.geo = {
+      '@type': 'GeoCoordinates',
+      latitude: Number(property.location.coordinates.lat),
+      longitude: Number(property.location.coordinates.lng),
+    };
+  }
+
+  if (Number(property.rating?.count) > 0 && Number(property.rating?.average) > 0) {
+    lodgingNode.aggregateRating = {
+      '@type': 'AggregateRating',
+      ratingValue: Number(property.rating.average),
+      reviewCount: Number(property.rating.count),
+      bestRating: 5,
+      worstRating: 1,
+    };
+  }
+
+  const breadcrumbs = [
+    { '@type': 'ListItem', position: 1, name: 'Home', item: `${origin}/` },
+    { '@type': 'ListItem', position: 2, name: 'Stays', item: `${origin}/properties` },
+  ];
+  if (city) {
+    breadcrumbs.push({
+      '@type': 'ListItem',
+      position: 3,
+      name: city,
+      item: `${origin}/properties?city=${encodeURIComponent(city)}`,
+    });
+  }
+  breadcrumbs.push({
+    '@type': 'ListItem',
+    position: city ? 4 : 3,
+    name: property.title,
+    item: url,
+  });
+
+  return {
+    '@context': 'https://schema.org',
+    '@graph': [
+      lodgingNode,
+      { '@type': 'BreadcrumbList', itemListElement: breadcrumbs },
+    ],
+  };
+};
+
+const resolveRouteSeo = (pathname, searchParams, origin, property = null, propertyLookupFailed = false) => {
+  const cleanPath = pathname !== '/' ? pathname.replace(/\/+$/, '') : '/';
+
+  if (isNoindexPath(cleanPath)) {
+    return {
+      statusCode: 200,
+      title: 'Account & Management | Homexa',
+      description: 'Manage your Homexa account, bookings, wishlist, and hosted properties.',
+      canonicalUrl: `${origin}${cleanPath}`,
+      image: `${origin}/assets/og-cover.jpg`,
+      robots: 'noindex, nofollow',
+      jsonLd: null,
+    };
+  }
+
+  if (cleanPath.startsWith('/properties/')) {
+    if (property) {
+      const city = property.location?.city ? `${property.location.city}, ${property.location.state || 'India'}` : 'India';
+      const priceText = property.price ? `₹${Number(property.price).toLocaleString('en-IN')}/${property.priceUnit || 'night'}` : '';
+      const snippet = String(property.description || '').replace(/\s+/g, ' ').trim().slice(0, 145);
+      const firstImage = property.images?.[0]?.url || (typeof property.images?.[0] === 'string' ? property.images[0] : `${origin}/assets/og-cover.jpg`);
+      const absImage = /^https?:\/\//i.test(firstImage) ? firstImage : `${origin}${firstImage.startsWith('/') ? '' : '/'}${firstImage}`;
+      return {
+        statusCode: 200,
+        title: `${property.title} in ${property.location?.city || 'India'} | Homexa`,
+        description: `${priceText ? `${priceText} • ` : ''}${city}. ${snippet}`.slice(0, 160),
+        canonicalUrl: `${origin}/properties/${property._id}`,
+        image: absImage,
+        robots: 'index, follow, max-image-preview:large',
+        jsonLd: buildPropertyJsonLd(property, origin),
+      };
+    }
+
+    if (propertyLookupFailed) {
+      return {
+        statusCode: 404,
+        title: 'Stay Not Found | Homexa',
+        description: 'This stay listing could not be found or is no longer available on Homexa.',
+        canonicalUrl: `${origin}/properties`,
+        image: `${origin}/assets/og-cover.jpg`,
+        robots: 'noindex, nofollow',
+        jsonLd: null,
+      };
+    }
+
+    return {
+      statusCode: 200,
+      title: 'Stay Details | Homexa',
+      description: ROUTE_SEO['/properties'].description,
+      canonicalUrl: `${origin}${cleanPath}`,
+      image: `${origin}/assets/og-cover.jpg`,
+      robots: 'index, follow, max-image-preview:large',
+      jsonLd: null,
+    };
+  }
+
+  if (cleanPath === '/properties') {
+    const city = (searchParams.get('city') || '').trim();
+    const propertyType = (searchParams.get('propertyType') || '').trim();
+    const search = (searchParams.get('search') || '').trim();
+    const pageNum = Number(searchParams.get('page')) || 1;
+
+    const canonicalParams = new URLSearchParams();
+    if (city) canonicalParams.set('city', city);
+    if (propertyType && propertyType !== 'all') canonicalParams.set('propertyType', propertyType);
+    if (pageNum > 1) canonicalParams.set('page', String(pageNum));
+    const qs = canonicalParams.toString();
+
+    const parts = [];
+    if (propertyType && propertyType !== 'all') parts.push(`${propertyType.charAt(0).toUpperCase()}${propertyType.slice(1)} stays`);
+    else parts.push('Verified stays');
+    if (city) parts.push(`in ${city}`);
+    if (pageNum > 1) parts.push(`(Page ${pageNum})`);
+
+    return {
+      statusCode: 200,
+      title: `${parts.join(' ')} | Homexa`,
+      description: city
+        ? `Browse verified ${propertyType && propertyType !== 'all' ? propertyType : 'villas, apartments, and cabins'} in ${city} with instant INR booking on Homexa.`
+        : ROUTE_SEO['/properties'].description,
+      canonicalUrl: `${origin}/properties${qs ? `?${qs}` : ''}`,
+      image: `${origin}/assets/og-cover.jpg`,
+      robots: search ? 'noindex, follow' : 'index, follow, max-image-preview:large',
+      jsonLd: {
+        '@context': 'https://schema.org',
+        '@type': 'CollectionPage',
+        name: parts.join(' '),
+        url: `${origin}/properties${qs ? `?${qs}` : ''}`,
+      },
+    };
+  }
+
+  const preset = ROUTE_SEO[cleanPath];
+  if (preset) {
+    let jsonLd = null;
+    if (cleanPath === '/') jsonLd = buildOrgWebsiteJsonLd(origin);
+    else if (cleanPath === '/about') {
+      jsonLd = { '@context': 'https://schema.org', '@type': 'AboutPage', name: 'About Homexa', url: `${origin}/about` };
+    } else if (cleanPath === '/contact') {
+      jsonLd = { '@context': 'https://schema.org', '@type': 'ContactPage', name: 'Contact Homexa', url: `${origin}/contact` };
+    }
+    return {
+      statusCode: 200,
+      title: preset.title,
+      description: preset.description,
+      canonicalUrl: `${origin}${preset.canonicalPath}`,
+      image: `${origin}${preset.image}`,
+      robots: 'index, follow, max-image-preview:large',
+      jsonLd,
+    };
+  }
+
+  return {
+    statusCode: 404,
+    title: 'Page Not Found | Homexa',
+    description: 'The requested page could not be found on Homexa.',
+    canonicalUrl: `${origin}/`,
+    image: `${origin}/assets/og-cover.jpg`,
+    robots: 'noindex, nofollow',
+    jsonLd: null,
+  };
+};
+
+const injectSeoIntoHtml = (html, seo, googleSiteVerification = '') => {
+  const safeTitle = escapeHtml(seo.title);
+  const safeDesc = escapeHtml(seo.description);
+  const safeCanonical = escapeHtml(seo.canonicalUrl);
+  const safeImage = escapeHtml(seo.image);
+  const safeRobots = escapeHtml(seo.robots || 'index, follow');
+
+  const metaTags = [
+    `<meta name="description" content="${safeDesc}" />`,
+    `<meta name="robots" content="${safeRobots}" />`,
+    `<link rel="canonical" href="${safeCanonical}" />`,
+    `<meta property="og:site_name" content="Homexa" />`,
+    `<meta property="og:type" content="website" />`,
+    `<meta property="og:title" content="${safeTitle}" />`,
+    `<meta property="og:description" content="${safeDesc}" />`,
+    `<meta property="og:url" content="${safeCanonical}" />`,
+    `<meta property="og:image" content="${safeImage}" />`,
+    `<meta name="twitter:card" content="summary_large_image" />`,
+    `<meta name="twitter:title" content="${safeTitle}" />`,
+    `<meta name="twitter:description" content="${safeDesc}" />`,
+    `<meta name="twitter:image" content="${safeImage}" />`,
+  ];
+
+  if (googleSiteVerification) {
+    metaTags.push(`<meta name="google-site-verification" content="${escapeHtml(googleSiteVerification)}" />`);
+  }
+
+  if (seo.jsonLd) {
+    const serialized = JSON.stringify(seo.jsonLd).replace(/</g, '\\u003c');
+    metaTags.push(`<script id="homexa-jsonld" type="application/ld+json">${serialized}</script>`);
+  }
+
+  let output = html
+    .replace(/<title>[\s\S]*?<\/title>/i, `<title>${safeTitle}</title>`)
+    .replace(/<meta\s+name=["']description["'][^>]*>\s*/gi, '')
+    .replace(/<meta\s+name=["']robots["'][^>]*>\s*/gi, '')
+    .replace(/<link\s+rel=["']canonical["'][^>]*>\s*/gi, '')
+    .replace(/<meta\s+property=["']og:[^"']+["'][^>]*>\s*/gi, '')
+    .replace(/<meta\s+name=["']twitter:[^"']+["'][^>]*>\s*/gi, '')
+    .replace(/<meta\s+name=["']google-site-verification["'][^>]*>\s*/gi, '')
+    .replace(/<script\s+id=["']homexa-jsonld["'][^>]*>[\s\S]*?<\/script>\s*/gi, '');
+
+  return output.replace('</head>', `  ${metaTags.join('\n  ')}\n</head>`);
+};
+
+const applyStandardSecurityHeaders = (headers, pathname) => {
+  const out = new Headers(headers);
+  out.set('X-Frame-Options', 'DENY');
+  out.set('X-Content-Type-Options', 'nosniff');
+  out.set('Referrer-Policy', 'strict-origin-when-cross-origin');
+  out.set('Permissions-Policy', 'camera=(), microphone=(), geolocation=(self)');
+  out.set('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');
+  if (pathname.startsWith('/assets/') || pathname.startsWith('/fonts/')) {
+    out.set('Cache-Control', 'public, max-age=31536000, immutable');
+  }
+  if (isNoindexPath(pathname)) {
+    out.set('X-Robots-Tag', 'noindex, nofollow');
+  }
+  return out;
+};
+
+const buildFallbackRobotsTxt = (origin) =>
+  [
+    'User-agent: *',
+    'Disallow: /api/',
+    'Disallow: /admin',
+    'Disallow: /dashboard',
+    'Disallow: /host',
+    'Disallow: /bookings',
+    'Disallow: /profile',
+    'Disallow: /settings',
+    'Disallow: /wishlist',
+    'Disallow: /login',
+    'Disallow: /register',
+    '',
+    '# Allow AI search & citation crawlers',
+    'User-agent: OAI-SearchBot',
+    'Allow: /',
+    'Disallow: /api/',
+    '',
+    'User-agent: PerplexityBot',
+    'Allow: /',
+    'Disallow: /api/',
+    '',
+    'User-agent: Claude-SearchBot',
+    'Allow: /',
+    'Disallow: /api/',
+    '',
+    '# Opt out of AI model training crawlers',
+    'User-agent: GPTBot',
+    'Disallow: /',
+    '',
+    'User-agent: Google-Extended',
+    'Disallow: /',
+    '',
+    'User-agent: ClaudeBot',
+    'Disallow: /',
+    '',
+    'User-agent: Bytespider',
+    'Disallow: /',
+    '',
+    `Sitemap: ${origin}/sitemap.xml`,
+    '',
+  ].join('\n');
+
+const buildFallbackSitemapXml = (origin) => {
+  const today = new Date().toISOString().split('T')[0];
+  const entries = STATIC_PUBLIC_PATHS.map(
+    (p) => `  <url>\n    <loc>${escapeHtml(`${origin}${p}`)}</loc>\n    <lastmod>${today}</lastmod>\n  </url>`
+  ).join('\n');
+  return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${entries}\n</urlset>`;
+};
+
 const buildForwardHeaders = (request, url, env) => {
   const forwardHeaders = new Headers();
   for (const [key, value] of request.headers.entries()) {
@@ -46,7 +498,11 @@ const getEdgeCacheConfig = (request, normalizedPath) => {
   if ((request.method !== 'GET' && request.method !== 'HEAD') || request.headers.get('Authorization')) {
     return null;
   }
-  if (normalizedPath === '/api/properties' || /^\/api\/properties\/[^/]+$/.test(normalizedPath)) {
+  if (
+    normalizedPath === '/api/properties' ||
+    /^\/api\/properties\/[^/]+$/.test(normalizedPath) ||
+    /^\/api\/seo\/property\/[^/]+$/.test(normalizedPath)
+  ) {
     // Keep stale edge cache for 1 year so public catalog/details survive long idle periods
     return { freshTtlSec: 120, staleTtlSec: 31536000 };
   }
@@ -105,6 +561,59 @@ const isSensitiveStaticPath = (pathname) => {
   return false;
 };
 
+const fetchPropertySeoMeta = async (propertyId, url, env) => {
+  const backendBase = (env?.BACKEND_URL || '').replace(/\/+$/, '');
+  if (!backendBase || !/^[a-f\d]{24}$/i.test(propertyId)) {
+    return { property: null, notFound: false };
+  }
+
+  const edgeCache = typeof caches !== 'undefined' && caches.default ? caches.default : null;
+  const cacheReq = new Request(`${url.origin}/api/seo/property/${propertyId}`, { method: 'GET' });
+  if (edgeCache) {
+    const cached = await edgeCache.match(cacheReq).catch(() => null);
+    if (cached && cached.status === 200) {
+      const data = await cached.json().catch(() => null);
+      if (data?.property) return { property: data.property, notFound: false };
+    }
+  }
+
+  try {
+    const upstreamRes = await fetch(`${backendBase}/api/seo/property/${propertyId}`, {
+      method: 'GET',
+      headers: {
+        Accept: 'application/json',
+        'X-Forwarded-Host': url.host,
+        'X-Forwarded-Proto': 'https',
+        ...(env?.PROXY_SECRET ? { 'X-Homexa-Proxy-Secret': env.PROXY_SECRET } : {}),
+      },
+    });
+    if (upstreamRes.status === 404) {
+      return { property: null, notFound: true };
+    }
+    if (upstreamRes.status === 200) {
+      const cloned = upstreamRes.clone();
+      const data = await upstreamRes.json().catch(() => null);
+      if (data?.property) {
+        if (edgeCache) {
+          await edgeCache
+            .put(
+              cacheReq,
+              new Response(cloned.body, {
+                status: 200,
+                headers: { 'Content-Type': 'application/json', 'Cache-Control': 'public, max-age=120' },
+              })
+            )
+            .catch(() => {});
+        }
+        return { property: data.property, notFound: false };
+      }
+    }
+  } catch {
+    // Graceful fallback if backend is sleeping
+  }
+  return { property: null, notFound: false };
+};
+
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
@@ -156,6 +665,7 @@ export default {
         if (cached) {
           const cachedHeaders = withCorsHeaders(cached.headers, allowedOrigin);
           cachedHeaders.set('X-Edge-Cache', 'HIT');
+          cachedHeaders.set('X-Robots-Tag', 'noindex, nofollow');
           return new Response(request.method === 'HEAD' ? null : cached.body, {
             status: cached.status,
             statusText: cached.statusText,
@@ -172,7 +682,7 @@ export default {
           }),
           {
             status: 503,
-            headers: withCorsHeaders({ 'Content-Type': 'application/json' }, allowedOrigin),
+            headers: withCorsHeaders({ 'Content-Type': 'application/json', 'X-Robots-Tag': 'noindex, nofollow' }, allowedOrigin),
           }
         );
       }
@@ -196,6 +706,7 @@ export default {
         if (!stale) return null;
         const staleHeaders = withCorsHeaders(stale.headers, allowedOrigin);
         staleHeaders.set('X-Edge-Cache', 'STALE');
+        staleHeaders.set('X-Robots-Tag', 'noindex, nofollow');
         return new Response(request.method === 'HEAD' ? null : stale.body, {
           status: stale.status,
           statusText: stale.statusText,
@@ -248,7 +759,7 @@ export default {
             response.status === 429
               ? 'Server is busy waking up. Please try again in a few seconds.'
               : 'Backend server is waking up or temporarily unavailable. Please try again in a moment.';
-          const errHeaders = withCorsHeaders({ 'Content-Type': 'application/json' }, allowedOrigin);
+          const errHeaders = withCorsHeaders({ 'Content-Type': 'application/json', 'X-Robots-Tag': 'noindex, nofollow' }, allowedOrigin);
           if (response.status === 429) {
             errHeaders.set('Retry-After', retryAfter || '5');
           }
@@ -266,6 +777,7 @@ export default {
         }
 
         const resHeaders = withCorsHeaders(response.headers, allowedOrigin);
+        resHeaders.set('X-Robots-Tag', 'noindex, nofollow');
         const finalResponse = new Response(request.method === 'HEAD' ? null : response.body, {
           status: response.status,
           statusText: response.statusText,
@@ -303,7 +815,7 @@ export default {
           }),
           {
             status: 502,
-            headers: withCorsHeaders({ 'Content-Type': 'application/json' }, allowedOrigin),
+            headers: withCorsHeaders({ 'Content-Type': 'application/json', 'X-Robots-Tag': 'noindex, nofollow' }, allowedOrigin),
           }
         );
       }
@@ -316,7 +828,107 @@ export default {
       });
     }
 
-    // 2. Serve static frontend files (React SPA)
-    return env.ASSETS.fetch(request);
+    // 2. Trailing slash 301 normalization & canonical legacy route 301 redirects
+    if (request.method === 'GET' || request.method === 'HEAD') {
+      if (normalizedPath.length > 1 && normalizedPath.endsWith('/')) {
+        const target = `${url.origin}${normalizedPath.slice(0, -1) || '/'}${url.search}`;
+        return Response.redirect(target, 301);
+      }
+      const redirectTarget = PERMANENT_REDIRECTS.get(normalizedPath);
+      if (redirectTarget) {
+        return Response.redirect(`${url.origin}${redirectTarget}${url.search}`, 301);
+      }
+    }
+
+    // 3. Dynamic robots.txt & sitemap.xml
+    if (normalizedPath === '/robots.txt' && (request.method === 'GET' || request.method === 'HEAD')) {
+      const robotsTxt = buildFallbackRobotsTxt(url.origin);
+      return new Response(request.method === 'HEAD' ? null : robotsTxt, {
+        status: 200,
+        headers: {
+          'Content-Type': 'text/plain; charset=utf-8',
+          'Cache-Control': 'public, max-age=3600',
+        },
+      });
+    }
+
+    if (normalizedPath === '/sitemap.xml' && (request.method === 'GET' || request.method === 'HEAD')) {
+      if (backendBase) {
+        try {
+          const upstreamSitemap = await fetch(`${backendBase}/sitemap.xml`, {
+            method: request.method,
+            headers: {
+              'X-Forwarded-Host': url.host,
+              'X-Forwarded-Proto': 'https',
+              ...(env?.PROXY_SECRET ? { 'X-Homexa-Proxy-Secret': env.PROXY_SECRET } : {}),
+            },
+          });
+          if (upstreamSitemap.ok) {
+            return new Response(request.method === 'HEAD' ? null : upstreamSitemap.body, {
+              status: 200,
+              headers: {
+                'Content-Type': 'application/xml; charset=utf-8',
+                'Cache-Control': 'public, max-age=300, s-maxage=3600',
+              },
+            });
+          }
+        } catch {
+          // Fall back to static routes sitemap
+        }
+      }
+      const fallbackXml = buildFallbackSitemapXml(url.origin);
+      return new Response(request.method === 'HEAD' ? null : fallbackXml, {
+        status: 200,
+        headers: {
+          'Content-Type': 'application/xml; charset=utf-8',
+          'Cache-Control': 'public, max-age=300',
+        },
+      });
+    }
+
+    // 4. Serve static assets or SPA HTML with edge-injected per-route & per-property SEO tags
+    let assetRes = await env.ASSETS.fetch(request);
+    const isAssetFile = STATIC_EXT_RE.test(normalizedPath);
+    const isHtmlMethod = request.method === 'GET' || request.method === 'HEAD';
+
+    if (isHtmlMethod && !isAssetFile && (assetRes.status === 404 || (assetRes.headers.get('content-type') || '').includes('text/html'))) {
+      if (assetRes.status === 404) {
+        assetRes = await env.ASSETS.fetch(new Request(`${url.origin}/index.html`, { method: 'GET' }));
+      }
+
+      const contentType = assetRes.headers.get('content-type') || '';
+      if (contentType.includes('text/html')) {
+        const htmlTemplate = await assetRes.text();
+        let property = null;
+        let notFound = false;
+
+        const propMatch = normalizedPath.match(/^\/properties\/([^/]+)$/);
+        if (propMatch) {
+          const lookup = await fetchPropertySeoMeta(propMatch[1], url, env);
+          property = lookup.property;
+          notFound = lookup.notFound;
+        }
+
+        const seo = resolveRouteSeo(normalizedPath, url.searchParams, url.origin, property, notFound);
+        const renderedHtml = injectSeoIntoHtml(htmlTemplate, seo, env?.GOOGLE_SITE_VERIFICATION || '');
+        const headers = applyStandardSecurityHeaders(assetRes.headers, normalizedPath);
+        headers.set('Content-Type', 'text/html; charset=utf-8');
+        headers.delete('Content-Length');
+        if (seo.robots.includes('noindex')) {
+          headers.set('X-Robots-Tag', 'noindex, nofollow');
+        }
+        return new Response(request.method === 'HEAD' ? null : renderedHtml, {
+          status: seo.statusCode,
+          headers,
+        });
+      }
+    }
+
+    const headers = applyStandardSecurityHeaders(assetRes.headers, normalizedPath);
+    return new Response(request.method === 'HEAD' ? null : assetRes.body, {
+      status: assetRes.status,
+      statusText: assetRes.statusText,
+      headers,
+    });
   },
 };

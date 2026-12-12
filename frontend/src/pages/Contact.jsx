@@ -4,6 +4,8 @@ import api from '../api/axios';
 import { toast } from '../utils/toast';
 import { LOCAL_MEDIA, handleImageFallback } from '../utils/media';
 import { SITE_CONTACT } from '../data/siteInfo';
+import SeoHead from '../components/seo/SeoHead';
+import { getSiteOrigin } from '../utils/seo';
 import { FiMail, FiPhone, FiMapPin, FiClock, FiSend, FiCheckCircle } from 'react-icons/fi';
 
 const Contact = () => {
@@ -38,8 +40,22 @@ const Contact = () => {
     }
   };
 
+  const origin = getSiteOrigin();
+
   return (
     <div className="min-h-screen transition-colors">
+      <SeoHead
+        title="Contact Homexa Support & Hospitality Desk"
+        description="Get in touch with Homexa for group villa bookings, host onboarding, or Razorpay payment and refund support."
+        canonicalPath="/contact"
+        image={LOCAL_MEDIA.keralaBackwater}
+        jsonLd={{
+          '@context': 'https://schema.org',
+          '@type': 'ContactPage',
+          name: 'Contact Homexa',
+          url: `${origin}/contact`,
+        }}
+      />
       <div className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 py-12 sm:py-16">
         <div className="max-w-2xl mb-10">
           <p className="text-xs font-medium text-primary-600 dark:text-primary-400 mb-2">Contact us</p>

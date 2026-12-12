@@ -1,20 +1,23 @@
-import { useEffect, useState } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { lazy, Suspense, useEffect, useState, useMemo } from 'react';
+import { Link, useSearchParams } from 'react-router-dom';
 import { useDispatch, useSelector } from 'react-redux';
 import { fetchProperties, setFilters, clearFilters } from '../../store/slices/propertySlice';
 import PropertyCard from '../../components/property/PropertyCard';
 import SearchFilters from '../../components/property/SearchFilters';
-import PropertyMap from '../../components/map/PropertyMap';
+import SeoHead from '../../components/seo/SeoHead';
+import { getSiteOrigin } from '../../utils/seo';
 import { FiGrid, FiMap, FiLoader, FiHome } from 'react-icons/fi';
+
+const PropertyMap = lazy(() => import('../../components/map/PropertyMap'));
 
 const Properties = () => {
   const dispatch = useDispatch();
   const { properties, loading, pagination, filters } = useSelector(s => s.properties);
   const [searchParams, setSearchParams] = useSearchParams();
   const [viewMode, setViewMode] = useState('grid'); // grid | map
-  const [page, setPage] = useState(1);
 
   const searchKey = searchParams.toString();
+  const page = Math.max(1, Number(searchParams.get('page')) || 1);
 
   // Sync URL query params into Redux filters only when the URL query itself changes
   useEffect(() => {
@@ -38,20 +41,68 @@ const Properties = () => {
     return () => clearTimeout(timer);
   }, [dispatch, page, filters]);
 
+  const buildPageHref = (targetPage) => {
+    const next = new URLSearchParams(searchKey);
+    if (targetPage <= 1) next.delete('page');
+    else next.set('page', String(targetPage));
+    const qs = next.toString();
+    return qs ? `/properties?${qs}` : '/properties';
+  };
+
   const handleClearAll = () => {
-    setPage(1);
     dispatch(clearFilters());
     if (searchKey) setSearchParams({});
   };
 
   const handleSearch = () => {
-    setPage(1);
+    if (searchParams.has('page')) {
+      const next = new URLSearchParams(searchParams);
+      next.delete('page');
+      setSearchParams(next);
+    }
   };
 
-  const handlePageChange = (newPage) => {
-    setPage(newPage);
+  const handlePageClick = () => {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
+
+  const seoMeta = useMemo(() => {
+    const city = (filters.city || '').trim();
+    const propertyType = (filters.propertyType || 'all').trim();
+    const search = (filters.search || '').trim();
+
+    const canonicalParams = new URLSearchParams();
+    if (city) canonicalParams.set('city', city);
+    if (propertyType && propertyType !== 'all') canonicalParams.set('propertyType', propertyType);
+    if (page > 1) canonicalParams.set('page', String(page));
+    const qs = canonicalParams.toString();
+    const canonicalPath = `/properties${qs ? `?${qs}` : ''}`;
+
+    const parts = [];
+    if (propertyType && propertyType !== 'all') {
+      parts.push(`${propertyType.charAt(0).toUpperCase()}${propertyType.slice(1)} stays`);
+    } else {
+      parts.push('Verified stays');
+    }
+    if (city) parts.push(`in ${city}`);
+    if (page > 1) parts.push(`(Page ${page})`);
+
+    const origin = getSiteOrigin();
+    return {
+      title: parts.join(' '),
+      description: city
+        ? `Browse verified ${propertyType !== 'all' ? propertyType : 'villas, apartments, and cabins'} in ${city} with instant INR booking on Homexa.`
+        : 'Browse verified vacation rentals, luxury pool villas, boutique apartments, and mountain cabins across India with instant INR checkout.',
+      canonicalPath,
+      noindex: Boolean(search),
+      jsonLd: {
+        '@context': 'https://schema.org',
+        '@type': 'CollectionPage',
+        name: parts.join(' '),
+        url: `${origin}${canonicalPath}`,
+      },
+    };
+  }, [filters.city, filters.propertyType, filters.search, page]);
 
   const getPaginationPages = () => {
     if (!pagination?.pages) return [];
@@ -69,6 +120,13 @@ const Properties = () => {
 
   return (
     <div className="min-h-screen transition-colors duration-150">
+      <SeoHead
+        title={seoMeta.title}
+        description={seoMeta.description}
+        canonicalPath={seoMeta.canonicalPath}
+        noindex={seoMeta.noindex}
+        jsonLd={seoMeta.jsonLd}
+      />
       <div className="bg-[#fdfbf7]/95 dark:bg-[#1c1a18]/95 backdrop-blur-md border-b border-[#1f1b16]/10 dark:border-[#efe9de]/10 sticky top-16 z-30 transition-colors">
         <div className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 py-5">
           <SearchFilters onSearch={handleSearch} />
@@ -141,37 +199,51 @@ const Properties = () => {
             )}
 
             {pagination && pagination.pages > 1 && (
-              <div className="flex justify-center items-center gap-2 mt-12">
-                <button
-                  disabled={page === 1}
-                  onClick={() => handlePageChange(page - 1)}
-                  className="btn-secondary !py-2 !px-4 text-sm disabled:opacity-50 cursor-pointer"
-                >
-                  Previous
-                </button>
+              <nav aria-label="Pagination" className="flex justify-center items-center gap-2 mt-12">
+                {page > 1 ? (
+                  <Link
+                    to={buildPageHref(page - 1)}
+                    onClick={handlePageClick}
+                    className="btn-secondary !py-2 !px-4 text-sm"
+                  >
+                    Previous
+                  </Link>
+                ) : (
+                  <span aria-disabled="true" className="btn-secondary !py-2 !px-4 text-sm opacity-50 cursor-not-allowed">
+                    Previous
+                  </span>
+                )}
                 <div className="flex gap-1">
                   {getPaginationPages().map((pageNum) => (
-                    <button
+                    <Link
                       key={pageNum}
-                      onClick={() => handlePageChange(pageNum)}
-                      className={`w-9 h-9 rounded-lg text-sm font-medium tabular-nums cursor-pointer transition-colors ${
+                      to={buildPageHref(pageNum)}
+                      onClick={handlePageClick}
+                      aria-current={page === pageNum ? 'page' : undefined}
+                      className={`w-9 h-9 rounded-lg text-sm font-medium tabular-nums inline-flex items-center justify-center transition-colors ${
                         page === pageNum
                           ? 'bg-[#1f1b16] dark:bg-[#efe9de] text-[#efe9de] dark:text-[#1f1b16]'
                           : 'bg-[#fdfbf7] dark:bg-[#1c1a18] text-[#5e554a] dark:text-[#aaa398] border border-[#1f1b16]/10 dark:border-[#efe9de]/10 hover:bg-[#efe9df] dark:hover:bg-[#262421]'
                       }`}
                     >
                       {pageNum}
-                    </button>
+                    </Link>
                   ))}
                 </div>
-                <button
-                  disabled={page === pagination.pages}
-                  onClick={() => handlePageChange(page + 1)}
-                  className="btn-secondary !py-2 !px-4 text-sm disabled:opacity-50 cursor-pointer"
-                >
-                  Next
-                </button>
-              </div>
+                {page < pagination.pages ? (
+                  <Link
+                    to={buildPageHref(page + 1)}
+                    onClick={handlePageClick}
+                    className="btn-secondary !py-2 !px-4 text-sm"
+                  >
+                    Next
+                  </Link>
+                ) : (
+                  <span aria-disabled="true" className="btn-secondary !py-2 !px-4 text-sm opacity-50 cursor-not-allowed">
+                    Next
+                  </span>
+                )}
+              </nav>
             )}
           </>
         ) : (
@@ -182,7 +254,9 @@ const Properties = () => {
               </div>
             </div>
             <div className="lg:col-span-2 order-1 lg:order-2 lg:sticky lg:top-[180px] h-fit">
-              <PropertyMap properties={properties} height="700px" />
+              <Suspense fallback={<div className="h-[700px] rounded-2xl shimmer" />}>
+                <PropertyMap properties={properties} height="700px" />
+              </Suspense>
             </div>
           </div>
         )}

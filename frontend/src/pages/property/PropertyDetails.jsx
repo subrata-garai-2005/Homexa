@@ -1,12 +1,16 @@
-import { useEffect, useState, useMemo } from 'react';
+import { lazy, Suspense, useEffect, useState, useMemo } from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
 import { useDispatch, useSelector } from 'react-redux';
 import { fetchPropertyById, setSelectedProperty, invalidatePropertiesCache } from '../../store/slices/propertySlice';
 import { toggleWishlist } from '../../store/slices/authSlice';
 import api from '../../api/axios';
-import PropertyMap from '../../components/map/PropertyMap';
 import PhotoLightbox from '../../components/property/PhotoLightbox';
 import DateRangePicker from '../../components/property/DateRangePicker';
+
+const PropertyMap = lazy(() => import('../../components/map/PropertyMap'));
+import SeoHead from '../../components/seo/SeoHead';
+import { buildPropertyJsonLd } from '../../utils/seo';
+import { loadRazorpayCheckout } from '../../utils/loadRazorpay';
 import { toast } from '../../utils/toast';
 import { getAvatarDataUri, getFallbackImageByKey, handleImageFallback } from '../../utils/media';
 import {
@@ -458,6 +462,7 @@ const PropertyDetails = () => {
             }
           }
         };
+        await loadRazorpayCheckout();
         if (!window.Razorpay) {
           toast.error('Payment gateway could not be loaded. Please check your internet connection.');
           setBookingLoading(false);
@@ -503,6 +508,12 @@ const PropertyDetails = () => {
   if (!property) {
     return (
       <div className="max-w-xl mx-auto px-4 py-24 text-center">
+        <SeoHead
+          title="Stay Not Found"
+          description="This stay listing could not be found or is no longer available on Homexa."
+          canonicalPath="/properties"
+          noindex
+        />
         <div className="w-12 h-12 rounded-xl bg-[#efe9df] dark:bg-[#262421] text-[#7b7266] dark:text-[#8a847a] flex items-center justify-center mx-auto mb-4">
           <FiHome className="w-6 h-6" />
         </div>
@@ -530,10 +541,44 @@ const PropertyDetails = () => {
 
   const images = property.images || [];
   const totalGuests = guests.adults + guests.children;
+  const city = property.location?.city || '';
+  const state = property.location?.state || 'India';
+  const primaryImgUrl = getImageUrl(images[0]) || '/assets/og-cover.jpg';
+  const seoDescription = `${property.price ? `₹${Number(property.price).toLocaleString('en-IN')}/${property.priceUnit || 'night'} • ` : ''}${city ? `${city}, ${state}. ` : ''}${String(property.description || '').replace(/\s+/g, ' ').trim()}`.slice(0, 160);
 
   return (
     <div className="min-h-screen transition-colors">
+      <SeoHead
+        title={`${property.title}${city ? ` in ${city}` : ''}`}
+        description={seoDescription}
+        canonicalPath={`/properties/${property._id}`}
+        image={primaryImgUrl}
+        jsonLd={buildPropertyJsonLd(property)}
+      />
       <div className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 py-6">
+        {/* Breadcrumb navigation */}
+        <nav aria-label="Breadcrumb" className="mb-4 text-xs sm:text-sm text-[#7b7266] dark:text-[#8a847a]">
+          <ol className="flex flex-wrap items-center gap-1.5">
+            <li><Link to="/" className="hover:text-[#1f1b16] dark:hover:text-[#efe9de]">Home</Link></li>
+            <li aria-hidden="true">/</li>
+            <li><Link to="/properties" className="hover:text-[#1f1b16] dark:hover:text-[#efe9de]">Stays</Link></li>
+            {city && (
+              <>
+                <li aria-hidden="true">/</li>
+                <li>
+                  <Link to={`/properties?city=${encodeURIComponent(city)}`} className="hover:text-[#1f1b16] dark:hover:text-[#efe9de]">
+                    {city}
+                  </Link>
+                </li>
+              </>
+            )}
+            <li aria-hidden="true">/</li>
+            <li aria-current="page" className="text-[#1f1b16] dark:text-[#efe9de] font-medium truncate max-w-[260px]">
+              {property.title}
+            </li>
+          </ol>
+        </nav>
+
         {/* Header */}
         <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4 mb-6">
           <div>
@@ -660,7 +705,9 @@ const PropertyDetails = () => {
             <div className="pb-8 border-b border-gray-200 dark:border-gray-800">
               <h3 className="font-semibold text-[20px] mb-4 text-gray-900 dark:text-white">Where you’ll be</h3>
               <p className="text-gray-600 dark:text-gray-400 mb-4">{property.location?.address}, {property.location?.city}, {property.location?.state}</p>
-              <PropertyMap properties={[property]} height="400px" zoom={13} center={[property.location?.coordinates?.lat || 20.59, property.location?.coordinates?.lng || 78.96]} />
+              <Suspense fallback={<div className="h-[400px] rounded-2xl shimmer" />}>
+                <PropertyMap properties={[property]} height="400px" zoom={13} center={[property.location?.coordinates?.lat || 20.59, property.location?.coordinates?.lng || 78.96]} />
+              </Suspense>
             </div>
 
             {/* Feature 1: Modern Real Reviews & Ratings System */}
@@ -1216,6 +1263,33 @@ const PropertyDetails = () => {
             </div>
           </div>
         </div>
+
+        {/* Contextual Internal Linking Strip */}
+        <section aria-label="Explore related stays" className="mt-12 pt-8 border-t border-[#1f1b16]/10 dark:border-[#efe9de]/10 flex flex-wrap items-center justify-between gap-4">
+          <div>
+            <h2 className="font-display text-lg font-medium text-[#1f1b16] dark:text-[#efe9de]">
+              Keep exploring verified stays
+            </h2>
+            <p className="text-sm text-[#5e554a] dark:text-[#aaa398]">
+              Compare availability, pricing, and map locations across India.
+            </p>
+          </div>
+          <div className="flex flex-wrap gap-2.5">
+            {city && (
+              <Link to={`/properties?city=${encodeURIComponent(city)}`} className="btn-secondary text-sm">
+                More stays in {city}
+              </Link>
+            )}
+            {property.propertyType && (
+              <Link to={`/properties?propertyType=${encodeURIComponent(property.propertyType)}`} className="btn-secondary text-sm capitalize">
+                Browse {property.propertyType}s
+              </Link>
+            )}
+            <Link to="/map" className="btn-ghost text-sm">
+              View stay map
+            </Link>
+          </div>
+        </section>
 
         {/* Sticky Mobile Booking Bottom Bar (Airbnb style) */}
         <div className="lg:hidden fixed bottom-0 left-0 right-0 z-40 bg-white/95 dark:bg-gray-900/95 backdrop-blur-md border-t border-gray-200 dark:border-gray-800 px-4 py-3 shadow-[0_-4px_25px_rgba(0,0,0,0.08)] dark:shadow-[0_-4px_25px_rgba(0,0,0,0.4)] flex items-center justify-between">

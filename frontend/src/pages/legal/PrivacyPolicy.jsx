@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom';
 import { SITE_CONTACT } from '../../data/siteInfo';
+import SeoHead from '../../components/seo/SeoHead';
 
 const sections = [
   {
@@ -43,6 +44,11 @@ const sections = [
 const PrivacyPolicy = () => {
   return (
     <div className="min-h-screen transition-colors">
+      <SeoHead
+        title="Privacy Policy"
+        description="Read how Homexa collects, protects, and uses account, booking, and Razorpay payment information."
+        canonicalPath="/privacy-policy"
+      />
       <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-12 sm:py-16 space-y-8">
         <div>
           <p className="text-xs font-medium text-primary-600 dark:text-primary-400 mb-2">Legal</p>

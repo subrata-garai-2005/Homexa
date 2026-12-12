@@ -1,11 +1,12 @@
 export const LOCAL_MEDIA = {
-  heroGoa: '/assets/hero-goa-villa.jpg',
-  aboutJaipur: '/assets/about-jaipur-courtyard.jpg',
-  servicesManali: '/assets/services-manali-chalet.jpg',
-  keralaBackwater: '/assets/kerala-backwater-villa.jpg',
-  notFoundCabin: '/assets/notfound-cabin.jpg',
+  heroGoa: '/assets/hero-goa-villa.webp',
+  aboutJaipur: '/assets/about-jaipur-courtyard.webp',
+  servicesManali: '/assets/services-manali-chalet.webp',
+  keralaBackwater: '/assets/kerala-backwater-villa.webp',
+  notFoundCabin: '/assets/notfound-cabin.webp',
   defaultStay: '/assets/property2.webp',
-  logo: '/assets/logo.png'
+  logo: '/assets/logo.png',
+  ogCover: '/assets/og-cover.jpg'
 };
 
 const FALLBACK_POOL = [

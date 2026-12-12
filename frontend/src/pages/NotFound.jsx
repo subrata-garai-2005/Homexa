@@ -1,9 +1,16 @@
 import { Link } from 'react-router-dom';
 import { FiArrowLeft, FiCompass, FiMail } from 'react-icons/fi';
 import { LOCAL_MEDIA, handleImageFallback } from '../utils/media';
+import SeoHead from '../components/seo/SeoHead';
 
 const NotFound = () => (
   <section className="min-h-[78vh] flex items-center justify-center px-4 py-16">
+    <SeoHead
+      title="Page Not Found"
+      description="The requested page could not be found on Homexa."
+      canonicalPath="/"
+      noindex
+    />
     <div className="max-w-3xl w-full card grid md:grid-cols-2 overflow-hidden animate-scale-in">
       <div className="relative h-56 md:h-auto bg-[#161513]">
         <img

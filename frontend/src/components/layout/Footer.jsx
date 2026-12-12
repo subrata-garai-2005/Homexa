@@ -1,7 +1,9 @@
 import { Link } from 'react-router-dom';
+import { useSelector } from 'react-redux';
 import { FiGithub, FiTwitter, FiInstagram } from 'react-icons/fi';
 
 const Footer = () => {
+  const { isAuthenticated } = useSelector(s => s.auth);
   return (
     <footer className="bg-[#fdfbf7] dark:bg-[#1c1a18] border-t border-[#1f1b16]/10 dark:border-[#efe9de]/10 mt-16 transition-colors">
       <div className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 py-12">
@@ -32,13 +34,24 @@ const Footer = () => {
           </div>
 
           <div>
-            <p className="font-medium text-sm mb-3 text-[#1f1b16] dark:text-[#efe9de]">Account</p>
-            <ul className="space-y-2 text-sm text-[#5e554a] dark:text-[#aaa398]">
-              <li><Link to="/dashboard" className="hover:text-[#1f1b16] dark:hover:text-[#efe9de]">User dashboard</Link></li>
-              <li><Link to="/bookings" className="hover:text-[#1f1b16] dark:hover:text-[#efe9de]">My trips</Link></li>
-              <li><Link to="/host" className="hover:text-[#1f1b16] dark:hover:text-[#efe9de]">Host dashboard</Link></li>
-              <li><Link to="/profile" className="hover:text-[#1f1b16] dark:hover:text-[#efe9de]">Profile &amp; settings</Link></li>
-            </ul>
+            <p className="font-medium text-sm mb-3 text-[#1f1b16] dark:text-[#efe9de]">
+              {isAuthenticated ? 'Account' : 'Destinations'}
+            </p>
+            {isAuthenticated ? (
+              <ul className="space-y-2 text-sm text-[#5e554a] dark:text-[#aaa398]">
+                <li><Link to="/dashboard" className="hover:text-[#1f1b16] dark:hover:text-[#efe9de]">User dashboard</Link></li>
+                <li><Link to="/bookings" className="hover:text-[#1f1b16] dark:hover:text-[#efe9de]">My trips</Link></li>
+                <li><Link to="/host" className="hover:text-[#1f1b16] dark:hover:text-[#efe9de]">Host dashboard</Link></li>
+                <li><Link to="/profile" className="hover:text-[#1f1b16] dark:hover:text-[#efe9de]">Profile &amp; settings</Link></li>
+              </ul>
+            ) : (
+              <ul className="space-y-2 text-sm text-[#5e554a] dark:text-[#aaa398]">
+                <li><Link to="/properties?city=Goa" className="hover:text-[#1f1b16] dark:hover:text-[#efe9de]">Villas in Goa</Link></li>
+                <li><Link to="/properties?city=Jaipur" className="hover:text-[#1f1b16] dark:hover:text-[#efe9de]">Heritage stays in Jaipur</Link></li>
+                <li><Link to="/properties?city=Manali" className="hover:text-[#1f1b16] dark:hover:text-[#efe9de]">Cabins in Manali</Link></li>
+                <li><Link to="/properties?city=Kerala" className="hover:text-[#1f1b16] dark:hover:text-[#efe9de]">Backwaters in Kerala</Link></li>
+              </ul>
+            )}
           </div>
 
           <div>

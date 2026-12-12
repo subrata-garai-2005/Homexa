@@ -6,7 +6,6 @@ import { injectStore } from './api/axios';
 import { ThemeProvider } from './context/ThemeContext';
 import App from './App';
 import './index.css';
-import 'leaflet/dist/leaflet.css';
 
 injectStore(store);
 

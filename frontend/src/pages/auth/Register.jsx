@@ -4,6 +4,7 @@ import { useDispatch, useSelector } from 'react-redux';
 import { registerUser, clearError } from '../../store/slices/authSlice';
 import { toast } from '../../utils/toast';
 import { LOCAL_MEDIA, handleImageFallback } from '../../utils/media';
+import SeoHead from '../../components/seo/SeoHead';
 import { FiEye, FiEyeOff, FiArrowRight } from 'react-icons/fi';
 
 const Register = () => {
@@ -34,6 +35,12 @@ const Register = () => {
 
   return (
     <div className="min-h-[calc(100vh-4rem)] flex transition-colors">
+      <SeoHead
+        title="Create Account"
+        description="Create a Homexa account to book verified stays or list your property across India."
+        canonicalPath="/register"
+        noindex
+      />
       <div className="flex-1 flex items-center justify-center p-4 sm:p-8">
         <div className="w-full max-w-[400px]">
           <div className="mb-8">

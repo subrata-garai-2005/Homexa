@@ -4,12 +4,14 @@ import { lazy, Suspense, useEffect } from 'react';
 import Navbar from './components/layout/Navbar';
 import Footer from './components/layout/Footer';
 import Home from './pages/Home';
-import AskHomexa from './components/ai/AskHomexa';
 import MobileBottomNav from './components/layout/MobileBottomNav';
 import Toaster from './components/ui/Toaster';
-import CommandPalette from './components/ui/CommandPalette';
 import NetworkBanner from './components/ui/NetworkBanner';
+import SeoHead from './components/seo/SeoHead';
 import { restoreSession } from './store/slices/authSlice';
+
+const AskHomexa = lazy(() => import('./components/ai/AskHomexa'));
+const CommandPalette = lazy(() => import('./components/ui/CommandPalette'));
 
 const Properties = lazy(() => import('./pages/property/Properties'));
 const PropertyDetails = lazy(() => import('./pages/property/PropertyDetails'));
@@ -51,7 +53,12 @@ const ProtectedRoute = ({ children }) => {
       />
     );
   }
-  return children;
+  return (
+    <>
+      <SeoHead title="Account & Dashboard" canonicalPath={location.pathname} noindex />
+      {children}
+    </>
+  );
 };
 
 // Animated page wrapper: re-mounts on route change for a soft fade/slide, and scrolls to top
@@ -133,10 +140,12 @@ function App() {
         <Navbar />
         <AnimatedRoutes />
         <Footer />
-        <AskHomexa />
+        <Suspense fallback={null}>
+          <AskHomexa />
+          <CommandPalette />
+        </Suspense>
         <MobileBottomNav />
         <Toaster />
-        <CommandPalette />
       </div>
     </Router>
   );

@@ -3,6 +3,7 @@ import { useDispatch, useSelector } from 'react-redux';
 import { fetchProperties } from '../../store/slices/propertySlice';
 import PropertyMap from '../../components/map/PropertyMap';
 import PropertyCard from '../../components/property/PropertyCard';
+import SeoHead from '../../components/seo/SeoHead';
 import { FiMap } from 'react-icons/fi';
 
 const MapView = () => {
@@ -16,6 +17,11 @@ const MapView = () => {
 
   return (
     <div className="min-h-screen transition-colors">
+      <SeoHead
+        title="Interactive Stay Map Across India"
+        description="Explore Homexa vacation rentals, villas, and heritage homes on an interactive map with live nightly INR pricing across India."
+        canonicalPath="/map"
+      />
       <div className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 py-8">
         <div className="flex justify-between items-center mb-6">
           <div>

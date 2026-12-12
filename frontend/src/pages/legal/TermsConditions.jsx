@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom';
 import { SITE_CONTACT } from '../../data/siteInfo';
+import SeoHead from '../../components/seo/SeoHead';
 
 const clauses = [
   {
@@ -42,6 +43,11 @@ const clauses = [
 const TermsConditions = () => {
   return (
     <div className="min-h-screen transition-colors">
+      <SeoHead
+        title="Terms and Conditions"
+        description="Review the terms governing stay bookings, guest responsibilities, host obligations, and INR payments on Homexa."
+        canonicalPath="/terms"
+      />
       <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-12 sm:py-16 space-y-8">
         <div>
           <p className="text-xs font-medium text-primary-600 dark:text-primary-400 mb-2">Legal</p>

@@ -7,6 +7,8 @@ import SearchFilters from '../components/property/SearchFilters';
 import { LOCAL_MEDIA, handleImageFallback } from '../utils/media';
 import { FiArrowRight, FiShield, FiCompass, FiMapPin, FiTrendingUp } from 'react-icons/fi';
 import { useReveal } from '../hooks/useReveal';
+import SeoHead from '../components/seo/SeoHead';
+import { buildOrganizationWebsiteJsonLd } from '../utils/seo';
 
 const Reveal = ({ children, delay = 0, className = '', as: Tag = 'div' }) => {
   const ref = useReveal();
@@ -56,12 +58,20 @@ const Home = () => {
 
   return (
     <div className="min-h-screen">
+      <SeoHead
+        canonicalPath="/"
+        image={LOCAL_MEDIA.ogCover}
+        jsonLd={buildOrganizationWebsiteJsonLd()}
+      />
       {/* Hero — Goa beachfront sunset photograph with calm left space for headline */}
       <section className="relative overflow-hidden bg-[#141311] text-[#efe9de] isolate">
         <img
           src={LOCAL_MEDIA.heroGoa}
           alt="Beachfront stone villa terrace and infinity pool overlooking coconut palms in Goa at sunset"
+          width={1344}
+          height={756}
           fetchPriority="high"
+          decoding="sync"
           className="absolute inset-0 w-full h-full object-cover object-center opacity-70"
         />
         <div className="absolute inset-0 bg-gradient-to-r from-[#141311]/90 via-[#141311]/60 to-[#141311]/20" />
@@ -168,7 +178,10 @@ const Home = () => {
                     src={city.img}
                     onError={handleImageFallback(LOCAL_MEDIA.defaultStay)}
                     alt={`${city.name} stays`}
+                    width={1344}
+                    height={756}
                     loading="lazy"
+                    decoding="async"
                     className="w-full h-full object-cover"
                   />
                   <div className="absolute inset-0 bg-gradient-to-t from-[#141311]/80 via-[#141311]/15 to-transparent" />
