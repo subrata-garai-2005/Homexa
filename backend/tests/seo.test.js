@@ -98,6 +98,16 @@ test('Express /robots.txt and /sitemap.xml emit valid SEO directives and live pr
     assert.match(sitemapRes.text, /<loc>https:\/\/homexa-bqs\.pages\.dev\/<\/loc>/);
     assert.match(sitemapRes.text, /<loc>https:\/\/homexa-bqs\.pages\.dev\/properties\/507f1f77bcf86cd799439011<\/loc>/);
     assert.match(sitemapRes.text, /<image:loc>https:\/\/ik\.imagekit\.io\/demo\/goa-villa\.webp<\/image:loc>/);
+
+    // X-Forwarded-Host from Worker overrides stale FRONTEND_URL
+    process.env.FRONTEND_URL = 'https://homexa.pages.dev';
+    const forwardedSitemapRes = await invokeExpress(app, {
+      url: '/sitemap.xml',
+      headers: { 'x-forwarded-host': 'homexa-bqs.pages.dev', 'x-forwarded-proto': 'https' }
+    });
+    assert.equal(forwardedSitemapRes.status, 200);
+    assert.match(forwardedSitemapRes.text, /<loc>https:\/\/homexa-bqs\.pages\.dev\/<\/loc>/);
+    assert.equal(forwardedSitemapRes.text.includes('https://homexa.pages.dev/'), false);
   } finally {
     Property.find = origFind;
     if (origDescriptor) Object.defineProperty(mongoose.connection, 'readyState', origDescriptor);
@@ -241,6 +251,36 @@ test('Cloudflare Worker handles trailing slash 301, legacy 301, robots.txt, site
     });
     assert.equal(assetRes.status, 200);
     assert.equal(assetRes.headers.get('cache-control'), 'public, max-age=31536000, immutable');
+
+    // 7. Worker /sitemap.xml rewrites mismatched backend host to request origin and falls back on backend error
+    global.fetch = async (targetUrl) => {
+      if (String(targetUrl).endsWith('/sitemap.xml')) {
+        return new Response(
+          '<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"><url><loc>https://homexa.pages.dev/</loc></url></urlset>',
+          { status: 200, headers: { 'Content-Type': 'application/xml; charset=utf-8' } }
+        );
+      }
+      return new Response('Not found', { status: 404 });
+    };
+    const sitemapRes = await worker.fetch(new Request('https://homexa-bqs.pages.dev/sitemap.xml'), {
+      BACKEND_URL: 'https://homexa-backend.onrender.com',
+      ASSETS: mockAssets
+    });
+    assert.equal(sitemapRes.status, 200);
+    const sitemapText = await sitemapRes.text();
+    assert.match(sitemapText, /<loc>https:\/\/homexa-bqs\.pages\.dev\/<\/loc>/);
+    assert.equal(sitemapText.includes('https://homexa.pages.dev/'), false);
+
+    global.fetch = async () => {
+      throw new Error('Backend timeout');
+    };
+    const fallbackSitemapRes = await worker.fetch(new Request('https://homexa-bqs.pages.dev/sitemap.xml'), {
+      BACKEND_URL: 'https://homexa-backend.onrender.com',
+      ASSETS: mockAssets
+    });
+    assert.equal(fallbackSitemapRes.status, 200);
+    const fallbackXml = await fallbackSitemapRes.text();
+    assert.match(fallbackXml, /<loc>https:\/\/homexa-bqs\.pages\.dev\/<\/loc>/);
   } finally {
     global.fetch = origFetch;
   }

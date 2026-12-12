@@ -40,14 +40,23 @@ export const isNoindexPath = (pathname = '/') =>
 
 export const getSiteUrl = (req) => {
   const configured = (process.env.FRONTEND_URL || '').trim().replace(/\/+$/, '');
-  if (configured && !/^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/i.test(configured)) {
-    return configured;
-  }
+  const hasPublicConfigured =
+    configured && !/^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/i.test(configured);
+
   if (req) {
-    const forwardedHost = req.get?.('x-forwarded-host') || req.get?.('host');
+    const rawForwardedHost = req.get?.('x-forwarded-host');
+    const forwardedHost = rawForwardedHost ? String(rawForwardedHost).split(',')[0].trim() : '';
     const proto = (req.get?.('x-forwarded-proto') || req.protocol || 'https').split(',')[0].trim();
-    if (forwardedHost) {
+
+    if (forwardedHost && !/^(localhost|127\.0\.0\.1)(:\d+)?$/i.test(forwardedHost) && !/\.onrender\.com$/i.test(forwardedHost)) {
       return `${proto}://${forwardedHost}`.replace(/\/+$/, '');
+    }
+    if (hasPublicConfigured) {
+      return configured;
+    }
+    const host = req.get?.('host');
+    if (host) {
+      return `${proto}://${host}`.replace(/\/+$/, '');
     }
   }
   return configured || DEFAULT_SITE_URL;

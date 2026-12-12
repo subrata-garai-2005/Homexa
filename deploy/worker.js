@@ -578,15 +578,23 @@ const fetchPropertySeoMeta = async (propertyId, url, env) => {
   }
 
   try {
-    const upstreamRes = await fetch(`${backendBase}/api/seo/property/${propertyId}`, {
-      method: 'GET',
-      headers: {
-        Accept: 'application/json',
-        'X-Forwarded-Host': url.host,
-        'X-Forwarded-Proto': 'https',
-        ...(env?.PROXY_SECRET ? { 'X-Homexa-Proxy-Secret': env.PROXY_SECRET } : {}),
-      },
-    });
+    const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
+    const timeoutId = controller ? setTimeout(() => controller.abort(), 3000) : null;
+    let upstreamRes;
+    try {
+      upstreamRes = await fetch(`${backendBase}/api/seo/property/${propertyId}`, {
+        method: 'GET',
+        headers: {
+          Accept: 'application/json',
+          'X-Forwarded-Host': url.host,
+          'X-Forwarded-Proto': 'https',
+          ...(env?.PROXY_SECRET ? { 'X-Homexa-Proxy-Secret': env.PROXY_SECRET } : {}),
+        },
+        ...(controller ? { signal: controller.signal } : {}),
+      });
+    } finally {
+      if (timeoutId) clearTimeout(timeoutId);
+    }
     if (upstreamRes.status === 404) {
       return { property: null, notFound: true };
     }
@@ -853,29 +861,95 @@ export default {
     }
 
     if (normalizedPath === '/sitemap.xml' && (request.method === 'GET' || request.method === 'HEAD')) {
-      if (backendBase) {
-        try {
-          const upstreamSitemap = await fetch(`${backendBase}/sitemap.xml`, {
-            method: request.method,
+      const edgeCache = typeof caches !== 'undefined' && caches.default ? caches.default : null;
+      const sitemapCacheKey = new Request(`${url.origin}/sitemap.xml`, { method: 'GET' });
+      const sitemapStaleKey = new Request(`${url.origin}/sitemap.xml?__homexa_stale=1`, { method: 'GET' });
+
+      if (edgeCache) {
+        const cached = await edgeCache.match(sitemapCacheKey).catch(() => null);
+        if (cached) {
+          return new Response(request.method === 'HEAD' ? null : cached.body, {
+            status: 200,
             headers: {
-              'X-Forwarded-Host': url.host,
-              'X-Forwarded-Proto': 'https',
-              ...(env?.PROXY_SECRET ? { 'X-Homexa-Proxy-Secret': env.PROXY_SECRET } : {}),
+              'Content-Type': 'application/xml; charset=utf-8',
+              'Cache-Control': 'public, max-age=300, s-maxage=3600',
+              'X-Edge-Cache': 'HIT',
             },
           });
-          if (upstreamSitemap.ok) {
-            return new Response(request.method === 'HEAD' ? null : upstreamSitemap.body, {
+        }
+      }
+
+      if (backendBase) {
+        try {
+          const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
+          const timeoutId = controller ? setTimeout(() => controller.abort(), 4500) : null;
+          let upstreamSitemap;
+          try {
+            upstreamSitemap = await fetch(`${backendBase}/sitemap.xml`, {
+              method: 'GET',
+              headers: {
+                'X-Forwarded-Host': url.host,
+                'X-Forwarded-Proto': 'https',
+                ...(env?.PROXY_SECRET ? { 'X-Homexa-Proxy-Secret': env.PROXY_SECRET } : {}),
+              },
+              ...(controller ? { signal: controller.signal } : {}),
+            });
+          } finally {
+            if (timeoutId) clearTimeout(timeoutId);
+          }
+
+          if (upstreamSitemap && upstreamSitemap.ok) {
+            let xmlText = await upstreamSitemap.text();
+            // Ensure every <loc> in the sitemap matches the exact host Googlebot requested
+            xmlText = xmlText.replace(/<loc>https?:\/\/[^/<]+/gi, `<loc>${url.origin}`);
+
+            if (edgeCache) {
+              await Promise.all([
+                edgeCache.put(
+                  sitemapCacheKey,
+                  new Response(xmlText, {
+                    status: 200,
+                    headers: { 'Content-Type': 'application/xml; charset=utf-8', 'Cache-Control': 'public, max-age=300' },
+                  })
+                ).catch(() => {}),
+                edgeCache.put(
+                  sitemapStaleKey,
+                  new Response(xmlText, {
+                    status: 200,
+                    headers: { 'Content-Type': 'application/xml; charset=utf-8', 'Cache-Control': 'public, max-age=31536000' },
+                  })
+                ).catch(() => {}),
+              ]);
+            }
+
+            return new Response(request.method === 'HEAD' ? null : xmlText, {
               status: 200,
               headers: {
                 'Content-Type': 'application/xml; charset=utf-8',
                 'Cache-Control': 'public, max-age=300, s-maxage=3600',
+                'X-Edge-Cache': 'MISS',
               },
             });
           }
         } catch {
-          // Fall back to static routes sitemap
+          // Serve stale sitemap or static fallback immediately on backend timeout/cold-start
         }
       }
+
+      if (edgeCache) {
+        const stale = await edgeCache.match(sitemapStaleKey).catch(() => null);
+        if (stale) {
+          return new Response(request.method === 'HEAD' ? null : stale.body, {
+            status: 200,
+            headers: {
+              'Content-Type': 'application/xml; charset=utf-8',
+              'Cache-Control': 'public, max-age=300, s-maxage=3600',
+              'X-Edge-Cache': 'STALE',
+            },
+          });
+        }
+      }
+
       const fallbackXml = buildFallbackSitemapXml(url.origin);
       return new Response(request.method === 'HEAD' ? null : fallbackXml, {
         status: 200,
