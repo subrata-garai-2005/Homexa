@@ -2,6 +2,7 @@ import User from '../models/User.js';
 import Property from '../models/Property.js';
 import Booking from '../models/Booking.js';
 import ContactMessage from '../models/ContactMessage.js';
+import { escapeRegex } from '../services/propertyService.js';
 import { logger } from '../utils/logger.js';
 
 const escapeCsvCell = (val) => {
@@ -102,9 +103,10 @@ export const listUsers = async (req, res) => {
     const role = String(req.query.role || '').trim();
     const filter = {};
     if (q) {
+      const escapedQ = escapeRegex(q);
       filter.$or = [
-        { name: { $regex: q, $options: 'i' } },
-        { email: { $regex: q, $options: 'i' } }
+        { name: { $regex: escapedQ, $options: 'i' } },
+        { email: { $regex: escapedQ, $options: 'i' } }
       ];
     }
     if (role && ['guest', 'host', 'admin'].includes(role)) {

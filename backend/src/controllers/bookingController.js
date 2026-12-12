@@ -161,7 +161,10 @@ export const createBooking = async (req, res) => {
     res.status(201).json({ success: true, message: 'Booking created', booking: populated, pricing });
   } catch (error) {
     console.error('Create booking error:', error);
-    res.status(500).json({ success: false, message: error.message || 'Failed to create booking' });
+    res.status(500).json({
+      success: false,
+      message: process.env.NODE_ENV === 'production' ? 'Failed to create booking' : (error.message || 'Failed to create booking')
+    });
   }
 };
 

@@ -14,7 +14,8 @@ const REDACTED_KEYS = new Set([
   'smtp_pass',
   'imagekit_private_key',
   'openai_api_key',
-  'alert_webhook_url'
+  'alert_webhook_url',
+  'proxy_secret'
 ]);
 
 const redactValue = (val, depth = 0) => {

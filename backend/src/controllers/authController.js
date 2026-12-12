@@ -252,7 +252,17 @@ export const updateProfile = async (req, res) => {
     if (name && typeof name === 'string' && name.trim()) user.name = name.trim();
     if (phone !== undefined) user.phone = phone;
     if (bio !== undefined) user.bio = bio;
-    if (avatar !== undefined) user.avatar = avatar;
+    if (avatar !== undefined) {
+      const trimmedAvatar = typeof avatar === 'string' ? avatar.trim() : '';
+      const isSafeAvatar =
+        trimmedAvatar === '' ||
+        /^https?:\/\//i.test(trimmedAvatar) ||
+        /^data:image\/(png|jpe?g|webp|gif);base64,/i.test(trimmedAvatar);
+      if (!isSafeAvatar) {
+        return res.status(400).json({ success: false, message: 'Invalid avatar URL format' });
+      }
+      user.avatar = trimmedAvatar;
+    }
     if (notificationPrefs && typeof notificationPrefs === 'object') {
       user.notificationPrefs = {
         emailBookings: Boolean(notificationPrefs.emailBookings ?? user.notificationPrefs?.emailBookings ?? true),

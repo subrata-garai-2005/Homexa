@@ -36,8 +36,8 @@ app.disable('x-powered-by');
 app.use(securityHeaders);
 app.use(requestContext);
 
-// Trust reverse proxies (Cloudflare, Render, Nginx, Load Balancers) to read client IP accurately
-app.set('trust proxy', true);
+// Trust the immediate reverse proxy hop (Cloudflare / Render / Nginx) without trusting arbitrary proxy chains
+app.set('trust proxy', 1);
 
 // Normalize trailing slashes: 301 permanent redirect /path/ to /path (exclude root '/')
 app.use((req, res, next) => {
@@ -49,9 +49,20 @@ app.use((req, res, next) => {
   next();
 });
 
-// Block any attempt to access sensitive files (.env, .git, etc.)
+// Block any attempt to access sensitive files (.env, .git, backups, worker configs), including URL-encoded probes
 app.use((req, res, next) => {
-  if (req.path.startsWith('/.') || req.path.includes('/.')) {
+  let decodedPath = req.path;
+  try {
+    decodedPath = decodeURIComponent(req.path);
+  } catch {
+    return res.status(400).json({ success: false, message: 'Invalid request path' });
+  }
+  const normalized = decodedPath.replace(/\\/g, '/').replace(/\/{2,}/g, '/');
+  if (
+    /(^|\/)\./.test(normalized) ||
+    /^\/(_worker\.js|_headers|_redirects)$/i.test(normalized) ||
+    /\.(env|sql|bak|dump|old|orig|log|pem|key|crt|p12|swp)$/i.test(normalized)
+  ) {
     return res.status(403).json({ success: false, message: 'Access forbidden' });
   }
   next();
@@ -60,9 +71,32 @@ app.use((req, res, next) => {
 // Request timeout guard
 app.use(requestTimeout());
 
-// Middleware - Dynamic CORS policy for seamless fullstack deployment across Cloudflare Pages, Render, and custom domains
+// Middleware - Allowlist CORS policy for configured frontend origins
+const getAllowedOrigins = () => {
+  const allowed = new Set();
+  const raw = [process.env.FRONTEND_URL, process.env.ALLOWED_ORIGINS].filter(Boolean).join(',');
+  for (const entry of raw.split(',')) {
+    const trimmed = entry.trim().replace(/\/+$/, '');
+    if (trimmed) allowed.add(trimmed);
+  }
+  if (process.env.NODE_ENV !== 'production') {
+    allowed.add('http://localhost:5173');
+    allowed.add('http://127.0.0.1:5173');
+    allowed.add('http://localhost:4173');
+    allowed.add('http://127.0.0.1:4173');
+  }
+  return allowed;
+};
+
 const corsOptions = {
-  origin: true,
+  origin: (origin, callback) => {
+    if (!origin) return callback(null, true);
+    const normalized = origin.trim().replace(/\/+$/, '');
+    if (getAllowedOrigins().has(normalized)) {
+      return callback(null, true);
+    }
+    return callback(null, false);
+  },
   credentials: true,
   methods: ['GET', 'POST', 'PUT', 'DELETE', 'PATCH', 'OPTIONS'],
   allowedHeaders: ['Content-Type', 'Authorization', 'X-Requested-With', 'Accept', 'Origin'],
@@ -108,17 +142,7 @@ app.get('/api', (req, res) => {
   res.json({
     success: true,
     message: '🏡 Homexa API is running!',
-    version: '1.0.0',
-    endpoints: {
-      auth: '/api/auth',
-      properties: '/api/properties',
-      bookings: '/api/bookings',
-      payments: '/api/payments',
-      ai: '/api/ai',
-      contact: '/api/contact',
-      admin: '/api/admin'
-    },
-    docs: 'See README for API documentation'
+    version: '1.0.0'
   });
 });
 
@@ -134,7 +158,7 @@ app.use('/api/admin', adminRoutes);
 
 // Serve frontend build if dist folder exists (Single-port fullstack deployment)
 if (fs.existsSync(frontendDistPath)) {
-  app.use(express.static(frontendDistPath));
+  app.use(express.static(frontendDistPath, { dotfiles: 'deny' }));
 
   // SPA fallback for client-side routes
   app.get('*', (req, res, next) => {

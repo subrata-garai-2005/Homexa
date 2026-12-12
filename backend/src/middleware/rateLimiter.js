@@ -1,3 +1,4 @@
+import crypto from 'crypto';
 import rateLimit, { ipKeyGenerator } from 'express-rate-limit';
 
 const isDev = process.env.NODE_ENV !== 'production';
@@ -14,33 +15,35 @@ const stripPort = (rawIp) => {
   return ip;
 };
 
+const isTrustedWorkerProxy = (req) => {
+  const expectedSecret = process.env.PROXY_SECRET;
+  if (!expectedSecret) return true;
+  const provided = String(req.headers?.['x-homexa-proxy-secret'] || '');
+  if (!provided || provided.length !== expectedSecret.length) return false;
+  try {
+    return crypto.timingSafeEqual(Buffer.from(provided, 'utf8'), Buffer.from(expectedSecret, 'utf8'));
+  } catch {
+    return false;
+  }
+};
+
 /**
  * Extracts real client IP address across various proxies (Cloudflare Worker, Render, AWS ALB, Nginx).
- * Prefers X-Homexa-Client-IP forwarded by our Cloudflare Pages Worker before Render's proxy overwrites CF-Connecting-IP.
+ * Prefers X-Homexa-Client-IP forwarded by our Cloudflare Pages Worker (verified with PROXY_SECRET when configured),
+ * otherwise falls back to Express req.ip (derived from trust proxy: 1).
  */
 export const getClientIp = (req) => {
   // 1. Custom header set by Cloudflare Worker from visitor's CF-Connecting-IP
-  const workerClientIp = req.headers['x-homexa-client-ip'];
-  if (workerClientIp && String(workerClientIp).trim()) {
+  const workerClientIp = req.headers?.['x-homexa-client-ip'];
+  if (workerClientIp && String(workerClientIp).trim() && isTrustedWorkerProxy(req)) {
     return stripPort(String(workerClientIp).split(',')[0]);
   }
-  // 2. X-Forwarded-For header (first entry is original client)
-  if (req.headers['x-forwarded-for']) {
-    const list = String(req.headers['x-forwarded-for']).split(',');
-    if (list.length > 0 && list[0].trim()) {
-      return stripPort(list[0]);
-    }
+  // 2. Express req.ip (computed safely from trust proxy: 1)
+  if (req.ip) {
+    return stripPort(req.ip);
   }
-  // 3. Real IP header (Reverse proxy / Nginx)
-  if (req.headers['x-real-ip']) {
-    return stripPort(req.headers['x-real-ip']);
-  }
-  // 4. Cloudflare connecting IP
-  if (req.headers['cf-connecting-ip']) {
-    return stripPort(req.headers['cf-connecting-ip']);
-  }
-  // 5. Express req.ip or socket
-  return stripPort(req.ip || req.socket?.remoteAddress || '127.0.0.1');
+  // 3. Socket remote address fallback
+  return stripPort(req.socket?.remoteAddress || '127.0.0.1');
 };
 
 const safeIpKey = (req) => {

@@ -62,7 +62,7 @@ export const getPropertyById = async (req, res) => {
     }
     const property = await withReadRetry(() =>
       Property.findById(req.params.id)
-        .populate('host', 'name avatar email bio isHost')
+        .populate('host', 'name avatar bio isHost')
         .populate('reviews.user', 'name avatar')
     );
 
@@ -187,7 +187,7 @@ export const createProperty = async (req, res) => {
     const statusCode = error.name === 'ValidationError' ? 400 : 500;
     const message = error.name === 'ValidationError'
       ? Object.values(error.errors).map(e => e.message).join(', ')
-      : (error.message || 'Failed to create property');
+      : (process.env.NODE_ENV === 'production' ? 'Failed to create property' : (error.message || 'Failed to create property'));
     res.status(statusCode).json({ success: false, message });
   }
 };
@@ -362,7 +362,7 @@ export const createPropertyReview = async (req, res) => {
     await property.save();
 
     const updated = await Property.findById(propertyId)
-      .populate('host', 'name avatar email bio isHost')
+      .populate('host', 'name avatar bio isHost')
       .populate('reviews.user', 'name avatar');
 
     res.status(201).json({
@@ -414,7 +414,7 @@ export const deletePropertyReview = async (req, res) => {
     await property.save();
 
     const updated = await Property.findById(propertyId)
-      .populate('host', 'name avatar email bio isHost')
+      .populate('host', 'name avatar bio isHost')
       .populate('reviews.user', 'name avatar');
 
     res.json({
@@ -458,7 +458,7 @@ export const toggleReviewHelpful = async (req, res) => {
     await property.save();
 
     const updated = await Property.findById(propertyId)
-      .populate('host', 'name avatar email bio isHost')
+      .populate('host', 'name avatar bio isHost')
       .populate('reviews.user', 'name avatar');
 
     res.json({

@@ -8,6 +8,13 @@ dotenv.config();
 dns.setServers(['1.1.1.1', '8.8.8.8']);
 
 const seedProperties = async () => {
+  if (process.env.NODE_ENV === 'production' && process.env.ALLOW_PROD_SEED !== 'true') {
+    console.error('❌ Refusing to run seed script in production without ALLOW_PROD_SEED=true.');
+    process.exit(1);
+  }
+
+  const demoPassword = process.env.SEED_DEMO_PASSWORD || 'password123';
+
   try {
     await mongoose.connect(process.env.MONGO_URI);
     console.log('✅ MongoDB Connected for seeding');
@@ -19,7 +26,7 @@ const seedProperties = async () => {
       host = await User.create({
         name: 'Demo Host',
         email: 'host@demo.com',
-        password: 'password123',
+        password: demoPassword,
         isHost: true,
         role: 'host'
       });
@@ -32,7 +39,7 @@ const seedProperties = async () => {
       await User.create({
         name: 'Demo Guest',
         email: 'guest@demo.com',
-        password: 'password123',
+        password: demoPassword,
         isHost: false,
         role: 'guest'
       });
@@ -45,7 +52,7 @@ const seedProperties = async () => {
       await User.create({
         name: 'Platform Admin',
         email: 'admin@demo.com',
-        password: 'password123',
+        password: demoPassword,
         isHost: true,
         role: 'admin'
       });

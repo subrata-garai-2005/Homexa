@@ -17,7 +17,7 @@ const HOP_BY_HOP_AND_CF_HEADERS = new Set([
   'cf-connecting-ip',
 ]);
 
-const buildForwardHeaders = (request, url) => {
+const buildForwardHeaders = (request, url, env) => {
   const forwardHeaders = new Headers();
   for (const [key, value] of request.headers.entries()) {
     if (!HOP_BY_HOP_AND_CF_HEADERS.has(key.toLowerCase())) {
@@ -31,6 +31,9 @@ const buildForwardHeaders = (request, url) => {
   if (clientIp) {
     forwardHeaders.set('X-Homexa-Client-IP', clientIp);
     forwardHeaders.set('X-Forwarded-For', clientIp);
+  }
+  if (env?.PROXY_SECRET) {
+    forwardHeaders.set('X-Homexa-Proxy-Secret', env.PROXY_SECRET);
   }
   forwardHeaders.set('X-Forwarded-Host', url.host);
   forwardHeaders.set('X-Forwarded-Proto', 'https');
@@ -53,16 +56,53 @@ const getEdgeCacheConfig = (request, normalizedPath) => {
   return null;
 };
 
-const withCorsHeaders = (headers, requestOrigin) => {
+const parseAllowedOrigins = (env, url) => {
+  const allowed = new Set([url.origin]);
+  const rawList = [env?.FRONTEND_URL, env?.ALLOWED_ORIGINS]
+    .filter(Boolean)
+    .join(',');
+  for (const item of rawList.split(',')) {
+    const trimmed = item.trim().replace(/\/+$/, '');
+    if (trimmed) allowed.add(trimmed);
+  }
+  return allowed;
+};
+
+const resolveAllowedOrigin = (request, url, env) => {
+  const origin = request.headers.get('Origin');
+  if (!origin) return null;
+  const normalized = origin.trim().replace(/\/+$/, '');
+  const allowed = parseAllowedOrigins(env, url);
+  if (allowed.has(normalized)) return origin;
+  return null;
+};
+
+const withCorsHeaders = (headers, allowedOrigin) => {
   const out = new Headers(headers);
-  out.set('Access-Control-Allow-Origin', requestOrigin);
-  out.set('Access-Control-Allow-Credentials', 'true');
-  out.set('Vary', 'Origin');
+  if (allowedOrigin) {
+    out.set('Access-Control-Allow-Origin', allowedOrigin);
+    out.set('Access-Control-Allow-Credentials', 'true');
+    out.set('Vary', 'Origin');
+  }
   out.set(
     'Access-Control-Expose-Headers',
     'Retry-After, RateLimit-Limit, RateLimit-Remaining, RateLimit-Reset'
   );
   return out;
+};
+
+const isSensitiveStaticPath = (pathname) => {
+  let decoded = pathname;
+  try {
+    decoded = decodeURIComponent(pathname);
+  } catch {
+    return true;
+  }
+  const normalized = decoded.replace(/\/{2,}/g, '/');
+  if (/(^|\/)\./.test(normalized)) return true;
+  if (/^\/(_worker\.js|_headers|_redirects)$/i.test(normalized)) return true;
+  if (/\.(env|sql|bak|dump|old|orig|log|pem|key|crt|p12|swp)$/i.test(normalized)) return true;
+  return false;
 };
 
 export default {
@@ -73,19 +113,29 @@ export default {
 
     // 1. Proxy /api/* to Backend API
     if (normalizedPath.startsWith('/api')) {
-      const requestOrigin = request.headers.get('Origin') || url.origin;
+      const requestOrigin = request.headers.get('Origin');
+      const allowedOrigin = resolveAllowedOrigin(request, url, env);
 
       // CORS Preflight
       if (request.method === 'OPTIONS') {
+        if (requestOrigin && !allowedOrigin) {
+          return new Response(JSON.stringify({ success: false, message: 'Origin not allowed' }), {
+            status: 403,
+            headers: { 'Content-Type': 'application/json', 'Vary': 'Origin' },
+          });
+        }
+        const preflightHeaders = {
+          'Access-Control-Allow-Methods': 'GET, POST, PUT, DELETE, PATCH, OPTIONS',
+          'Access-Control-Allow-Headers': 'Content-Type, Authorization, X-Requested-With',
+          'Vary': 'Origin',
+        };
+        if (allowedOrigin) {
+          preflightHeaders['Access-Control-Allow-Origin'] = allowedOrigin;
+          preflightHeaders['Access-Control-Allow-Credentials'] = 'true';
+        }
         return new Response(null, {
           status: 204,
-          headers: {
-            'Access-Control-Allow-Origin': requestOrigin,
-            'Access-Control-Allow-Credentials': 'true',
-            'Access-Control-Allow-Methods': 'GET, POST, PUT, DELETE, PATCH, OPTIONS',
-            'Access-Control-Allow-Headers': 'Content-Type, Authorization, X-Requested-With',
-            'Vary': 'Origin',
-          },
+          headers: preflightHeaders,
         });
       }
 
@@ -104,7 +154,7 @@ export default {
       if (edgeCache && cacheKey) {
         const cached = await edgeCache.match(cacheKey);
         if (cached) {
-          const cachedHeaders = withCorsHeaders(cached.headers, requestOrigin);
+          const cachedHeaders = withCorsHeaders(cached.headers, allowedOrigin);
           cachedHeaders.set('X-Edge-Cache', 'HIT');
           return new Response(request.method === 'HEAD' ? null : cached.body, {
             status: cached.status,
@@ -118,18 +168,18 @@ export default {
         return new Response(
           JSON.stringify({
             success: false,
-            message: 'BACKEND_URL environment variable is not configured in Cloudflare.',
+            message: 'Backend service is not configured.',
           }),
           {
             status: 503,
-            headers: { 'Content-Type': 'application/json', 'Access-Control-Allow-Origin': '*' },
+            headers: withCorsHeaders({ 'Content-Type': 'application/json' }, allowedOrigin),
           }
         );
       }
 
       const init = {
         method: request.method,
-        headers: buildForwardHeaders(request, url),
+        headers: buildForwardHeaders(request, url, env),
         redirect: 'follow',
       };
 
@@ -144,7 +194,7 @@ export default {
         if (!edgeCache || !staleCacheKey) return null;
         const stale = await edgeCache.match(staleCacheKey);
         if (!stale) return null;
-        const staleHeaders = withCorsHeaders(stale.headers, requestOrigin);
+        const staleHeaders = withCorsHeaders(stale.headers, allowedOrigin);
         staleHeaders.set('X-Edge-Cache', 'STALE');
         return new Response(request.method === 'HEAD' ? null : stale.body, {
           status: stale.status,
@@ -198,15 +248,9 @@ export default {
             response.status === 429
               ? 'Server is busy waking up. Please try again in a few seconds.'
               : 'Backend server is waking up or temporarily unavailable. Please try again in a moment.';
-          const errHeaders = {
-            'Content-Type': 'application/json',
-            'Access-Control-Allow-Origin': requestOrigin,
-            'Access-Control-Allow-Credentials': 'true',
-            'Vary': 'Origin',
-            'Access-Control-Expose-Headers': 'Retry-After, RateLimit-Limit, RateLimit-Remaining, RateLimit-Reset',
-          };
+          const errHeaders = withCorsHeaders({ 'Content-Type': 'application/json' }, allowedOrigin);
           if (response.status === 429) {
-            errHeaders['Retry-After'] = retryAfter || '5';
+            errHeaders.set('Retry-After', retryAfter || '5');
           }
           return new Response(
             JSON.stringify({
@@ -221,7 +265,7 @@ export default {
           );
         }
 
-        const resHeaders = withCorsHeaders(response.headers, requestOrigin);
+        const resHeaders = withCorsHeaders(response.headers, allowedOrigin);
         const finalResponse = new Response(request.method === 'HEAD' ? null : response.body, {
           status: response.status,
           statusText: response.statusText,
@@ -248,26 +292,28 @@ export default {
         }
 
         return finalResponse;
-      } catch (err) {
+      } catch {
         const staleRes = await serveStaleIfAvailable();
         if (staleRes) return staleRes;
         return new Response(
           JSON.stringify({
             success: false,
-            message: `Backend connection failed: ${err.message || 'Server unreachable'}. Check that your backend (${backendBase}) is active.`,
-            error: err.message,
-            target: backendUrl,
+            code: 'BACKEND_UNAVAILABLE',
+            message: 'Backend server is temporarily unavailable. Please try again in a moment.',
           }),
           {
             status: 502,
-            headers: {
-              'Content-Type': 'application/json',
-              'Access-Control-Allow-Origin': '*',
-              'X-Proxy-Error': String(err.message || '502 Bad Gateway'),
-            },
+            headers: withCorsHeaders({ 'Content-Type': 'application/json' }, allowedOrigin),
           }
         );
       }
+    }
+
+    if (isSensitiveStaticPath(normalizedPath)) {
+      return new Response(JSON.stringify({ success: false, message: 'Access forbidden' }), {
+        status: 403,
+        headers: { 'Content-Type': 'application/json' },
+      });
     }
 
     // 2. Serve static frontend files (React SPA)
