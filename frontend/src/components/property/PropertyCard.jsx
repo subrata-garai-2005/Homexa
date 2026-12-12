@@ -20,6 +20,7 @@ const PropertyCard = ({ property, onWishlistToggle }) => {
 
   const [index, setIndex] = useState(0);
   const [loaded, setLoaded] = useState({});
+  const [visitedSlides, setVisitedSlides] = useState(() => ({ 0: true }));
   const touchX = useRef(null);
 
   const isWishlisted = Boolean(
@@ -31,9 +32,17 @@ const PropertyCard = ({ property, onWishlistToggle }) => {
     e.stopPropagation();
   };
 
+  const setSlideIndex = (updater) => {
+    setIndex((prev) => {
+      const next = typeof updater === 'function' ? updater(prev) : updater;
+      setVisitedSlides((v) => (v[next] ? v : { ...v, [next]: true }));
+      return next;
+    });
+  };
+
   const go = (e, dir) => {
     stop(e);
-    setIndex(i => (i + dir + images.length) % images.length);
+    setSlideIndex(i => (i + dir + images.length) % images.length);
   };
 
   const handleWishlist = async (e) => {
@@ -56,7 +65,7 @@ const PropertyCard = ({ property, onWishlistToggle }) => {
   const onTouchEnd = (e) => {
     if (touchX.current == null) return;
     const dx = e.changedTouches[0].clientX - touchX.current;
-    if (Math.abs(dx) > 40) setIndex(i => (i + (dx < 0 ? 1 : -1) + images.length) % images.length);
+    if (Math.abs(dx) > 40) setSlideIndex(i => (i + (dx < 0 ? 1 : -1) + images.length) % images.length);
     touchX.current = null;
   };
 
@@ -77,21 +86,26 @@ const PropertyCard = ({ property, onWishlistToggle }) => {
           className="flex h-full transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]"
           style={{ transform: `translateX(-${index * 100}%)` }}
         >
-          {images.map((src, i) => (
-            <div key={i} className="relative w-full h-full shrink-0">
-              {!loaded[i] && <div className="absolute inset-0 shimmer" />}
-              <img
-                src={src}
-                alt={`${property.title} photo ${i + 1}`}
-                className={`w-full h-full object-cover transition-opacity duration-300 ${i === 0 || loaded[i] ? 'opacity-100' : 'opacity-0'}`}
-                onLoad={() => setLoaded(l => ({ ...l, [i]: true }))}
-                onError={handleImageFallback(fallbackImg)}
-                loading={i === 0 ? 'eager' : 'lazy'}
-                decoding={i === 0 ? 'sync' : 'async'}
-                draggable={false}
-              />
-            </div>
-          ))}
+          {images.map((src, i) => {
+            const shouldMountImage = i === index || Boolean(visitedSlides[i]);
+            return (
+              <div key={i} className="relative w-full h-full shrink-0">
+                {!loaded[i] && <div className="absolute inset-0 shimmer" />}
+                {shouldMountImage && (
+                  <img
+                    src={src}
+                    alt={`${property.title} photo ${i + 1}`}
+                    className={`w-full h-full object-cover transition-opacity duration-300 ${i === 0 || loaded[i] ? 'opacity-100' : 'opacity-0'}`}
+                    onLoad={() => setLoaded(l => ({ ...l, [i]: true }))}
+                    onError={handleImageFallback(fallbackImg)}
+                    loading={i === 0 ? 'eager' : 'lazy'}
+                    decoding={i === 0 ? 'sync' : 'async'}
+                    draggable={false}
+                  />
+                )}
+              </div>
+            );
+          })}
         </div>
 
         <div className="absolute inset-0 bg-gradient-to-t from-[#141311]/45 via-transparent to-[#141311]/10 pointer-events-none" />

@@ -11,6 +11,7 @@ router.get('/robots.txt', (req, res) => {
   const siteUrl = getSiteUrl(req);
   const body = [
     'User-agent: *',
+    'Allow: /api/properties',
     'Disallow: /api/',
     'Disallow: /admin',
     'Disallow: /dashboard',
@@ -25,6 +26,7 @@ router.get('/robots.txt', (req, res) => {
     '# Allow AI search & citation crawlers',
     'User-agent: OAI-SearchBot',
     'Allow: /',
+    'Allow: /api/properties',
     'Disallow: /api/',
     'Disallow: /admin',
     'Disallow: /dashboard',
@@ -32,10 +34,12 @@ router.get('/robots.txt', (req, res) => {
     '',
     'User-agent: PerplexityBot',
     'Allow: /',
+    'Allow: /api/properties',
     'Disallow: /api/',
     '',
     'User-agent: Claude-SearchBot',
     'Allow: /',
+    'Allow: /api/properties',
     'Disallow: /api/',
     '',
     '# Opt out of AI model training crawlers',

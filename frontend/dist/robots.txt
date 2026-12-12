@@ -1,4 +1,5 @@
 User-agent: *
+Allow: /api/properties
 Disallow: /api/
 Disallow: /admin
 Disallow: /dashboard
@@ -13,14 +14,17 @@ Disallow: /register
 # Allow AI search & citation crawlers
 User-agent: OAI-SearchBot
 Allow: /
+Allow: /api/properties
 Disallow: /api/
 
 User-agent: PerplexityBot
 Allow: /
+Allow: /api/properties
 Disallow: /api/
 
 User-agent: Claude-SearchBot
 Allow: /
+Allow: /api/properties
 Disallow: /api/
 
 # Opt out of AI model training crawlers

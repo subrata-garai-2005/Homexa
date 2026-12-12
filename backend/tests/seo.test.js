@@ -89,6 +89,8 @@ test('Express /robots.txt and /sitemap.xml emit valid SEO directives and live pr
     const robotsRes = await invokeExpress(app, { url: '/robots.txt' });
     assert.equal(robotsRes.status, 200);
     assert.match(robotsRes.headers['content-type'], /text\/plain/);
+    assert.match(robotsRes.text, /Allow: \/api\/properties/);
+    assert.match(robotsRes.text, /Disallow: \/api\//);
     assert.match(robotsRes.text, /Disallow: \/settings/);
     assert.match(robotsRes.text, /Sitemap: https:\/\/homexa-bqs\.pages\.dev\/sitemap\.xml/);
 
@@ -201,6 +203,8 @@ test('Cloudflare Worker handles trailing slash 301, legacy 301, robots.txt, site
     const robotsRes = await worker.fetch(new Request('https://homexa-bqs.pages.dev/robots.txt'), { ASSETS: mockAssets });
     assert.equal(robotsRes.status, 200);
     const robotsText = await robotsRes.text();
+    assert.match(robotsText, /Allow: \/api\/properties/);
+    assert.match(robotsText, /Disallow: \/api\//);
     assert.match(robotsText, /Sitemap: https:\/\/homexa-bqs\.pages\.dev\/sitemap\.xml/);
 
     // 4. Property detail HTML injection via /api/seo/property/:id

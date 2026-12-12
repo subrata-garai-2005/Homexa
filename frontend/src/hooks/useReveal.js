@@ -10,7 +10,10 @@ export const useReveal = (options = {}) => {
   useEffect(() => {
     const el = ref.current;
     if (!el) return;
-    if (typeof IntersectionObserver === 'undefined') {
+    const isBot =
+      typeof navigator !== 'undefined' &&
+      /bot|googlebot|bingbot|crawler|spider|slurp|duckduckbot|inspectiontool/i.test(navigator.userAgent || '');
+    if (isBot || typeof IntersectionObserver === 'undefined') {
       el.classList.add('is-visible');
       return;
     }
