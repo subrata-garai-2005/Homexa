@@ -266,7 +266,7 @@ export const chatWithNexis = async (req, res) => {
       quickReplies = ['🏡 Create New Listing', '❓ What are host fees?', '📸 Photo upload tips'];
       action = { label: 'List Your Property', link: '/host/new' };
     } else if (lowerMsg.includes('pay') || lowerMsg.includes('payment') || lowerMsg.includes('upi') || lowerMsg.includes('qr') || lowerMsg.includes('refund') || lowerMsg.includes('cancel')) {
-      reply = `**Payments & Bookings on Homexa:** 💳\n\n• **Accepted Methods:** UPI (Google Pay, PhonePe, Paytm), QR Code scan, Credit/Debit Cards, and Net Banking.\n• **Security:** 100% secure end-to-end encrypted checkout via Razorpay.\n• **Instant Confirmation:** Your booking confirmation & host contact details are provided immediately upon payment.\n• **Cancellation:** Flexible cancellation policy with full refunds up to 48 hours prior to check-in.`;
+      reply = `**Payments & Bookings on Homexa:**\n\n• **Accepted Methods:** UPI (Google Pay, PhonePe, Paytm), QR Code scan, Credit/Debit Cards, and Net Banking.\n• **Security:** End-to-end encrypted checkout via Razorpay.\n• **Instant Confirmation:** Your booking confirmation & host contact details are provided immediately upon payment.\n• **Cancellation:** 90% refund 7+ days before check-in, 50% refund 2–6 days before check-in, and 100% refund if cancelled by the host.`;
       quickReplies = ['📅 View My Bookings', '🔍 Browse Available Stays', '🛡️ Safety & Trust'];
       action = { label: 'View My Bookings', link: '/bookings' };
     } else if (lowerMsg.includes('discount') || lowerMsg.includes('coupon') || lowerMsg.includes('offer') || lowerMsg.includes('cheap') || lowerMsg.includes('budget')) {

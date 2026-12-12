@@ -205,7 +205,7 @@ const getFallbackResponse = (query) => {
 
   if (q.includes('pay') || q.includes('payment') || q.includes('upi') || q.includes('qr') || q.includes('card') || q.includes('refund') || q.includes('cancel')) {
     return {
-      content: `**Payments & cancellation**\n\n• **Methods:** UPI (GPay, PhonePe, Paytm), QR code, cards, and net banking via Razorpay.\n• **Cancellation:** Flexible stays support free cancellation up to 48 hours before check-in.`,
+      content: `**Payments & cancellation**\n\n• **Methods:** UPI (GPay, PhonePe, Paytm), QR code, cards, and net banking via Razorpay.\n• **Cancellation:** 90% refund 7+ days before check-in, 50% refund 2–6 days before check-in, and 100% refund if cancelled by the host.`,
       quickReplies: ['View my trips', 'Browse available stays'],
       action: { label: 'View my trips', link: '/bookings' }
     };

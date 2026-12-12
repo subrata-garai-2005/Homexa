@@ -3,6 +3,7 @@ import { useSelector } from 'react-redux';
 import api from '../api/axios';
 import { toast } from '../utils/toast';
 import { LOCAL_MEDIA, handleImageFallback } from '../utils/media';
+import { SITE_CONTACT } from '../data/siteInfo';
 import { FiMail, FiPhone, FiMapPin, FiClock, FiSend, FiCheckCircle } from 'react-icons/fi';
 
 const Contact = () => {
@@ -69,8 +70,8 @@ const Contact = () => {
                 </div>
                 <div>
                   <p className="text-xs text-[#7b7266] dark:text-[#8a847a]">Email</p>
-                  <a href="mailto:support@homexa.in" className="text-sm font-medium text-[#1f1b16] dark:text-[#efe9de] hover:text-primary-600">
-                    support@homexa.in
+                  <a href={`mailto:${SITE_CONTACT.email}`} className="text-sm font-medium text-[#1f1b16] dark:text-[#efe9de] hover:text-primary-600 break-all">
+                    {SITE_CONTACT.email}
                   </a>
                 </div>
               </div>
@@ -81,7 +82,9 @@ const Contact = () => {
                 </div>
                 <div>
                   <p className="text-xs text-[#7b7266] dark:text-[#8a847a]">Phone</p>
-                  <p className="text-sm font-medium text-[#1f1b16] dark:text-[#efe9de] tabular-nums">+91 80 4568 2910</p>
+                  <a href={`tel:${SITE_CONTACT.phone}`} className="text-sm font-medium text-[#1f1b16] dark:text-[#efe9de] tabular-nums hover:text-primary-600">
+                    {SITE_CONTACT.phone}
+                  </a>
                 </div>
               </div>
 
@@ -92,7 +95,7 @@ const Contact = () => {
                 <div>
                   <p className="text-xs text-[#7b7266] dark:text-[#8a847a]">Office address</p>
                   <p className="text-sm text-[#1f1b16] dark:text-[#efe9de] leading-relaxed">
-                    42 Lavelle Road, Shanthala Nagar, Ashok Nagar, Bengaluru, Karnataka 560001
+                    {SITE_CONTACT.address}
                   </p>
                 </div>
               </div>
@@ -103,7 +106,7 @@ const Contact = () => {
                 </div>
                 <div>
                   <p className="text-xs text-[#7b7266] dark:text-[#8a847a]">Support hours</p>
-                  <p className="text-sm text-[#1f1b16] dark:text-[#efe9de]">Monday – Sunday, 8:00 AM – 10:00 PM IST</p>
+                  <p className="text-sm text-[#1f1b16] dark:text-[#efe9de]">{SITE_CONTACT.supportHours}</p>
                 </div>
               </div>
             </div>

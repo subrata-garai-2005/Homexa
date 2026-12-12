@@ -148,6 +148,30 @@ const CommandPalette = () => {
       action: () => navigate('/contact')
     },
     {
+      id: 'privacy',
+      title: 'Privacy Policy',
+      subtitle: 'Data collection, cookies, and security practices',
+      icon: FiCompass,
+      category: 'Legal',
+      action: () => navigate('/privacy-policy')
+    },
+    {
+      id: 'terms',
+      title: 'Terms and Conditions',
+      subtitle: 'Platform rules for guests and hosts',
+      icon: FiCompass,
+      category: 'Legal',
+      action: () => navigate('/terms')
+    },
+    {
+      id: 'refund',
+      title: 'Refund and Cancellation Policy',
+      subtitle: 'Cancellation windows and Razorpay refund timelines',
+      icon: FiCalendar,
+      category: 'Legal',
+      action: () => navigate('/refund-policy')
+    },
+    {
       id: 'profile',
       title: 'Profile & Settings',
       subtitle: user ? `Logged in as ${user.name}` : 'Personal details and password',

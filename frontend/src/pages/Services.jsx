@@ -45,7 +45,7 @@ const plans = [
       'Instant availability & calendar lock',
       'UPI, QR, and card checkout via Razorpay',
       'Trip planner & wishlist sync',
-      '48-hour flexible cancellation on eligible homes'
+      'Tiered cancellation refunds (90% at 7+ days, 50% at 2–6 days)'
     ],
     cta: 'Browse stays',
     to: '/properties',

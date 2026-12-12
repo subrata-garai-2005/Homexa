@@ -71,6 +71,12 @@ const Register = () => {
             <button type="submit" disabled={loading} className="w-full btn-primary !py-3 flex items-center justify-center gap-2 cursor-pointer">
               {loading ? 'Creating…' : <>Create account <FiArrowRight className="w-4 h-4" /></>}
             </button>
+            <p className="text-center text-xs text-[#7b7266] dark:text-[#8a847a] leading-relaxed">
+              By creating an account, you agree to our{' '}
+              <Link to="/terms" className="underline hover:text-[#1f1b16] dark:hover:text-[#efe9de]">Terms</Link>,{' '}
+              <Link to="/privacy-policy" className="underline hover:text-[#1f1b16] dark:hover:text-[#efe9de]">Privacy Policy</Link>, and{' '}
+              <Link to="/refund-policy" className="underline hover:text-[#1f1b16] dark:hover:text-[#efe9de]">Refund Policy</Link>.
+            </p>
             <p className="text-center text-sm text-[#5e554a] dark:text-[#aaa398]">
               Already have an account? <Link to="/login" className="font-medium text-[#1f1b16] dark:text-[#efe9de] underline hover:text-primary-600">Sign in</Link>
             </p>

@@ -45,18 +45,19 @@ const Footer = () => {
             <p className="font-medium text-sm mb-3 text-[#1f1b16] dark:text-[#efe9de]">Support</p>
             <ul className="space-y-2 text-sm text-[#5e554a] dark:text-[#aaa398]">
               <li><Link to="/contact" className="hover:text-[#1f1b16] dark:hover:text-[#efe9de]">Contact us</Link></li>
+              <li><Link to="/refund-policy" className="hover:text-[#1f1b16] dark:hover:text-[#efe9de]">Refund &amp; cancellation</Link></li>
               <li><button type="button" onClick={() => window.dispatchEvent(new CustomEvent('open-homexa', { detail: { tab: 'chat' } }))} className="hover:text-[#1f1b16] dark:hover:text-[#efe9de] cursor-pointer">Travel concierge</button></li>
               <li><button type="button" onClick={() => window.dispatchEvent(new CustomEvent('open-homexa', { detail: { tab: 'planner' } }))} className="hover:text-[#1f1b16] dark:hover:text-[#efe9de] cursor-pointer">Trip planner</button></li>
-              <li><Link to="/host/new" className="hover:text-[#1f1b16] dark:hover:text-[#efe9de]">List a property</Link></li>
             </ul>
           </div>
         </div>
 
         <div className="mt-12 pt-6 border-t border-[#1f1b16]/10 dark:border-[#efe9de]/10 flex flex-col md:flex-row justify-between items-center gap-4 text-sm text-[#7b7266] dark:text-[#8a847a]">
           <p>© 2026 Homexa. Curated stays across India.</p>
-          <div className="flex gap-6">
-            <Link to="/about" className="hover:text-[#1f1b16] dark:hover:text-[#efe9de]">About</Link>
-            <Link to="/services" className="hover:text-[#1f1b16] dark:hover:text-[#efe9de]">Pricing</Link>
+          <div className="flex flex-wrap justify-center gap-5">
+            <Link to="/privacy-policy" className="hover:text-[#1f1b16] dark:hover:text-[#efe9de]">Privacy Policy</Link>
+            <Link to="/terms" className="hover:text-[#1f1b16] dark:hover:text-[#efe9de]">Terms &amp; Conditions</Link>
+            <Link to="/refund-policy" className="hover:text-[#1f1b16] dark:hover:text-[#efe9de]">Refund Policy</Link>
             <Link to="/contact" className="hover:text-[#1f1b16] dark:hover:text-[#efe9de]">Contact</Link>
           </div>
         </div>
