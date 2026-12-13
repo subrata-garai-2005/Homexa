@@ -9,7 +9,7 @@ import DateRangePicker from '../../components/property/DateRangePicker';
 
 const PropertyMap = lazy(() => import('../../components/map/PropertyMap'));
 import SeoHead from '../../components/seo/SeoHead';
-import { buildPropertyJsonLd } from '../../utils/seo';
+import { buildPropertyJsonLd, formatPropertyLocation, truncateMetaDescription } from '../../utils/seo';
 import { loadRazorpayCheckout } from '../../utils/loadRazorpay';
 import { toast } from '../../utils/toast';
 import { getAvatarDataUri, getFallbackImageByKey, handleImageFallback } from '../../utils/media';
@@ -517,9 +517,9 @@ const PropertyDetails = () => {
         <div className="w-12 h-12 rounded-xl bg-[#efe9df] dark:bg-[#262421] text-[#7b7266] dark:text-[#8a847a] flex items-center justify-center mx-auto mb-4">
           <FiHome className="w-6 h-6" />
         </div>
-        <h2 className="font-display text-2xl font-medium text-[#1f1b16] dark:text-[#efe9de] mb-2">
+        <h1 className="font-display text-2xl font-medium text-[#1f1b16] dark:text-[#efe9de] mb-2">
           {propertyError ? 'Unable to load this stay right now' : 'Property not found'}
-        </h2>
+        </h1>
         <p className="text-sm text-gray-600 dark:text-gray-400 mb-6">
           {propertyError || 'This listing may have been removed or the server is still waking up.'}
         </p>
@@ -543,8 +543,12 @@ const PropertyDetails = () => {
   const totalGuests = guests.adults + guests.children;
   const city = property.location?.city || '';
   const state = property.location?.state || 'India';
+  const locationLabel = formatPropertyLocation(city, state);
   const primaryImgUrl = getImageUrl(images[0]) || '/assets/og-cover.jpg';
-  const seoDescription = `${property.price ? `₹${Number(property.price).toLocaleString('en-IN')}/${property.priceUnit || 'night'} • ` : ''}${city ? `${city}, ${state}. ` : ''}${String(property.description || '').replace(/\s+/g, ' ').trim()}`.slice(0, 160);
+  const seoDescription = truncateMetaDescription(
+    `${property.price ? `₹${Number(property.price).toLocaleString('en-IN')}/${property.priceUnit || 'night'} • ` : ''}${locationLabel}. ${String(property.description || '').replace(/\s+/g, ' ').trim()}`,
+    158
+  );
 
   return (
     <div className="min-h-screen transition-colors">
@@ -585,7 +589,7 @@ const PropertyDetails = () => {
             <h1 className="font-display text-2xl sm:text-[28px] font-medium leading-tight text-[#1f1b16] dark:text-[#efe9de]">{property.title}</h1>
             <div className="flex flex-wrap items-center gap-3 sm:gap-4 mt-2 text-xs sm:text-sm">
               <span className="flex items-center gap-1 font-medium text-[#1f1b16] dark:text-[#efe9de] tabular-nums"><FiStar className="fill-amber-500 text-amber-500" /> {property.rating?.average || 4.8} • {property.rating?.count || 0} reviews</span>
-              <span className="flex items-center gap-1 text-[#5e554a] dark:text-[#aaa398]"><FiMapPin className="w-4 h-4" /> {property.location?.city}, {property.location?.state}, {property.location?.country}</span>
+              <span className="flex items-center gap-1 text-[#5e554a] dark:text-[#aaa398]"><FiMapPin className="w-4 h-4" /> {formatPropertyLocation(property.location?.city, property.location?.state)}, {property.location?.country || 'India'}</span>
             </div>
           </div>
           <div className="flex gap-2 shrink-0">
@@ -625,7 +629,7 @@ const PropertyDetails = () => {
             <img
               src={getImageUrl(images[1]) || getImageUrl(images[0]) || getFallbackImageByKey(property._id)}
               onError={handleImageFallback(getFallbackImageByKey(property._id))}
-              alt=""
+              alt={`${property.title} — photo 2`}
               className="w-full h-full object-cover group-hover:brightness-95 transition-[filter] duration-200"
             />
           </div>
@@ -636,7 +640,7 @@ const PropertyDetails = () => {
             <img
               src={getImageUrl(images[2]) || getImageUrl(images[0]) || getFallbackImageByKey(property._id)}
               onError={handleImageFallback(getFallbackImageByKey(property._id))}
-              alt=""
+              alt={`${property.title} — photo 3`}
               className="w-full h-full object-cover group-hover:brightness-95 transition-[filter] duration-200"
             />
           </div>

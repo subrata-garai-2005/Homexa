@@ -3,44 +3,46 @@ import mongoose from 'mongoose';
 import Property from '../models/Property.js';
 import { ensureDBConnected } from '../config/db.js';
 import { validateObjectId } from '../middleware/validateObjectId.js';
-import { escapeXml, getSiteUrl, STATIC_INDEXABLE_PATHS } from '../utils/seo.js';
+import { escapeXml, getSiteUrl, STATIC_INDEXABLE_PATHS, toAbsoluteUrl } from '../utils/seo.js';
 
 const router = express.Router();
+
+const SHARED_PRIVATE_DISALLOWS = [
+  'Disallow: /api/',
+  'Disallow: /admin',
+  'Disallow: /dashboard',
+  'Disallow: /host',
+  'Disallow: /bookings',
+  'Disallow: /profile',
+  'Disallow: /settings',
+  'Disallow: /wishlist',
+  'Disallow: /login',
+  'Disallow: /register',
+];
 
 router.get('/robots.txt', (req, res) => {
   const siteUrl = getSiteUrl(req);
   const body = [
     'User-agent: *',
+    'Allow: /',
     'Allow: /api/properties',
-    'Disallow: /api/',
-    'Disallow: /admin',
-    'Disallow: /dashboard',
-    'Disallow: /host',
-    'Disallow: /bookings',
-    'Disallow: /profile',
-    'Disallow: /settings',
-    'Disallow: /wishlist',
-    'Disallow: /login',
-    'Disallow: /register',
+    ...SHARED_PRIVATE_DISALLOWS,
     '',
-    '# Allow AI search & citation crawlers',
+    '# Allow AI search & citation crawlers on public pages only',
     'User-agent: OAI-SearchBot',
     'Allow: /',
     'Allow: /api/properties',
-    'Disallow: /api/',
-    'Disallow: /admin',
-    'Disallow: /dashboard',
-    'Disallow: /host',
+    ...SHARED_PRIVATE_DISALLOWS,
     '',
     'User-agent: PerplexityBot',
     'Allow: /',
     'Allow: /api/properties',
-    'Disallow: /api/',
+    ...SHARED_PRIVATE_DISALLOWS,
     '',
     'User-agent: Claude-SearchBot',
     'Allow: /',
     'Allow: /api/properties',
-    'Disallow: /api/',
+    ...SHARED_PRIVATE_DISALLOWS,
     '',
     '# Opt out of AI model training crawlers',
     'User-agent: GPTBot',
@@ -95,8 +97,9 @@ router.get('/sitemap.xml', async (req, res) => {
           .split('T')[0];
         const firstImg =
           prop.images?.[0]?.url || (typeof prop.images?.[0] === 'string' ? prop.images[0] : '');
-        const imageBlock = firstImg
-          ? `\n    <image:image>\n      <image:loc>${escapeXml(firstImg)}</image:loc>\n    </image:image>`
+        const absImg = firstImg ? toAbsoluteUrl(firstImg, siteUrl) : '';
+        const imageBlock = absImg
+          ? `\n    <image:image>\n      <image:loc>${escapeXml(absImg)}</image:loc>\n    </image:image>`
           : '';
         return `  <url>
     <loc>${escapeXml(`${siteUrl}/properties/${prop._id}`)}</loc>

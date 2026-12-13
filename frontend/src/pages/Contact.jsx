@@ -54,6 +54,7 @@ const Contact = () => {
           '@type': 'ContactPage',
           name: 'Contact Homexa',
           url: `${origin}/contact`,
+          mainEntity: { '@id': `${origin}/#organization` },
         }}
       />
       <div className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 py-12 sm:py-16">

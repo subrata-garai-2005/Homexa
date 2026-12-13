@@ -5,6 +5,7 @@ import { useSelector, useDispatch } from 'react-redux';
 import { toggleWishlist } from '../../store/slices/authSlice';
 import { toast } from '../../utils/toast';
 import { getFallbackImageByKey, handleImageFallback } from '../../utils/media';
+import { formatPropertyLocation } from '../../utils/seo';
 
 const MAX_SLIDES = 5;
 
@@ -189,7 +190,7 @@ const PropertyCard = ({ property, onWishlistToggle }) => {
           </span>
         </div>
         <p className="flex items-center gap-1 text-[13px] text-[#5e554a] dark:text-[#aaa398] line-clamp-1">
-          <FiMapPin className="w-3.5 h-3.5 shrink-0" /> {city}{property.location?.state ? `, ${property.location.state}` : ''}
+          <FiMapPin className="w-3.5 h-3.5 shrink-0" /> {formatPropertyLocation(city, property.location?.state)}
         </p>
         <p className="text-[13px] text-[#7b7266] dark:text-[#8a847a] tabular-nums">
           {property.bedrooms} bed • {property.bathrooms} bath • {property.maxGuests} guests

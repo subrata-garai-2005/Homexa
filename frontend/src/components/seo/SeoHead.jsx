@@ -1,8 +1,52 @@
 import { useEffect } from 'react';
-import { SITE_NAME, toAbsoluteUrl } from '../../utils/seo';
+import { DEFAULT_HOME_TITLE, SITE_NAME, toAbsoluteUrl } from '../../utils/seo';
 
 const DEFAULT_DESCRIPTION =
   'Book verified coastal villas in Goa, heritage courtyards in Jaipur, cedar cabins in Manali, and Kerala backwater retreats with transparent INR pricing.';
+
+/**
+ * Upsert a single <meta> tag in document.head and remove any duplicate matches
+ * (prevents React 19 head hoisting from duplicating SSR/static index.html tags).
+ */
+const upsertMetaTag = (attrName, attrValue, content) => {
+  if (typeof document === 'undefined' || !document.head) return;
+  const selector = `meta[${attrName}="${attrValue}"]`;
+  const matches = Array.from(document.head.querySelectorAll(selector));
+  if (!content) {
+    matches.forEach((node) => node.remove());
+    return;
+  }
+  const el = matches[0] || document.createElement('meta');
+  el.setAttribute(attrName, attrValue);
+  el.setAttribute('content', content);
+  if (!matches[0]) {
+    document.head.appendChild(el);
+  }
+  for (let i = 1; i < matches.length; i++) {
+    matches[i].remove();
+  }
+};
+
+/**
+ * Upsert a single <link rel="canonical"> tag and remove any duplicates.
+ */
+const upsertCanonicalLink = (href) => {
+  if (typeof document === 'undefined' || !document.head) return;
+  const matches = Array.from(document.head.querySelectorAll('link[rel="canonical"]'));
+  if (!href) {
+    matches.forEach((node) => node.remove());
+    return;
+  }
+  const el = matches[0] || document.createElement('link');
+  el.setAttribute('rel', 'canonical');
+  el.setAttribute('href', href);
+  if (!matches[0]) {
+    document.head.appendChild(el);
+  }
+  for (let i = 1; i < matches.length; i++) {
+    matches[i].remove();
+  }
+};
 
 const SeoHead = ({
   title,
@@ -15,11 +59,38 @@ const SeoHead = ({
 }) => {
   const fullTitle = title
     ? (title.includes(SITE_NAME) ? title : `${title} | ${SITE_NAME}`)
-    : `${SITE_NAME} - Vacation Rentals, Luxury Villas & Unique Stays Across India`;
+    : DEFAULT_HOME_TITLE;
   const canonicalUrl = toAbsoluteUrl(canonicalPath);
   const imageUrl = toAbsoluteUrl(image);
   const robotsValue = noindex ? 'noindex, nofollow' : 'index, follow, max-image-preview:large';
   const jsonLdSerialized = jsonLd ? JSON.stringify(jsonLd) : '';
+
+  useEffect(() => {
+    if (typeof document === 'undefined') return;
+    document.title = fullTitle;
+
+    // Remove any stray duplicate <title> tags left over in <head>
+    const titles = Array.from(document.head.querySelectorAll('title'));
+    for (let i = 1; i < titles.length; i++) {
+      titles[i].remove();
+    }
+
+    upsertMetaTag('name', 'description', description);
+    upsertMetaTag('name', 'robots', robotsValue);
+    upsertCanonicalLink(canonicalUrl);
+
+    upsertMetaTag('property', 'og:site_name', SITE_NAME);
+    upsertMetaTag('property', 'og:type', type);
+    upsertMetaTag('property', 'og:title', fullTitle);
+    upsertMetaTag('property', 'og:description', description);
+    upsertMetaTag('property', 'og:url', canonicalUrl);
+    upsertMetaTag('property', 'og:image', imageUrl);
+
+    upsertMetaTag('name', 'twitter:card', 'summary_large_image');
+    upsertMetaTag('name', 'twitter:title', fullTitle);
+    upsertMetaTag('name', 'twitter:description', description);
+    upsertMetaTag('name', 'twitter:image', imageUrl);
+  }, [fullTitle, description, robotsValue, canonicalUrl, type, imageUrl]);
 
   useEffect(() => {
     const id = 'homexa-jsonld';
@@ -40,24 +111,7 @@ const SeoHead = ({
     };
   }, [jsonLdSerialized]);
 
-  return (
-    <>
-      <title>{fullTitle}</title>
-      <meta name="description" content={description} />
-      <meta name="robots" content={robotsValue} />
-      {canonicalUrl && <link rel="canonical" href={canonicalUrl} />}
-      <meta property="og:site_name" content={SITE_NAME} />
-      <meta property="og:type" content={type} />
-      <meta property="og:title" content={fullTitle} />
-      <meta property="og:description" content={description} />
-      {canonicalUrl && <meta property="og:url" content={canonicalUrl} />}
-      {imageUrl && <meta property="og:image" content={imageUrl} />}
-      <meta name="twitter:card" content="summary_large_image" />
-      <meta name="twitter:title" content={fullTitle} />
-      <meta name="twitter:description" content={description} />
-      {imageUrl && <meta name="twitter:image" content={imageUrl} />}
-    </>
-  );
+  return null;
 };
 
 export default SeoHead;

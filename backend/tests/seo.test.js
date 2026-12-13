@@ -92,12 +92,15 @@ test('Express /robots.txt and /sitemap.xml emit valid SEO directives and live pr
     assert.match(robotsRes.text, /Allow: \/api\/properties/);
     assert.match(robotsRes.text, /Disallow: \/api\//);
     assert.match(robotsRes.text, /Disallow: \/settings/);
+    assert.match(robotsRes.text, /User-agent: PerplexityBot[\s\S]*Disallow: \/admin/);
+    assert.match(robotsRes.text, /User-agent: Claude-SearchBot[\s\S]*Disallow: \/login/);
     assert.match(robotsRes.text, /Sitemap: https:\/\/homexa-bqs\.pages\.dev\/sitemap\.xml/);
 
     const sitemapRes = await invokeExpress(app, { url: '/sitemap.xml' });
     assert.equal(sitemapRes.status, 200);
     assert.match(sitemapRes.headers['content-type'], /application\/xml/);
     assert.match(sitemapRes.text, /<loc>https:\/\/homexa-bqs\.pages\.dev\/<\/loc>/);
+    assert.match(sitemapRes.text, /<loc>https:\/\/homexa-bqs\.pages\.dev\/properties\?city=Goa<\/loc>/);
     assert.match(sitemapRes.text, /<loc>https:\/\/homexa-bqs\.pages\.dev\/properties\/507f1f77bcf86cd799439011<\/loc>/);
     assert.match(sitemapRes.text, /<image:loc>https:\/\/ik\.imagekit\.io\/demo\/goa-villa\.webp<\/image:loc>/);
 
@@ -285,7 +288,38 @@ test('Cloudflare Worker handles trailing slash 301, legacy 301, robots.txt, site
     assert.equal(fallbackSitemapRes.status, 200);
     const fallbackXml = await fallbackSitemapRes.text();
     assert.match(fallbackXml, /<loc>https:\/\/homexa-bqs\.pages\.dev\/<\/loc>/);
+    assert.match(fallbackXml, /<loc>https:\/\/homexa-bqs\.pages\.dev\/properties\?city=Goa<\/loc>/);
   } finally {
     global.fetch = origFetch;
   }
+});
+
+test('Cloudflare Worker returns 404 for missing .xml paths (soft-200 prevention) and avoids Goa, Goa duplication', async () => {
+  const sampleHtml = '<!doctype html><html><head><title>Homexa</title></head><body><div id="root"></div></body></html>';
+  const mockAssets = {
+    fetch: async (req) => {
+      const u = new URL(req.url);
+      if (u.pathname === '/assets/app.js') {
+        return new Response('console.log(1)', { status: 200, headers: { 'Content-Type': 'application/javascript' } });
+      }
+      // Simulate Cloudflare Pages _redirects SPA fallback returning index.html with status 200
+      return new Response(sampleHtml, { status: 200, headers: { 'Content-Type': 'text/html; charset=utf-8' } });
+    }
+  };
+
+  const missingSitemapRes = await worker.fetch(new Request('https://homexa-bqs.pages.dev/sitemap_index.xml'), {
+    ASSETS: mockAssets,
+  });
+  assert.equal(missingSitemapRes.status, 404);
+  assert.equal(missingSitemapRes.headers.get('x-robots-tag'), 'noindex, nofollow');
+
+  const seo = resolveRouteSeo('/properties/507f1f77bcf86cd799439012', new URLSearchParams(), 'https://homexa-bqs.pages.dev', {
+    _id: '507f1f77bcf86cd799439012',
+    title: 'Goa Beach House',
+    description: 'Bright coastal home near Baga.',
+    price: 5000,
+    location: { city: 'Goa', state: 'Goa', country: 'India' },
+  });
+  assert.equal(seo.description.includes('Goa, Goa'), false);
+  assert.match(seo.description, /Goa\./);
 });

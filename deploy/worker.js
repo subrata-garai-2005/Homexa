@@ -43,6 +43,10 @@ const NOINDEX_PREFIXES = [
 const STATIC_PUBLIC_PATHS = [
   '/',
   '/properties',
+  '/properties?city=Goa',
+  '/properties?city=Jaipur',
+  '/properties?city=Manali',
+  '/properties?city=Kerala',
   '/map',
   '/services',
   '/about',
@@ -54,7 +58,8 @@ const STATIC_PUBLIC_PATHS = [
 
 const ROUTE_SEO = {
   '/': {
-    title: 'Homexa - Vacation Rentals, Luxury Villas & Unique Stays Across India',
+    title: 'Homexa — Vacation Rentals & Verified Stays in India',
+    h1: 'Handpicked homes across India',
     description:
       'Book verified coastal villas in Goa, heritage courtyards in Jaipur, cedar cabins in Manali, and Kerala backwater retreats with transparent INR pricing.',
     canonicalPath: '/',
@@ -62,6 +67,7 @@ const ROUTE_SEO = {
   },
   '/properties': {
     title: 'Explore Verified Stays, Villas & Cabins | Homexa',
+    h1: 'Explore Verified Stays, Villas & Cabins',
     description:
       'Browse verified vacation rentals, luxury pool villas, boutique apartments, and mountain cabins across India with instant INR checkout.',
     canonicalPath: '/properties',
@@ -69,6 +75,7 @@ const ROUTE_SEO = {
   },
   '/map': {
     title: 'Interactive Stay Map Across India | Homexa',
+    h1: 'Explore on map',
     description:
       'Explore Homexa vacation rentals, villas, and heritage homes on an interactive map with live nightly INR pricing across India.',
     canonicalPath: '/map',
@@ -76,20 +83,23 @@ const ROUTE_SEO = {
   },
   '/services': {
     title: 'Services, Stay Collections & Hosting Pricing | Homexa',
+    h1: 'Stay collections and transparent hosting plans',
     description:
       'Discover curated stay collections across India and transparent hosting plans with zero upfront listing fees and automated Razorpay settlement.',
     canonicalPath: '/services',
     image: '/assets/services-manali-chalet.webp',
   },
   '/about': {
-    title: 'About Homexa — Curated Stays Across India | Homexa',
+    title: 'About Homexa — Curated Stays Across India',
+    h1: 'Thoughtful stays built around place and craft',
     description:
       'Learn how Homexa verifies independent villas, heritage havelis, and mountain cabins across India with direct host relationships and transparent pricing.',
     canonicalPath: '/about',
     image: '/assets/about-jaipur-courtyard.webp',
   },
   '/contact': {
-    title: 'Contact Homexa Support & Hospitality Desk | Homexa',
+    title: 'Contact Homexa Support & Hospitality Desk',
+    h1: 'Get in touch with Homexa',
     description:
       'Get in touch with Homexa for group villa bookings, host onboarding, or Razorpay payment and refund support.',
     canonicalPath: '/contact',
@@ -97,18 +107,21 @@ const ROUTE_SEO = {
   },
   '/privacy-policy': {
     title: 'Privacy Policy | Homexa',
+    h1: 'Privacy Policy',
     description: 'Read how Homexa collects, protects, and uses account, booking, and Razorpay payment information.',
     canonicalPath: '/privacy-policy',
     image: '/assets/og-cover.jpg',
   },
   '/terms': {
     title: 'Terms and Conditions | Homexa',
+    h1: 'Terms and Conditions',
     description: 'Review the terms governing stay bookings, guest responsibilities, host obligations, and INR payments on Homexa.',
     canonicalPath: '/terms',
     image: '/assets/og-cover.jpg',
   },
   '/refund-policy': {
     title: 'Refund & Cancellation Policy | Homexa',
+    h1: 'Refund and Cancellation Policy',
     description: 'Clear cancellation windows and Razorpay refund timelines for Homexa stay reservations.',
     canonicalPath: '/refund-policy',
     image: '/assets/og-cover.jpg',
@@ -125,6 +138,44 @@ const escapeHtml = (value = '') =>
     .replace(/>/g, '&gt;')
     .replace(/"/g, '&quot;')
     .replace(/'/g, '&#39;');
+
+const escapeXml = (value = '') =>
+  String(value)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&apos;');
+
+const toAbsoluteUrl = (pathOrUrl = '', origin = '') => {
+  if (!pathOrUrl) return '';
+  if (/^https?:\/\//i.test(pathOrUrl)) return pathOrUrl;
+  const cleanOrigin = String(origin || '').replace(/\/+$/, '');
+  const normalized = pathOrUrl.startsWith('/') ? pathOrUrl : `/${pathOrUrl}`;
+  return `${cleanOrigin}${normalized}`;
+};
+
+const formatPropertyLocation = (city = '', state = '') => {
+  const c = String(city || '').trim();
+  const s = String(state || '').trim();
+  if (c && s && c.toLowerCase() !== s.toLowerCase()) return `${c}, ${s}`;
+  return c || s || 'India';
+};
+
+const truncateMetaDescription = (text = '', maxLength = 158) => {
+  const clean = String(text || '').replace(/\s+/g, ' ').trim();
+  if (clean.length <= maxLength) return clean;
+  const slice = clean.slice(0, maxLength - 1);
+  const lastSpace = slice.lastIndexOf(' ');
+  const trimmed = lastSpace > Math.floor(maxLength * 0.6) ? slice.slice(0, lastSpace) : slice;
+  return `${trimmed.replace(/[.,;:\-–—]+$/, '')}…`;
+};
+
+const normalizeCountryCode = (country = '') => {
+  const val = String(country || '').trim();
+  if (!val || /^india$/i.test(val)) return 'IN';
+  return val;
+};
 
 const buildOrgWebsiteJsonLd = (origin) => ({
   '@context': 'https://schema.org',
@@ -165,9 +216,10 @@ const buildPropertyJsonLd = (property, origin) => {
   if (!property?._id) return null;
   const url = `${origin}/properties/${property._id}`;
   const images = (property.images || [])
-    .map((img) => (typeof img === 'string' ? img : img?.url))
+    .map((img) => toAbsoluteUrl(typeof img === 'string' ? img : img?.url, origin))
     .filter(Boolean);
   const city = property.location?.city || '';
+  const numericPrice = Number(property.price);
 
   const lodgingNode = {
     '@type': 'LodgingBusiness',
@@ -176,16 +228,26 @@ const buildPropertyJsonLd = (property, origin) => {
     description: property.description,
     url,
     image: images.length ? images : [`${origin}/assets/og-cover.jpg`],
-    priceRange: property.price ? `₹${property.price}/${property.priceUnit || 'night'}` : undefined,
+    priceRange: numericPrice > 0 ? `₹${numericPrice}/${property.priceUnit || 'night'}` : undefined,
     address: {
       '@type': 'PostalAddress',
       streetAddress: property.location?.address || '',
       addressLocality: city,
       addressRegion: property.location?.state || '',
       postalCode: property.location?.zipCode || '',
-      addressCountry: property.location?.country || 'India',
+      addressCountry: normalizeCountryCode(property.location?.country),
     },
   };
+
+  if (numericPrice > 0) {
+    lodgingNode.makesOffer = {
+      '@type': 'Offer',
+      price: numericPrice,
+      priceCurrency: 'INR',
+      availability: 'https://schema.org/InStock',
+      url,
+    };
+  }
 
   if (property.location?.coordinates?.lat && property.location?.coordinates?.lng) {
     lodgingNode.geo = {
@@ -240,6 +302,7 @@ const resolveRouteSeo = (pathname, searchParams, origin, property = null, proper
     return {
       statusCode: 200,
       title: 'Account & Management | Homexa',
+      h1: 'Account & Management',
       description: 'Manage your Homexa account, bookings, wishlist, and hosted properties.',
       canonicalUrl: `${origin}${cleanPath}`,
       image: `${origin}/assets/og-cover.jpg`,
@@ -250,15 +313,18 @@ const resolveRouteSeo = (pathname, searchParams, origin, property = null, proper
 
   if (cleanPath.startsWith('/properties/')) {
     if (property) {
-      const city = property.location?.city ? `${property.location.city}, ${property.location.state || 'India'}` : 'India';
+      const city = property.location?.city || '';
+      const state = property.location?.state || 'India';
+      const locationLabel = formatPropertyLocation(city, state);
       const priceText = property.price ? `₹${Number(property.price).toLocaleString('en-IN')}/${property.priceUnit || 'night'}` : '';
-      const snippet = String(property.description || '').replace(/\s+/g, ' ').trim().slice(0, 145);
+      const snippet = String(property.description || '').replace(/\s+/g, ' ').trim();
       const firstImage = property.images?.[0]?.url || (typeof property.images?.[0] === 'string' ? property.images[0] : `${origin}/assets/og-cover.jpg`);
-      const absImage = /^https?:\/\//i.test(firstImage) ? firstImage : `${origin}${firstImage.startsWith('/') ? '' : '/'}${firstImage}`;
+      const absImage = toAbsoluteUrl(firstImage, origin);
       return {
         statusCode: 200,
-        title: `${property.title} in ${property.location?.city || 'India'} | Homexa`,
-        description: `${priceText ? `${priceText} • ` : ''}${city}. ${snippet}`.slice(0, 160),
+        title: `${property.title}${city ? ` in ${city}` : ''} | Homexa`,
+        h1: property.title,
+        description: truncateMetaDescription(`${priceText ? `${priceText} • ` : ''}${locationLabel}. ${snippet}`, 158),
         canonicalUrl: `${origin}/properties/${property._id}`,
         image: absImage,
         robots: 'index, follow, max-image-preview:large',
@@ -270,6 +336,7 @@ const resolveRouteSeo = (pathname, searchParams, origin, property = null, proper
       return {
         statusCode: 404,
         title: 'Stay Not Found | Homexa',
+        h1: 'Property not found',
         description: 'This stay listing could not be found or is no longer available on Homexa.',
         canonicalUrl: `${origin}/properties`,
         image: `${origin}/assets/og-cover.jpg`,
@@ -281,6 +348,7 @@ const resolveRouteSeo = (pathname, searchParams, origin, property = null, proper
     return {
       statusCode: 200,
       title: 'Stay Details | Homexa',
+      h1: 'Stay Details',
       description: ROUTE_SEO['/properties'].description,
       canonicalUrl: `${origin}${cleanPath}`,
       image: `${origin}/assets/og-cover.jpg`,
@@ -301,15 +369,21 @@ const resolveRouteSeo = (pathname, searchParams, origin, property = null, proper
     if (pageNum > 1) canonicalParams.set('page', String(pageNum));
     const qs = canonicalParams.toString();
 
-    const parts = [];
-    if (propertyType && propertyType !== 'all') parts.push(`${propertyType.charAt(0).toUpperCase()}${propertyType.slice(1)} stays`);
-    else parts.push('Verified stays');
-    if (city) parts.push(`in ${city}`);
-    if (pageNum > 1) parts.push(`(Page ${pageNum})`);
+    const hasSpecificFilter = Boolean(city) || (propertyType && propertyType !== 'all') || pageNum > 1;
+    let computedName = 'Explore Verified Stays, Villas & Cabins';
+    if (hasSpecificFilter) {
+      const parts = [];
+      if (propertyType && propertyType !== 'all') parts.push(`${propertyType.charAt(0).toUpperCase()}${propertyType.slice(1)} stays`);
+      else parts.push('Verified stays');
+      if (city) parts.push(`in ${city}`);
+      if (pageNum > 1) parts.push(`(Page ${pageNum})`);
+      computedName = parts.join(' ');
+    }
 
     return {
       statusCode: 200,
-      title: `${parts.join(' ')} | Homexa`,
+      title: `${computedName} | Homexa`,
+      h1: computedName,
       description: city
         ? `Browse verified ${propertyType && propertyType !== 'all' ? propertyType : 'villas, apartments, and cabins'} in ${city} with instant INR booking on Homexa.`
         : ROUTE_SEO['/properties'].description,
@@ -319,7 +393,7 @@ const resolveRouteSeo = (pathname, searchParams, origin, property = null, proper
       jsonLd: {
         '@context': 'https://schema.org',
         '@type': 'CollectionPage',
-        name: parts.join(' '),
+        name: computedName,
         url: `${origin}/properties${qs ? `?${qs}` : ''}`,
       },
     };
@@ -330,13 +404,50 @@ const resolveRouteSeo = (pathname, searchParams, origin, property = null, proper
     let jsonLd = null;
     if (cleanPath === '/') jsonLd = buildOrgWebsiteJsonLd(origin);
     else if (cleanPath === '/about') {
-      jsonLd = { '@context': 'https://schema.org', '@type': 'AboutPage', name: 'About Homexa', url: `${origin}/about` };
+      jsonLd = {
+        '@context': 'https://schema.org',
+        '@type': 'AboutPage',
+        name: 'About Homexa',
+        url: `${origin}/about`,
+        mainEntity: { '@id': `${origin}/#organization` },
+      };
     } else if (cleanPath === '/contact') {
-      jsonLd = { '@context': 'https://schema.org', '@type': 'ContactPage', name: 'Contact Homexa', url: `${origin}/contact` };
+      jsonLd = {
+        '@context': 'https://schema.org',
+        '@type': 'ContactPage',
+        name: 'Contact Homexa',
+        url: `${origin}/contact`,
+        mainEntity: { '@id': `${origin}/#organization` },
+      };
+    } else if (cleanPath === '/services') {
+      jsonLd = {
+        '@context': 'https://schema.org',
+        '@type': 'WebPage',
+        '@id': `${origin}/services#webpage`,
+        name: preset.title,
+        url: `${origin}/services`,
+        isPartOf: { '@id': `${origin}/#website` },
+        about: {
+          '@type': 'Service',
+          name: 'Verified Stay Booking & Property Hosting',
+          provider: { '@id': `${origin}/#organization` },
+          areaServed: { '@type': 'Country', name: 'India' },
+        },
+      };
+    } else if (cleanPath === '/map') {
+      jsonLd = {
+        '@context': 'https://schema.org',
+        '@type': 'CollectionPage',
+        '@id': `${origin}/map#collection`,
+        name: preset.title,
+        url: `${origin}/map`,
+        isPartOf: { '@id': `${origin}/#website` },
+      };
     }
     return {
       statusCode: 200,
       title: preset.title,
+      h1: preset.h1,
       description: preset.description,
       canonicalUrl: `${origin}${preset.canonicalPath}`,
       image: `${origin}${preset.image}`,
@@ -348,12 +459,25 @@ const resolveRouteSeo = (pathname, searchParams, origin, property = null, proper
   return {
     statusCode: 404,
     title: 'Page Not Found | Homexa',
+    h1: 'Page not found',
     description: 'The requested page could not be found on Homexa.',
     canonicalUrl: `${origin}/`,
     image: `${origin}/assets/og-cover.jpg`,
     robots: 'noindex, nofollow',
     jsonLd: null,
   };
+};
+
+const buildSsrShellHtml = (seo) => {
+  const safeHeading = escapeHtml(seo.h1 || seo.title || 'Homexa');
+  const safeDesc = escapeHtml(seo.description || '');
+  const isNoindex = String(seo.robots || '').includes('noindex') || seo.statusCode === 404;
+
+  if (isNoindex) {
+    return `<div id="root"><main style="max-width:720px;margin:48px auto;padding:0 20px;font-family:system-ui,-apple-system,sans-serif;color:#1f1b16"><h1>${safeHeading}</h1><p>${safeDesc}</p><nav aria-label="Primary"><a href="/">Home</a> | <a href="/properties">Explore stays</a></nav></main></div>`;
+  }
+
+  return `<div id="root"><header style="border-bottom:1px solid rgba(31,27,22,0.1);padding:16px 24px;font-family:system-ui,-apple-system,sans-serif"><nav aria-label="Main navigation" style="max-width:1200px;margin:0 auto;display:flex;gap:16px;flex-wrap:wrap"><a href="/">Homexa</a><a href="/properties">Stays</a><a href="/map">Map</a><a href="/services">Services</a><a href="/about">About</a><a href="/contact">Contact</a></nav></header><main id="main-content" style="max-width:1200px;margin:32px auto;padding:0 24px;font-family:system-ui,-apple-system,sans-serif;color:#1f1b16"><h1>${safeHeading}</h1><p>${safeDesc}</p><section aria-label="Popular destinations in India"><h2>Destinations across India</h2><ul><li><a href="/properties?city=Goa">Coastal Villas in Goa</a></li><li><a href="/properties?city=Jaipur">Heritage Courtyards in Jaipur</a></li><li><a href="/properties?city=Manali">Mountain Cabins in Manali</a></li><li><a href="/properties?city=Kerala">Backwater Retreats in Kerala</a></li></ul></section></main><footer style="max-width:1200px;margin:32px auto;padding:16px 24px;border-top:1px solid rgba(31,27,22,0.1);font-family:system-ui,-apple-system,sans-serif"><nav aria-label="Legal"><a href="/privacy-policy">Privacy Policy</a> | <a href="/terms">Terms and Conditions</a> | <a href="/refund-policy">Refund Policy</a></nav></footer></div>`;
 };
 
 const injectSeoIntoHtml = (html, seo, googleSiteVerification = '') => {
@@ -398,7 +522,8 @@ const injectSeoIntoHtml = (html, seo, googleSiteVerification = '') => {
     .replace(/<meta\s+name=["']google-site-verification["'][^>]*>\s*/gi, '')
     .replace(/<script\s+id=["']homexa-jsonld["'][^>]*>[\s\S]*?<\/script>\s*/gi, '');
 
-  return output.replace('</head>', `  ${metaTags.join('\n  ')}\n</head>`);
+  output = output.replace('</head>', `  ${metaTags.join('\n  ')}\n</head>`);
+  return output.replace('<div id="root"></div>', buildSsrShellHtml(seo));
 };
 
 const applyStandardSecurityHeaders = (headers, pathname) => {
@@ -417,36 +542,41 @@ const applyStandardSecurityHeaders = (headers, pathname) => {
   return out;
 };
 
+const SHARED_PRIVATE_DISALLOWS = [
+  'Disallow: /api/',
+  'Disallow: /admin',
+  'Disallow: /dashboard',
+  'Disallow: /host',
+  'Disallow: /bookings',
+  'Disallow: /profile',
+  'Disallow: /settings',
+  'Disallow: /wishlist',
+  'Disallow: /login',
+  'Disallow: /register',
+];
+
 const buildFallbackRobotsTxt = (origin) =>
   [
     'User-agent: *',
+    'Allow: /',
     'Allow: /api/properties',
-    'Disallow: /api/',
-    'Disallow: /admin',
-    'Disallow: /dashboard',
-    'Disallow: /host',
-    'Disallow: /bookings',
-    'Disallow: /profile',
-    'Disallow: /settings',
-    'Disallow: /wishlist',
-    'Disallow: /login',
-    'Disallow: /register',
+    ...SHARED_PRIVATE_DISALLOWS,
     '',
-    '# Allow AI search & citation crawlers',
+    '# Allow AI search & citation crawlers on public pages only',
     'User-agent: OAI-SearchBot',
     'Allow: /',
     'Allow: /api/properties',
-    'Disallow: /api/',
+    ...SHARED_PRIVATE_DISALLOWS,
     '',
     'User-agent: PerplexityBot',
     'Allow: /',
     'Allow: /api/properties',
-    'Disallow: /api/',
+    ...SHARED_PRIVATE_DISALLOWS,
     '',
     'User-agent: Claude-SearchBot',
     'Allow: /',
     'Allow: /api/properties',
-    'Disallow: /api/',
+    ...SHARED_PRIVATE_DISALLOWS,
     '',
     '# Opt out of AI model training crawlers',
     'User-agent: GPTBot',
@@ -468,7 +598,7 @@ const buildFallbackRobotsTxt = (origin) =>
 const buildFallbackSitemapXml = (origin) => {
   const today = new Date().toISOString().split('T')[0];
   const entries = STATIC_PUBLIC_PATHS.map(
-    (p) => `  <url>\n    <loc>${escapeHtml(`${origin}${p}`)}</loc>\n    <lastmod>${today}</lastmod>\n  </url>`
+    (p) => `  <url>\n    <loc>${escapeXml(`${origin}${p}`)}</loc>\n    <lastmod>${today}</lastmod>\n  </url>`
   ).join('\n');
   return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${entries}\n</urlset>`;
 };
@@ -968,8 +1098,26 @@ export default {
     let assetRes = await env.ASSETS.fetch(request);
     const isAssetFile = STATIC_EXT_RE.test(normalizedPath);
     const isHtmlMethod = request.method === 'GET' || request.method === 'HEAD';
+    const assetContentType = assetRes.headers.get('content-type') || '';
 
-    if (isHtmlMethod && !isAssetFile && (assetRes.status === 404 || (assetRes.headers.get('content-type') || '').includes('text/html'))) {
+    // Prevent SPA _redirects fallback from returning HTTP 200 HTML for missing .xml/.json/.txt/asset paths
+    if (
+      isAssetFile &&
+      normalizedPath !== '/index.html' &&
+      (assetRes.status === 404 || (assetContentType.includes('text/html') && !normalizedPath.endsWith('.html')))
+    ) {
+      const notFoundHeaders = applyStandardSecurityHeaders(
+        new Headers({ 'Content-Type': 'text/plain; charset=utf-8' }),
+        normalizedPath
+      );
+      notFoundHeaders.set('X-Robots-Tag', 'noindex, nofollow');
+      return new Response(request.method === 'HEAD' ? null : 'Not Found', {
+        status: 404,
+        headers: notFoundHeaders,
+      });
+    }
+
+    if (isHtmlMethod && !isAssetFile && (assetRes.status === 404 || assetContentType.includes('text/html'))) {
       if (assetRes.status === 404) {
         assetRes = await env.ASSETS.fetch(new Request(`${url.origin}/index.html`, { method: 'GET' }));
       }

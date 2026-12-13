@@ -2,6 +2,7 @@ import { SITE_CONTACT } from '../data/siteInfo.js';
 
 export const SITE_NAME = 'Homexa';
 export const DEFAULT_SITE_URL = 'https://homexa-bqs.pages.dev';
+export const DEFAULT_HOME_TITLE = 'Homexa — Vacation Rentals & Verified Stays in India';
 
 export const getSiteOrigin = () => {
   if (typeof window !== 'undefined' && window.location?.origin) {
@@ -17,6 +18,28 @@ export const toAbsoluteUrl = (pathOrUrl = '') => {
   const origin = getSiteOrigin();
   const normalized = pathOrUrl.startsWith('/') ? pathOrUrl : `/${pathOrUrl}`;
   return `${origin}${normalized}`;
+};
+
+export const formatPropertyLocation = (city = '', state = '') => {
+  const c = String(city || '').trim();
+  const s = String(state || '').trim();
+  if (c && s && c.toLowerCase() !== s.toLowerCase()) return `${c}, ${s}`;
+  return c || s || 'India';
+};
+
+export const truncateMetaDescription = (text = '', maxLength = 158) => {
+  const clean = String(text || '').replace(/\s+/g, ' ').trim();
+  if (clean.length <= maxLength) return clean;
+  const slice = clean.slice(0, maxLength - 1);
+  const lastSpace = slice.lastIndexOf(' ');
+  const trimmed = lastSpace > Math.floor(maxLength * 0.6) ? slice.slice(0, lastSpace) : slice;
+  return `${trimmed.replace(/[.,;:\-–—]+$/, '')}…`;
+};
+
+const normalizeCountryCode = (country = '') => {
+  const val = String(country || '').trim();
+  if (!val || /^india$/i.test(val)) return 'IN';
+  return val;
 };
 
 export const buildOrganizationWebsiteJsonLd = () => {
@@ -68,14 +91,45 @@ export const buildOrganizationWebsiteJsonLd = () => {
   };
 };
 
+export const buildServicesJsonLd = () => {
+  const origin = getSiteOrigin();
+  return {
+    '@context': 'https://schema.org',
+    '@type': 'WebPage',
+    '@id': `${origin}/services#webpage`,
+    name: 'Services, Stay Collections & Hosting Pricing | Homexa',
+    url: `${origin}/services`,
+    isPartOf: { '@id': `${origin}/#website` },
+    about: {
+      '@type': 'Service',
+      name: 'Verified Stay Booking & Property Hosting',
+      provider: { '@id': `${origin}/#organization` },
+      areaServed: { '@type': 'Country', name: 'India' },
+    },
+  };
+};
+
+export const buildMapJsonLd = () => {
+  const origin = getSiteOrigin();
+  return {
+    '@context': 'https://schema.org',
+    '@type': 'CollectionPage',
+    '@id': `${origin}/map#collection`,
+    name: 'Interactive Stay Map Across India | Homexa',
+    url: `${origin}/map`,
+    isPartOf: { '@id': `${origin}/#website` },
+  };
+};
+
 export const buildPropertyJsonLd = (property) => {
   if (!property?._id) return null;
   const origin = getSiteOrigin();
   const url = `${origin}/properties/${property._id}`;
   const images = (property.images || [])
-    .map((img) => (typeof img === 'string' ? img : img?.url))
+    .map((img) => toAbsoluteUrl(typeof img === 'string' ? img : img?.url))
     .filter(Boolean);
   const city = property.location?.city || '';
+  const numericPrice = Number(property.price);
 
   const lodgingNode = {
     '@type': 'LodgingBusiness',
@@ -84,16 +138,26 @@ export const buildPropertyJsonLd = (property) => {
     description: property.description,
     url,
     image: images.length ? images : [`${origin}/assets/og-cover.jpg`],
-    priceRange: property.price ? `₹${property.price}/${property.priceUnit || 'night'}` : undefined,
+    priceRange: numericPrice > 0 ? `₹${numericPrice}/${property.priceUnit || 'night'}` : undefined,
     address: {
       '@type': 'PostalAddress',
       streetAddress: property.location?.address || '',
       addressLocality: city,
       addressRegion: property.location?.state || '',
       postalCode: property.location?.zipCode || '',
-      addressCountry: property.location?.country || 'India',
+      addressCountry: normalizeCountryCode(property.location?.country),
     },
   };
+
+  if (numericPrice > 0) {
+    lodgingNode.makesOffer = {
+      '@type': 'Offer',
+      price: numericPrice,
+      priceCurrency: 'INR',
+      availability: 'https://schema.org/InStock',
+      url,
+    };
+  }
 
   if (property.location?.coordinates?.lat && property.location?.coordinates?.lng) {
     lodgingNode.geo = {

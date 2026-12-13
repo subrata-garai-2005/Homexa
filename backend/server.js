@@ -224,9 +224,14 @@ if (fs.existsSync(frontendDistPath)) {
   );
 
   // SPA fallback with dynamic route SEO metadata, JSON-LD, and accurate 200/404 status
+  const STATIC_ASSET_EXT_RE = /\.(js|css|mjs|map|png|jpe?g|webp|avif|gif|svg|ico|woff2?|ttf|eot|json|txt|xml|pdf)$/i;
   app.get('*', async (req, res, next) => {
     if (req.originalUrl.startsWith('/api')) {
       return next();
+    }
+    if (STATIC_ASSET_EXT_RE.test(req.path)) {
+      res.setHeader('X-Robots-Tag', 'noindex, nofollow');
+      return res.status(404).type('text/plain').send('Not Found');
     }
     const indexPath = path.join(frontendDistPath, 'index.html');
     if (!fs.existsSync(indexPath)) {

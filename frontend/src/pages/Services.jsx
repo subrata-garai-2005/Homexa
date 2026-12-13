@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { LOCAL_MEDIA, handleImageFallback } from '../utils/media';
 import SeoHead from '../components/seo/SeoHead';
+import { buildServicesJsonLd } from '../utils/seo';
 import { FiCheck, FiArrowRight, FiHome, FiMap, FiShield } from 'react-icons/fi';
 
 const collections = [
@@ -96,6 +97,7 @@ const Services = () => {
         description="Discover curated stay collections across India and transparent hosting plans with zero upfront listing fees and automated Razorpay settlement."
         canonicalPath="/services"
         image={LOCAL_MEDIA.servicesManali}
+        jsonLd={buildServicesJsonLd()}
       />
       {/* Header + Featured editorial photograph */}
       <section className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 pt-12 pb-16 sm:pt-16">
@@ -267,7 +269,7 @@ const Services = () => {
                 <item.icon className="w-4 h-4" />
               </div>
               <div>
-                <h4 className="font-medium text-sm text-[#1f1b16] dark:text-[#efe9de]">{item.title}</h4>
+                <h3 className="font-medium text-sm text-[#1f1b16] dark:text-[#efe9de]">{item.title}</h3>
                 <p className="text-xs text-[#5e554a] dark:text-[#aaa398] mt-1 leading-relaxed">{item.desc}</p>
               </div>
             </div>

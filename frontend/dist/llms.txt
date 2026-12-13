@@ -1,0 +1,26 @@
+# Homexa
+
+> Homexa is a curated vacation rental and stay booking platform across India offering verified coastal villas, heritage courtyards, mountain cabins, and backwater retreats with transparent INR pricing and Razorpay checkout.
+
+## Public Pages
+
+- [Home](https://homexa-bqs.pages.dev/): Handpicked homes across India, featured stays, and regional destinations.
+- [Explore Stays](https://homexa-bqs.pages.dev/properties): Filterable catalog of verified villas, apartments, houses, and cabins in INR.
+- [Interactive Stay Map](https://homexa-bqs.pages.dev/map): Geographic map view of available stays across India.
+- [Services & Pricing](https://homexa-bqs.pages.dev/services): Curated stay collections and host service plans.
+- [About Homexa](https://homexa-bqs.pages.dev/about): Verification standards, mission, and regional hospitality focus.
+- [Contact](https://homexa-bqs.pages.dev/contact): Hospitality support desk and host onboarding inquiries.
+- [Privacy Policy](https://homexa-bqs.pages.dev/privacy-policy): Data protection and Razorpay payment privacy practices.
+- [Terms and Conditions](https://homexa-bqs.pages.dev/terms): Guest and host booking terms.
+- [Refund & Cancellation Policy](https://homexa-bqs.pages.dev/refund-policy): Tiered cancellation windows and refund rules.
+
+## Regional Destinations
+
+- [Villas in Goa](https://homexa-bqs.pages.dev/properties?city=Goa)
+- [Heritage Stays in Jaipur](https://homexa-bqs.pages.dev/properties?city=Jaipur)
+- [Cabins in Manali](https://homexa-bqs.pages.dev/properties?city=Manali)
+- [Backwater Retreats in Kerala](https://homexa-bqs.pages.dev/properties?city=Kerala)
+
+## Sitemaps
+
+- [XML Sitemap](https://homexa-bqs.pages.dev/sitemap.xml)

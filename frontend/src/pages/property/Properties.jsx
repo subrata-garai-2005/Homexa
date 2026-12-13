@@ -78,18 +78,23 @@ const Properties = () => {
     const qs = canonicalParams.toString();
     const canonicalPath = `/properties${qs ? `?${qs}` : ''}`;
 
-    const parts = [];
-    if (propertyType && propertyType !== 'all') {
-      parts.push(`${propertyType.charAt(0).toUpperCase()}${propertyType.slice(1)} stays`);
-    } else {
-      parts.push('Verified stays');
+    const hasSpecificFilter = Boolean(city) || (propertyType && propertyType !== 'all') || page > 1;
+    let computedTitle = 'Explore Verified Stays, Villas & Cabins';
+    if (hasSpecificFilter) {
+      const parts = [];
+      if (propertyType && propertyType !== 'all') {
+        parts.push(`${propertyType.charAt(0).toUpperCase()}${propertyType.slice(1)} stays`);
+      } else {
+        parts.push('Verified stays');
+      }
+      if (city) parts.push(`in ${city}`);
+      if (page > 1) parts.push(`(Page ${page})`);
+      computedTitle = parts.join(' ');
     }
-    if (city) parts.push(`in ${city}`);
-    if (page > 1) parts.push(`(Page ${page})`);
 
     const origin = getSiteOrigin();
     return {
-      title: parts.join(' '),
+      title: computedTitle,
       description: city
         ? `Browse verified ${propertyType !== 'all' ? propertyType : 'villas, apartments, and cabins'} in ${city} with instant INR booking on Homexa.`
         : 'Browse verified vacation rentals, luxury pool villas, boutique apartments, and mountain cabins across India with instant INR checkout.',
@@ -98,7 +103,7 @@ const Properties = () => {
       jsonLd: {
         '@context': 'https://schema.org',
         '@type': 'CollectionPage',
-        name: parts.join(' '),
+        name: computedTitle,
         url: `${origin}${canonicalPath}`,
       },
     };
@@ -183,7 +188,7 @@ const Properties = () => {
                 <div className="w-12 h-12 rounded-xl bg-[#efe9df] dark:bg-[#262421] text-[#7b7266] dark:text-[#8a847a] flex items-center justify-center mx-auto mb-4">
                   <FiHome className="w-6 h-6" />
                 </div>
-                <h3 className="font-medium text-lg text-[#1f1b16] dark:text-[#efe9de]">No stays found</h3>
+                <h2 className="font-medium text-lg text-[#1f1b16] dark:text-[#efe9de]">No stays found</h2>
                 <p className="text-[#5e554a] dark:text-[#aaa398] text-sm mt-1 mb-5">Try adjusting your filters or search</p>
                 <button
                   onClick={handleClearAll}

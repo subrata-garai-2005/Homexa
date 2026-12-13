@@ -1,4 +1,5 @@
 User-agent: *
+Allow: /
 Allow: /api/properties
 Disallow: /api/
 Disallow: /admin
@@ -11,21 +12,48 @@ Disallow: /wishlist
 Disallow: /login
 Disallow: /register
 
-# Allow AI search & citation crawlers
+# Allow AI search & citation crawlers on public pages only
 User-agent: OAI-SearchBot
 Allow: /
 Allow: /api/properties
 Disallow: /api/
+Disallow: /admin
+Disallow: /dashboard
+Disallow: /host
+Disallow: /bookings
+Disallow: /profile
+Disallow: /settings
+Disallow: /wishlist
+Disallow: /login
+Disallow: /register
 
 User-agent: PerplexityBot
 Allow: /
 Allow: /api/properties
 Disallow: /api/
+Disallow: /admin
+Disallow: /dashboard
+Disallow: /host
+Disallow: /bookings
+Disallow: /profile
+Disallow: /settings
+Disallow: /wishlist
+Disallow: /login
+Disallow: /register
 
 User-agent: Claude-SearchBot
 Allow: /
 Allow: /api/properties
 Disallow: /api/
+Disallow: /admin
+Disallow: /dashboard
+Disallow: /host
+Disallow: /bookings
+Disallow: /profile
+Disallow: /settings
+Disallow: /wishlist
+Disallow: /login
+Disallow: /register
 
 # Opt out of AI model training crawlers
 User-agent: GPTBot

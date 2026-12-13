@@ -36,6 +36,7 @@ const About = () => {
           '@type': 'AboutPage',
           name: 'About Homexa',
           url: `${origin}/about`,
+          mainEntity: { '@id': `${origin}/#organization` },
         }}
       />
       {/* Intro split */}
