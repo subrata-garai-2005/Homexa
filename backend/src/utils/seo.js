@@ -552,8 +552,11 @@ export const injectSeoIntoHtml = (html, seo, googleSiteVerification = '') => {
     .replace(/<link\s+rel=["']canonical["'][^>]*>\s*/gi, '')
     .replace(/<meta\s+property=["']og:[^"']+["'][^>]*>\s*/gi, '')
     .replace(/<meta\s+name=["']twitter:[^"']+["'][^>]*>\s*/gi, '')
-    .replace(/<meta\s+name=["']google-site-verification["'][^>]*>\s*/gi, '')
     .replace(/<script\s+id=["']homexa-jsonld["'][^>]*>[\s\S]*?<\/script>\s*/gi, '');
+
+  if (googleSiteVerification) {
+    output = output.replace(/<meta\s+name=["']google-site-verification["'][^>]*>\s*/gi, '');
+  }
 
   output = output.replace('</head>', `  ${metaTags.join('\n  ')}\n</head>`);
   output = output.replace('<div id="root"></div>', buildSsrShellHtml(seo));

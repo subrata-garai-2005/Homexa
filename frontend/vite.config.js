@@ -14,9 +14,13 @@ export default defineConfig(({ mode }) => {
         transformIndexHtml(html) {
           if (!googleVerification) return html
           const escaped = googleVerification.replace(/"/g, '&quot;')
+          const tag = `<meta name="google-site-verification" content="${escaped}" />`
+          if (/<meta\s+name=["']google-site-verification["']/i.test(html)) {
+            return html.replace(/<meta\s+name=["']google-site-verification["'][^>]*>/i, tag)
+          }
           return html.replace(
             '</head>',
-            `  <meta name="google-site-verification" content="${escaped}" />\n</head>`
+            `  ${tag}\n</head>`
           )
         }
       }

@@ -162,15 +162,21 @@ test('buildPropertyJsonLd omits AggregateRating when reviewCount is 0 and includ
 });
 
 test('injectSeoIntoHtml injects canonical, OG, Twitter, GSC verification, and JSON-LD without duplicating tags', () => {
-  const baseHtml = '<!doctype html><html><head><title>Old</title><meta name="description" content="old" /></head><body><div id="root"></div></body></html>';
+  const baseHtml = '<!doctype html><html><head><title>Old</title><meta name="description" content="old" /><meta name="google-site-verification" content="existing-gsc" /><meta name="msvalidate.01" content="0F2BD15B53933610F1111308921DE4EE" /></head><body><div id="root"></div></body></html>';
   const seo = resolveRouteSeo('/', new URLSearchParams(), 'https://homexa-bqs.pages.dev');
   const html = injectSeoIntoHtml(baseHtml, seo, 'gsc-token-123');
   assert.match(html, /<link rel="canonical" href="https:\/\/homexa-bqs\.pages\.dev\/" \/>/);
   assert.match(html, /<meta property="og:title"/);
   assert.match(html, /<meta name="twitter:card" content="summary_large_image" \/>/);
   assert.match(html, /<meta name="google-site-verification" content="gsc-token-123" \/>/);
+  assert.equal((html.match(/name="google-site-verification"/g) || []).length, 1);
+  assert.match(html, /<meta name="msvalidate\.01" content="0F2BD15B53933610F1111308921DE4EE" \/>/);
   assert.match(html, /<script id="homexa-jsonld" type="application\/ld\+json">/);
   assert.equal((html.match(/<meta name="description"/g) || []).length, 1);
+
+  const preservedHtml = injectSeoIntoHtml(baseHtml, seo, '');
+  assert.match(preservedHtml, /<meta name="google-site-verification" content="existing-gsc" \/>/);
+  assert.match(preservedHtml, /<meta name="msvalidate\.01" content="0F2BD15B53933610F1111308921DE4EE" \/>/);
 });
 
 test('Cloudflare Worker handles trailing slash 301, legacy 301, robots.txt, sitemap.xml, dynamic property HTML, and 404 status', async () => {
