@@ -177,6 +177,7 @@ test('injectSeoIntoHtml injects canonical, OG, Twitter, GSC verification, and JS
   const preservedHtml = injectSeoIntoHtml(baseHtml, seo, '');
   assert.match(preservedHtml, /<meta name="google-site-verification" content="existing-gsc" \/>/);
   assert.match(preservedHtml, /<meta name="msvalidate\.01" content="0F2BD15B53933610F1111308921DE4EE" \/>/);
+  assert.match(preservedHtml, /<body><div id="root"><\/div><\/body>/);
 });
 
 test('Cloudflare Worker handles trailing slash 301, legacy 301, robots.txt, sitemap.xml, dynamic property HTML, and 404 status', async () => {

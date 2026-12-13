@@ -501,18 +501,6 @@ export const resolveRouteSeo = (pathname = '/', searchParams = new URLSearchPara
   };
 };
 
-const buildSsrShellHtml = (seo) => {
-  const safeHeading = escapeHtml(seo.h1 || seo.title || 'Homexa');
-  const safeDesc = escapeHtml(seo.description || '');
-  const isNoindex = String(seo.robots || '').includes('noindex') || seo.statusCode === 404;
-
-  if (isNoindex) {
-    return `<div id="root"><main style="max-width:720px;margin:48px auto;padding:0 20px;font-family:system-ui,-apple-system,sans-serif;color:#1f1b16"><h1>${safeHeading}</h1><p>${safeDesc}</p><nav aria-label="Primary"><a href="/">Home</a> | <a href="/properties">Explore stays</a></nav></main></div>`;
-  }
-
-  return `<div id="root"><header style="border-bottom:1px solid rgba(31,27,22,0.1);padding:16px 24px;font-family:system-ui,-apple-system,sans-serif"><nav aria-label="Main navigation" style="max-width:1200px;margin:0 auto;display:flex;gap:16px;flex-wrap:wrap"><a href="/">Homexa</a><a href="/properties">Stays</a><a href="/map">Map</a><a href="/services">Services</a><a href="/about">About</a><a href="/contact">Contact</a></nav></header><main id="main-content" style="max-width:1200px;margin:32px auto;padding:0 24px;font-family:system-ui,-apple-system,sans-serif;color:#1f1b16"><h1>${safeHeading}</h1><p>${safeDesc}</p><section aria-label="Popular destinations in India"><h2>Destinations across India</h2><ul><li><a href="/properties?city=Goa">Coastal Villas in Goa</a></li><li><a href="/properties?city=Jaipur">Heritage Courtyards in Jaipur</a></li><li><a href="/properties?city=Manali">Mountain Cabins in Manali</a></li><li><a href="/properties?city=Kerala">Backwater Retreats in Kerala</a></li></ul></section></main><footer style="max-width:1200px;margin:32px auto;padding:16px 24px;border-top:1px solid rgba(31,27,22,0.1);font-family:system-ui,-apple-system,sans-serif"><nav aria-label="Legal"><a href="/privacy-policy">Privacy Policy</a> | <a href="/terms">Terms and Conditions</a> | <a href="/refund-policy">Refund Policy</a></nav></footer></div>`;
-};
-
 export const injectSeoIntoHtml = (html, seo, googleSiteVerification = '') => {
   const safeTitle = escapeHtml(seo.title);
   const safeDesc = escapeHtml(seo.description);
@@ -558,7 +546,5 @@ export const injectSeoIntoHtml = (html, seo, googleSiteVerification = '') => {
     output = output.replace(/<meta\s+name=["']google-site-verification["'][^>]*>\s*/gi, '');
   }
 
-  output = output.replace('</head>', `  ${metaTags.join('\n  ')}\n</head>`);
-  output = output.replace('<div id="root"></div>', buildSsrShellHtml(seo));
-  return output;
+  return output.replace('</head>', `  ${metaTags.join('\n  ')}\n</head>`);
 };
