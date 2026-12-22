@@ -27,7 +27,7 @@ const About = () => {
   return (
     <div className="min-h-screen transition-colors">
       <SeoHead
-        title="About Homexa — Curated Stays Across India"
+        title="About Homexa - Curated Stays Across India"
         description="Learn how Homexa verifies independent villas, heritage havelis, and mountain cabins across India with direct host relationships and transparent pricing."
         canonicalPath="/about"
         image={LOCAL_MEDIA.aboutJaipur}

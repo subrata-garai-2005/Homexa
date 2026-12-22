@@ -167,6 +167,8 @@ test('buildPropertyJsonLd omits AggregateRating when reviewCount is 0 and includ
 test('injectSeoIntoHtml injects canonical, OG, Twitter, GSC verification, and JSON-LD without duplicating tags', () => {
   const baseHtml = '<!doctype html><html><head><title>Old</title><meta name="description" content="old" /><meta name="google-site-verification" content="existing-gsc" /><meta name="msvalidate.01" content="0F2BD15B53933610F1111308921DE4EE" /></head><body><div id="root"></div></body></html>';
   const seo = resolveRouteSeo('/', new URLSearchParams(), 'https://homexa-bqs.pages.dev');
+  assert.equal(seo.title, 'Homexa - Vacation Rentals and Verified Stays in India');
+  assert.equal(seo.jsonLd['@graph'][0].contactPoint.contactType, 'customer service');
   const html = injectSeoIntoHtml(baseHtml, seo, 'gsc-token-123');
   assert.match(html, /<link rel="canonical" href="https:\/\/homexa-bqs\.pages\.dev\/" \/>/);
   assert.match(html, /<meta property="og:title"/);

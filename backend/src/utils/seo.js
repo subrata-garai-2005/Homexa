@@ -1,7 +1,7 @@
 import { SITE_CONTACT_INFO } from './siteSeoConfig.js';
 
 export const DEFAULT_SITE_URL = 'https://homexa-bqs.pages.dev';
-export const DEFAULT_HOME_TITLE = 'Homexa — Vacation Rentals & Verified Stays in India';
+export const DEFAULT_HOME_TITLE = 'Homexa - Vacation Rentals and Verified Stays in India';
 
 export const PERMANENT_REDIRECTS = new Map([
   ['/privacy', '/privacy-policy'],
@@ -284,7 +284,7 @@ const ROUTE_META = {
     type: 'website',
   },
   '/about': {
-    title: 'About Homexa — Curated Stays Across India',
+    title: 'About Homexa - Curated Stays Across India',
     h1: 'Thoughtful stays built around place and craft',
     description:
       'Learn how Homexa verifies independent villas, heritage havelis, and mountain cabins across India with direct host relationships and transparent pricing.',

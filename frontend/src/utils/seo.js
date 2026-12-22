@@ -2,7 +2,7 @@ import { SITE_CONTACT } from '../data/siteInfo.js';
 
 export const SITE_NAME = 'Homexa';
 export const DEFAULT_SITE_URL = 'https://homexa-bqs.pages.dev';
-export const DEFAULT_HOME_TITLE = 'Homexa — Vacation Rentals & Verified Stays in India';
+export const DEFAULT_HOME_TITLE = 'Homexa - Vacation Rentals and Verified Stays in India';
 
 export const getSiteOrigin = () => {
   if (typeof window !== 'undefined' && window.location?.origin) {

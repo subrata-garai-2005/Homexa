@@ -86,7 +86,7 @@ const STATIC_PUBLIC_PATHS = [
 
 const ROUTE_SEO = {
   '/': {
-    title: 'Homexa — Vacation Rentals & Verified Stays in India',
+    title: 'Homexa - Vacation Rentals and Verified Stays in India',
     h1: 'Handpicked homes across India',
     description:
       'Book verified coastal villas in Goa, heritage courtyards in Jaipur, cedar cabins in Manali, and Kerala backwater retreats with transparent INR pricing.',
@@ -118,7 +118,7 @@ const ROUTE_SEO = {
     image: '/assets/services-manali-chalet.webp',
   },
   '/about': {
-    title: 'About Homexa — Curated Stays Across India',
+    title: 'About Homexa - Curated Stays Across India',
     h1: 'Thoughtful stays built around place and craft',
     description:
       'Learn how Homexa verifies independent villas, heritage havelis, and mountain cabins across India with direct host relationships and transparent pricing.',
@@ -223,6 +223,14 @@ const buildOrgWebsiteJsonLd = (origin) => ({
         addressRegion: 'West Bengal',
         postalCode: '721253',
         addressCountry: 'IN',
+      },
+      contactPoint: {
+        '@type': 'ContactPoint',
+        telephone: '+918918808600',
+        email: 'subratagarai050@gmail.com',
+        contactType: 'customer service',
+        areaServed: 'IN',
+        availableLanguage: ['en', 'hi'],
       },
     },
     {
