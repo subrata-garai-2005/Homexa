@@ -17,6 +17,34 @@ const HOP_BY_HOP_AND_CF_HEADERS = new Set([
   'cf-connecting-ip',
 ]);
 
+// Fallback in-memory cache for *.pages.dev where caches.default is a no-op
+const ISOLATE_CACHE = new Map();
+const MAX_ISOLATE_CACHE_ENTRIES = 80;
+
+const getIsolateCache = (key) => {
+  const entry = ISOLATE_CACHE.get(key);
+  if (!entry) return null;
+  if (entry.expiresAt <= Date.now()) {
+    ISOLATE_CACHE.delete(key);
+    return null;
+  }
+  return entry;
+};
+
+const setIsolateCache = (key, body, status, headers, ttlSec) => {
+  if (!key || ttlSec <= 0) return;
+  if (ISOLATE_CACHE.size >= MAX_ISOLATE_CACHE_ENTRIES && !ISOLATE_CACHE.has(key)) {
+    const oldestKey = ISOLATE_CACHE.keys().next().value;
+    if (oldestKey !== undefined) ISOLATE_CACHE.delete(oldestKey);
+  }
+  ISOLATE_CACHE.set(key, {
+    body,
+    status,
+    headers: Array.from(headers.entries()),
+    expiresAt: Date.now() + ttlSec * 1000,
+  });
+};
+
 const STATIC_EXT_RE = /\.(js|css|mjs|map|png|jpe?g|webp|avif|gif|svg|ico|woff2?|ttf|eot|json|txt|xml|pdf)$/i;
 
 const PERMANENT_REDIRECTS = new Map([
@@ -532,6 +560,14 @@ const applyStandardSecurityHeaders = (headers, pathname) => {
   return out;
 };
 
+const SHARED_PUBLIC_ALLOWS = [
+  'Allow: /',
+  'Allow: /api/properties',
+  'Allow: /api/seo/',
+  'Allow: /assets/',
+  'Allow: /fonts/',
+];
+
 const SHARED_PRIVATE_DISALLOWS = [
   'Disallow: /api/',
   'Disallow: /admin',
@@ -548,24 +584,20 @@ const SHARED_PRIVATE_DISALLOWS = [
 const buildFallbackRobotsTxt = (origin) =>
   [
     'User-agent: *',
-    'Allow: /',
-    'Allow: /api/properties',
+    ...SHARED_PUBLIC_ALLOWS,
     ...SHARED_PRIVATE_DISALLOWS,
     '',
     '# Allow AI search & citation crawlers on public pages only',
     'User-agent: OAI-SearchBot',
-    'Allow: /',
-    'Allow: /api/properties',
+    ...SHARED_PUBLIC_ALLOWS,
     ...SHARED_PRIVATE_DISALLOWS,
     '',
     'User-agent: PerplexityBot',
-    'Allow: /',
-    'Allow: /api/properties',
+    ...SHARED_PUBLIC_ALLOWS,
     ...SHARED_PRIVATE_DISALLOWS,
     '',
     'User-agent: Claude-SearchBot',
-    'Allow: /',
-    'Allow: /api/properties',
+    ...SHARED_PUBLIC_ALLOWS,
     ...SHARED_PRIVATE_DISALLOWS,
     '',
     '# Opt out of AI model training crawlers',
@@ -787,10 +819,12 @@ export default {
       const edgeCache = typeof caches !== 'undefined' && caches.default ? caches.default : null;
       const cacheTargetUrl = new URL(url.toString());
       cacheTargetUrl.pathname = normalizedPath;
-      const cacheKey = cacheCfg ? new Request(cacheTargetUrl.toString(), { method: 'GET' }) : null;
+      const freshMemKey = cacheCfg ? cacheTargetUrl.toString() : null;
+      const cacheKey = cacheCfg ? new Request(freshMemKey, { method: 'GET' }) : null;
       const staleUrl = new URL(cacheTargetUrl.toString());
       staleUrl.searchParams.set('__homexa_stale', '1');
-      const staleCacheKey = cacheCfg ? new Request(staleUrl.toString(), { method: 'GET' }) : null;
+      const staleMemKey = cacheCfg ? staleUrl.toString() : null;
+      const staleCacheKey = cacheCfg ? new Request(staleMemKey, { method: 'GET' }) : null;
 
       if (edgeCache && cacheKey) {
         const cached = await edgeCache.match(cacheKey);
@@ -801,6 +835,16 @@ export default {
           return new Response(request.method === 'HEAD' ? null : cached.body, {
             status: cached.status,
             statusText: cached.statusText,
+            headers: cachedHeaders,
+          });
+        }
+        const isolateHit = getIsolateCache(freshMemKey);
+        if (isolateHit) {
+          const cachedHeaders = withCorsHeaders(new Headers(isolateHit.headers), allowedOrigin);
+          cachedHeaders.set('X-Edge-Cache', 'HIT');
+          cachedHeaders.set('X-Robots-Tag', 'noindex, nofollow');
+          return new Response(request.method === 'HEAD' ? null : isolateHit.body, {
+            status: isolateHit.status,
             headers: cachedHeaders,
           });
         }
@@ -835,13 +879,23 @@ export default {
       const serveStaleIfAvailable = async () => {
         if (!edgeCache || !staleCacheKey) return null;
         const stale = await edgeCache.match(staleCacheKey);
-        if (!stale) return null;
-        const staleHeaders = withCorsHeaders(stale.headers, allowedOrigin);
+        if (stale) {
+          const staleHeaders = withCorsHeaders(stale.headers, allowedOrigin);
+          staleHeaders.set('X-Edge-Cache', 'STALE');
+          staleHeaders.set('X-Robots-Tag', 'noindex, nofollow');
+          return new Response(request.method === 'HEAD' ? null : stale.body, {
+            status: stale.status,
+            statusText: stale.statusText,
+            headers: staleHeaders,
+          });
+        }
+        const isolateStale = getIsolateCache(staleMemKey);
+        if (!isolateStale) return null;
+        const staleHeaders = withCorsHeaders(new Headers(isolateStale.headers), allowedOrigin);
         staleHeaders.set('X-Edge-Cache', 'STALE');
         staleHeaders.set('X-Robots-Tag', 'noindex, nofollow');
-        return new Response(request.method === 'HEAD' ? null : stale.body, {
-          status: stale.status,
-          statusText: stale.statusText,
+        return new Response(request.method === 'HEAD' ? null : isolateStale.body, {
+          status: isolateStale.status,
           headers: staleHeaders,
         });
       };
@@ -858,6 +912,8 @@ export default {
             lastFetchError = null;
           } catch (fetchErr) {
             lastFetchError = fetchErr;
+            const quickStale = isSafeMethod ? await serveStaleIfAvailable() : null;
+            if (quickStale) return quickStale;
             if (attempt === maxEdgeRetries) throw fetchErr;
             await new Promise((r) => setTimeout(r, 1500 * (attempt + 1)));
             continue;
@@ -866,6 +922,9 @@ export default {
           if (!isSafeMethod || ![429, 502, 503, 504].includes(response.status) || attempt === maxEdgeRetries) {
             break;
           }
+
+          const quickStale = await serveStaleIfAvailable();
+          if (quickStale) return quickStale;
 
           const retrySec = Number(response.headers.get('retry-after'));
           const backoffMs = Math.min(1500 * (attempt + 1), 4000);
@@ -933,6 +992,13 @@ export default {
             edgeCache.put(cacheKey, new Response(bodyBytes, { status: 200, headers: freshHeaders })).catch(() => {}),
             edgeCache.put(staleCacheKey, new Response(bodyBytes, { status: 200, headers: staleHeaders })).catch(() => {}),
           ]);
+
+          // Populate isolate fallback cache only when edgeCache is a no-op (e.g. *.pages.dev)
+          const persisted = await edgeCache.match(cacheKey).catch(() => null);
+          if (!persisted) {
+            setIsolateCache(freshMemKey, bodyBytes, 200, freshHeaders, cacheCfg.freshTtlSec);
+            setIsolateCache(staleMemKey, bodyBytes, 200, staleHeaders, Math.min(cacheCfg.staleTtlSec, 86400));
+          }
         }
 
         return finalResponse;
@@ -986,8 +1052,10 @@ export default {
 
     if (normalizedPath === '/sitemap.xml' && (request.method === 'GET' || request.method === 'HEAD')) {
       const edgeCache = typeof caches !== 'undefined' && caches.default ? caches.default : null;
-      const sitemapCacheKey = new Request(`${url.origin}/sitemap.xml`, { method: 'GET' });
-      const sitemapStaleKey = new Request(`${url.origin}/sitemap.xml?__homexa_stale=1`, { method: 'GET' });
+      const sitemapMemKey = `${url.origin}/sitemap.xml`;
+      const sitemapStaleMemKey = `${url.origin}/sitemap.xml?__homexa_stale=1`;
+      const sitemapCacheKey = new Request(sitemapMemKey, { method: 'GET' });
+      const sitemapStaleKey = new Request(sitemapStaleMemKey, { method: 'GET' });
 
       if (edgeCache) {
         const cached = await edgeCache.match(sitemapCacheKey).catch(() => null);
@@ -1001,12 +1069,23 @@ export default {
             },
           });
         }
+        const isolateHit = getIsolateCache(sitemapMemKey);
+        if (isolateHit) {
+          return new Response(request.method === 'HEAD' ? null : isolateHit.body, {
+            status: 200,
+            headers: {
+              'Content-Type': 'application/xml; charset=utf-8',
+              'Cache-Control': 'public, max-age=300, s-maxage=3600',
+              'X-Edge-Cache': 'HIT',
+            },
+          });
+        }
       }
 
       if (backendBase) {
         try {
           const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
-          const timeoutId = controller ? setTimeout(() => controller.abort(), 4500) : null;
+          const timeoutId = controller ? setTimeout(() => controller.abort(), 2500) : null;
           let upstreamSitemap;
           try {
             upstreamSitemap = await fetch(`${backendBase}/sitemap.xml`, {
@@ -1028,6 +1107,7 @@ export default {
             xmlText = xmlText.replace(/<loc>https?:\/\/[^/<]+/gi, `<loc>${url.origin}`);
 
             if (edgeCache) {
+              const xmlHeaders = new Headers({ 'Content-Type': 'application/xml; charset=utf-8', 'Cache-Control': 'public, max-age=300' });
               await Promise.all([
                 edgeCache.put(
                   sitemapCacheKey,
@@ -1044,6 +1124,11 @@ export default {
                   })
                 ).catch(() => {}),
               ]);
+              const persisted = await edgeCache.match(sitemapCacheKey).catch(() => null);
+              if (!persisted) {
+                setIsolateCache(sitemapMemKey, xmlText, 200, xmlHeaders, 300);
+                setIsolateCache(sitemapStaleMemKey, xmlText, 200, xmlHeaders, 86400);
+              }
             }
 
             return new Response(request.method === 'HEAD' ? null : xmlText, {
@@ -1064,6 +1149,17 @@ export default {
         const stale = await edgeCache.match(sitemapStaleKey).catch(() => null);
         if (stale) {
           return new Response(request.method === 'HEAD' ? null : stale.body, {
+            status: 200,
+            headers: {
+              'Content-Type': 'application/xml; charset=utf-8',
+              'Cache-Control': 'public, max-age=300, s-maxage=3600',
+              'X-Edge-Cache': 'STALE',
+            },
+          });
+        }
+        const isolateStale = getIsolateCache(sitemapStaleMemKey);
+        if (isolateStale) {
+          return new Response(request.method === 'HEAD' ? null : isolateStale.body, {
             status: 200,
             headers: {
               'Content-Type': 'application/xml; charset=utf-8',

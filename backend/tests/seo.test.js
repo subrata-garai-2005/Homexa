@@ -90,6 +90,9 @@ test('Express /robots.txt and /sitemap.xml emit valid SEO directives and live pr
     assert.equal(robotsRes.status, 200);
     assert.match(robotsRes.headers['content-type'], /text\/plain/);
     assert.match(robotsRes.text, /Allow: \/api\/properties/);
+    assert.match(robotsRes.text, /Allow: \/api\/seo\//);
+    assert.match(robotsRes.text, /Allow: \/assets\//);
+    assert.match(robotsRes.text, /Allow: \/fonts\//);
     assert.match(robotsRes.text, /Disallow: \/api\//);
     assert.match(robotsRes.text, /Disallow: \/settings/);
     assert.match(robotsRes.text, /User-agent: PerplexityBot[\s\S]*Disallow: \/admin/);
@@ -329,4 +332,60 @@ test('Cloudflare Worker returns 404 for missing .xml paths (soft-200 prevention)
   });
   assert.equal(seo.description.includes('Goa, Goa'), false);
   assert.match(seo.description, /Goa\./);
+});
+
+test('Cloudflare Worker isolate memory cache serves HIT for /api/properties and /sitemap.xml when caches.default is a no-op', async () => {
+  const origFetch = global.fetch;
+  const origCaches = global.caches;
+  let fetchCount = 0;
+
+  // Simulate Cloudflare *.pages.dev where caches.default.put succeeds silently but match returns undefined
+  global.caches = {
+    default: {
+      match: async () => undefined,
+      put: async () => {},
+    },
+  };
+
+  try {
+    global.fetch = async (targetUrl) => {
+      fetchCount++;
+      if (String(targetUrl).endsWith('/sitemap.xml')) {
+        return new Response(
+          '<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"><url><loc>https://homexa-cache-test.pages.dev/</loc></url></urlset>',
+          { status: 200, headers: { 'Content-Type': 'application/xml; charset=utf-8' } }
+        );
+      }
+      return new Response(
+        JSON.stringify({ success: true, properties: [{ _id: 'p-cache-1' }] }),
+        { status: 200, headers: { 'Content-Type': 'application/json' } }
+      );
+    };
+
+    const env = { BACKEND_URL: 'https://homexa-backend.onrender.com' };
+    const apiReq = new Request('https://homexa-cache-test.pages.dev/api/properties?limit=8', { method: 'GET' });
+    const res1 = await worker.fetch(apiReq, env);
+    assert.equal(res1.status, 200);
+    assert.equal(fetchCount, 1);
+
+    const res2 = await worker.fetch(apiReq, env);
+    assert.equal(res2.status, 200);
+    assert.equal(res2.headers.get('X-Edge-Cache'), 'HIT');
+    assert.equal(fetchCount, 1);
+
+    const smReq = new Request('https://homexa-cache-test.pages.dev/sitemap.xml', { method: 'GET' });
+    const sm1 = await worker.fetch(smReq, env);
+    assert.equal(sm1.status, 200);
+    assert.equal(sm1.headers.get('X-Edge-Cache'), 'MISS');
+    assert.equal(fetchCount, 2);
+
+    const sm2 = await worker.fetch(smReq, env);
+    assert.equal(sm2.status, 200);
+    assert.equal(sm2.headers.get('X-Edge-Cache'), 'HIT');
+    assert.equal(fetchCount, 2);
+  } finally {
+    global.fetch = origFetch;
+    if (origCaches === undefined) delete global.caches;
+    else global.caches = origCaches;
+  }
 });

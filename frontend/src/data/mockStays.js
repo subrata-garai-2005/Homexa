@@ -1,4 +1,4 @@
-// Comprehensive collection of random stays / properties data for Homexa
+// Local fallback stays data for Homexa (uses fast local .webp assets so offline/cold-start never triggers external CDN failures)
 export const RANDOM_STAYS = [
   {
     _id: "stay-goa-01",
@@ -38,11 +38,9 @@ export const RANDOM_STAYS = [
       { name: "Washing Machine", icon: "local_laundry_service" }
     ],
     images: [
-      { url: "https://images.unsplash.com/photo-1499793983690-e29da59ef1c2?auto=format&fit=crop&w=1200&q=80" },
-      { url: "https://images.unsplash.com/photo-1512917774080-9991f1c4c750?auto=format&fit=crop&w=800&q=80" },
-      { url: "https://images.unsplash.com/photo-1613490493576-7fde63acd811?auto=format&fit=crop&w=800&q=80" },
-      { url: "https://images.unsplash.com/photo-1584622650111-993a426fbf0a?auto=format&fit=crop&w=800&q=80" },
-      { url: "https://images.unsplash.com/photo-1600585154340-be6161a56a0c?auto=format&fit=crop&w=800&q=80" }
+      { url: "/assets/hero-goa-villa.webp" },
+      { url: "/assets/property2.webp" },
+      { url: "/assets/kerala-backwater-villa.webp" }
     ],
     rating: { average: 4.9, count: 128 },
     currentBookings: []
@@ -82,11 +80,9 @@ export const RANDOM_STAYS = [
       { name: "TV", icon: "tv" }
     ],
     images: [
-      { url: "https://images.unsplash.com/photo-1518780664697-55e3ad937233?auto=format&fit=crop&w=1200&q=80" },
-      { url: "https://images.unsplash.com/photo-1542601906990-b4d3fb778b09?auto=format&fit=crop&w=800&q=80" },
-      { url: "https://images.unsplash.com/photo-1510798831971-661eb04b3739?auto=format&fit=crop&w=800&q=80" },
-      { url: "https://images.unsplash.com/photo-1470770841072-f978cf4d019e?auto=format&fit=crop&w=800&q=80" },
-      { url: "https://images.unsplash.com/photo-1449824913935-59a10b8d2000?auto=format&fit=crop&w=800&q=80" }
+      { url: "/assets/services-manali-chalet.webp" },
+      { url: "/assets/notfound-cabin.webp" },
+      { url: "/assets/property2.webp" }
     ],
     rating: { average: 4.8, count: 94 },
     currentBookings: []
@@ -129,11 +125,8 @@ export const RANDOM_STAYS = [
       { name: "Free Parking", icon: "local_parking" }
     ],
     images: [
-      { url: "https://images.unsplash.com/photo-1522708323590-d24dbb6b0267?auto=format&fit=crop&w=1200&q=80" },
-      { url: "https://images.unsplash.com/photo-1502672260266-1c1ef2d93688?auto=format&fit=crop&w=800&q=80" },
-      { url: "https://images.unsplash.com/photo-1560448204-e02f11c3d0e2?auto=format&fit=crop&w=800&q=80" },
-      { url: "https://images.unsplash.com/photo-1600585154526-990dced4db0d?auto=format&fit=crop&w=800&q=80" },
-      { url: "https://images.unsplash.com/photo-1600566753376-12c8ab7fb75b?auto=format&fit=crop&w=800&q=80" }
+      { url: "/assets/property2.webp" },
+      { url: "/assets/hero-goa-villa.webp" }
     ],
     rating: { average: 4.7, count: 210 },
     currentBookings: []
@@ -173,11 +166,8 @@ export const RANDOM_STAYS = [
       { name: "Free Parking", icon: "local_parking" }
     ],
     images: [
-      { url: "https://images.unsplash.com/photo-1560448204-e02f11c3d0e2?auto=format&fit=crop&w=1200&q=80" },
-      { url: "https://images.unsplash.com/photo-1582719478250-c89cae4dc85b?auto=format&fit=crop&w=800&q=80" },
-      { url: "https://images.unsplash.com/photo-1590490360182-c33d57733427?auto=format&fit=crop&w=800&q=80" },
-      { url: "https://images.unsplash.com/photo-1566665797739-1674de7a421a?auto=format&fit=crop&w=800&q=80" },
-      { url: "https://images.unsplash.com/photo-1578683010236-d716f9a3f461?auto=format&fit=crop&w=800&q=80" }
+      { url: "/assets/about-jaipur-courtyard.webp" },
+      { url: "/assets/property2.webp" }
     ],
     rating: { average: 4.9, count: 168 },
     currentBookings: []
@@ -216,11 +206,8 @@ export const RANDOM_STAYS = [
       { name: "TV", icon: "tv" }
     ],
     images: [
-      { url: "https://images.unsplash.com/photo-1564013799919-ab600027ffc6?auto=format&fit=crop&w=1200&q=80" },
-      { url: "https://images.unsplash.com/photo-1542314831-068cd1dbfeeb?auto=format&fit=crop&w=800&q=80" },
-      { url: "https://images.unsplash.com/photo-1571896349842-33c89424de2d?auto=format&fit=crop&w=800&q=80" },
-      { url: "https://images.unsplash.com/photo-1566073771259-6a8506099945?auto=format&fit=crop&w=800&q=80" },
-      { url: "https://images.unsplash.com/photo-1520250497591-112f2f40a3f4?auto=format&fit=crop&w=800&q=80" }
+      { url: "/assets/kerala-backwater-villa.webp" },
+      { url: "/assets/notfound-cabin.webp" }
     ],
     rating: { average: 4.8, count: 112 },
     currentBookings: []
@@ -260,11 +247,8 @@ export const RANDOM_STAYS = [
       { name: "TV", icon: "tv" }
     ],
     images: [
-      { url: "https://images.unsplash.com/photo-1449824913935-59a10b8d2000?auto=format&fit=crop&w=1200&q=80" },
-      { url: "https://images.unsplash.com/photo-1506905925346-21bda4d32df4?auto=format&fit=crop&w=800&q=80" },
-      { url: "https://images.unsplash.com/photo-1518780664697-55e3ad937233?auto=format&fit=crop&w=800&q=80" },
-      { url: "https://images.unsplash.com/photo-1542601906990-b4d3fb778b09?auto=format&fit=crop&w=800&q=80" },
-      { url: "https://images.unsplash.com/photo-1600585154340-be6161a56a0c?auto=format&fit=crop&w=800&q=80" }
+      { url: "/assets/notfound-cabin.webp" },
+      { url: "/assets/services-manali-chalet.webp" }
     ],
     rating: { average: 4.9, count: 135 },
     currentBookings: []
@@ -307,11 +291,8 @@ export const RANDOM_STAYS = [
       { name: "Washing Machine", icon: "local_laundry_service" }
     ],
     images: [
-      { url: "https://images.unsplash.com/photo-1613490493576-7fde63acd811?auto=format&fit=crop&w=1200&q=80" },
-      { url: "https://images.unsplash.com/photo-1580587771525-78b9dba3b914?auto=format&fit=crop&w=800&q=80" },
-      { url: "https://images.unsplash.com/photo-1512917774080-9991f1c4c750?auto=format&fit=crop&w=800&q=80" },
-      { url: "https://images.unsplash.com/photo-1600585154340-be6161a56a0c?auto=format&fit=crop&w=800&q=80" },
-      { url: "https://images.unsplash.com/photo-1600596542815-ffad4c1539a9?auto=format&fit=crop&w=800&q=80" }
+      { url: "/assets/about-jaipur-courtyard.webp" },
+      { url: "/assets/hero-goa-villa.webp" }
     ],
     rating: { average: 5.0, count: 52 },
     currentBookings: []
@@ -349,11 +330,8 @@ export const RANDOM_STAYS = [
       { name: "Free Parking", icon: "local_parking" }
     ],
     images: [
-      { url: "https://images.unsplash.com/photo-1520250497591-112f2f40a3f4?auto=format&fit=crop&w=1200&q=80" },
-      { url: "https://images.unsplash.com/photo-1518780664697-55e3ad937233?auto=format&fit=crop&w=800&q=80" },
-      { url: "https://images.unsplash.com/photo-1542601906990-b4d3fb778b09?auto=format&fit=crop&w=800&q=80" },
-      { url: "https://images.unsplash.com/photo-1470770841072-f978cf4d019e?auto=format&fit=crop&w=800&q=80" },
-      { url: "https://images.unsplash.com/photo-1510798831971-661eb04b3739?auto=format&fit=crop&w=800&q=80" }
+      { url: "/assets/kerala-backwater-villa.webp" },
+      { url: "/assets/notfound-cabin.webp" }
     ],
     rating: { average: 4.8, count: 88 },
     currentBookings: []
@@ -393,11 +371,8 @@ export const RANDOM_STAYS = [
       { name: "Washing Machine", icon: "local_laundry_service" }
     ],
     images: [
-      { url: "https://images.unsplash.com/photo-1502672260266-1c1ef2d93688?auto=format&fit=crop&w=1200&q=80" },
-      { url: "https://images.unsplash.com/photo-1522708323590-d24dbb6b0267?auto=format&fit=crop&w=800&q=80" },
-      { url: "https://images.unsplash.com/photo-1560448204-e02f11c3d0e2?auto=format&fit=crop&w=800&q=80" },
-      { url: "https://images.unsplash.com/photo-1600585154526-990dced4db0d?auto=format&fit=crop&w=800&q=80" },
-      { url: "https://images.unsplash.com/photo-1600566753376-12c8ab7fb75b?auto=format&fit=crop&w=800&q=80" }
+      { url: "/assets/property2.webp" },
+      { url: "/assets/about-jaipur-courtyard.webp" }
     ],
     rating: { average: 4.5, count: 280 },
     currentBookings: []
@@ -439,11 +414,8 @@ export const RANDOM_STAYS = [
       { name: "Washing Machine", icon: "local_laundry_service" }
     ],
     images: [
-      { url: "https://images.unsplash.com/photo-1580587771525-78b9dba3b914?auto=format&fit=crop&w=1200&q=80" },
-      { url: "https://images.unsplash.com/photo-1600585154340-be6161a56a0c?auto=format&fit=crop&w=800&q=80" },
-      { url: "https://images.unsplash.com/photo-1600596542815-ffad4c1539a9?auto=format&fit=crop&w=800&q=80" },
-      { url: "https://images.unsplash.com/photo-1512917774080-9991f1c4c750?auto=format&fit=crop&w=800&q=80" },
-      { url: "https://images.unsplash.com/photo-1584622650111-993a426fbf0a?auto=format&fit=crop&w=800&q=80" }
+      { url: "/assets/property2.webp" },
+      { url: "/assets/kerala-backwater-villa.webp" }
     ],
     rating: { average: 4.8, count: 140 },
     currentBookings: []
@@ -484,11 +456,8 @@ export const RANDOM_STAYS = [
       { name: "TV", icon: "tv" }
     ],
     images: [
-      { url: "https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&fit=crop&w=1200&q=80" },
-      { url: "https://images.unsplash.com/photo-1499793983690-e29da59ef1c2?auto=format&fit=crop&w=800&q=80" },
-      { url: "https://images.unsplash.com/photo-1512917774080-9991f1c4c750?auto=format&fit=crop&w=800&q=80" },
-      { url: "https://images.unsplash.com/photo-1613490493576-7fde63acd811?auto=format&fit=crop&w=800&q=80" },
-      { url: "https://images.unsplash.com/photo-1584622650111-993a426fbf0a?auto=format&fit=crop&w=800&q=80" }
+      { url: "/assets/hero-goa-villa.webp" },
+      { url: "/assets/about-jaipur-courtyard.webp" }
     ],
     rating: { average: 4.7, count: 96 },
     currentBookings: []
@@ -528,11 +497,8 @@ export const RANDOM_STAYS = [
       { name: "Free Parking", icon: "local_parking" }
     ],
     images: [
-      { url: "https://images.unsplash.com/photo-1510798831971-661eb04b3739?auto=format&fit=crop&w=1200&q=80" },
-      { url: "https://images.unsplash.com/photo-1518780664697-55e3ad937233?auto=format&fit=crop&w=800&q=80" },
-      { url: "https://images.unsplash.com/photo-1542601906990-b4d3fb778b09?auto=format&fit=crop&w=800&q=80" },
-      { url: "https://images.unsplash.com/photo-1470770841072-f978cf4d019e?auto=format&fit=crop&w=800&q=80" },
-      { url: "https://images.unsplash.com/photo-1449824913935-59a10b8d2000?auto=format&fit=crop&w=800&q=80" }
+      { url: "/assets/services-manali-chalet.webp" },
+      { url: "/assets/notfound-cabin.webp" }
     ],
     rating: { average: 4.8, count: 83 },
     currentBookings: []

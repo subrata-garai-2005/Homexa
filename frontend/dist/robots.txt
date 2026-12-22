@@ -1,6 +1,9 @@
 User-agent: *
 Allow: /
 Allow: /api/properties
+Allow: /api/seo/
+Allow: /assets/
+Allow: /fonts/
 Disallow: /api/
 Disallow: /admin
 Disallow: /dashboard
@@ -16,6 +19,9 @@ Disallow: /register
 User-agent: OAI-SearchBot
 Allow: /
 Allow: /api/properties
+Allow: /api/seo/
+Allow: /assets/
+Allow: /fonts/
 Disallow: /api/
 Disallow: /admin
 Disallow: /dashboard
@@ -30,6 +36,9 @@ Disallow: /register
 User-agent: PerplexityBot
 Allow: /
 Allow: /api/properties
+Allow: /api/seo/
+Allow: /assets/
+Allow: /fonts/
 Disallow: /api/
 Disallow: /admin
 Disallow: /dashboard
@@ -44,6 +53,9 @@ Disallow: /register
 User-agent: Claude-SearchBot
 Allow: /
 Allow: /api/properties
+Allow: /api/seo/
+Allow: /assets/
+Allow: /fonts/
 Disallow: /api/
 Disallow: /admin
 Disallow: /dashboard

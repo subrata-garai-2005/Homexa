@@ -7,6 +7,14 @@ import { escapeXml, getSiteUrl, STATIC_INDEXABLE_PATHS, toAbsoluteUrl } from '..
 
 const router = express.Router();
 
+const SHARED_PUBLIC_ALLOWS = [
+  'Allow: /',
+  'Allow: /api/properties',
+  'Allow: /api/seo/',
+  'Allow: /assets/',
+  'Allow: /fonts/',
+];
+
 const SHARED_PRIVATE_DISALLOWS = [
   'Disallow: /api/',
   'Disallow: /admin',
@@ -24,24 +32,20 @@ router.get('/robots.txt', (req, res) => {
   const siteUrl = getSiteUrl(req);
   const body = [
     'User-agent: *',
-    'Allow: /',
-    'Allow: /api/properties',
+    ...SHARED_PUBLIC_ALLOWS,
     ...SHARED_PRIVATE_DISALLOWS,
     '',
     '# Allow AI search & citation crawlers on public pages only',
     'User-agent: OAI-SearchBot',
-    'Allow: /',
-    'Allow: /api/properties',
+    ...SHARED_PUBLIC_ALLOWS,
     ...SHARED_PRIVATE_DISALLOWS,
     '',
     'User-agent: PerplexityBot',
-    'Allow: /',
-    'Allow: /api/properties',
+    ...SHARED_PUBLIC_ALLOWS,
     ...SHARED_PRIVATE_DISALLOWS,
     '',
     'User-agent: Claude-SearchBot',
-    'Allow: /',
-    'Allow: /api/properties',
+    ...SHARED_PUBLIC_ALLOWS,
     ...SHARED_PRIVATE_DISALLOWS,
     '',
     '# Opt out of AI model training crawlers',
