@@ -1,7 +1,9 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
+import { m } from 'motion/react';
 import api from '../../api/axios';
 import PropertyCard from '../../components/property/PropertyCard';
+import { EASE_EDITORIAL, VIEWPORT_ONCE } from '../../utils/motion';
 import { FiHeart } from 'react-icons/fi';
 
 const Wishlist = () => {
@@ -61,8 +63,16 @@ const Wishlist = () => {
           </div>
         ) : (
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-            {validWishlist.map(property => (
-              <PropertyCard key={property._id} property={property} onWishlistToggle={handleRemove} />
+            {validWishlist.map((property, i) => (
+              <m.div
+                key={property._id}
+                initial={{ opacity: 0, y: 12 }}
+                whileInView={{ opacity: 1, y: 0 }}
+                viewport={VIEWPORT_ONCE}
+                transition={{ duration: 0.36, delay: (i % 4) * 0.04, ease: EASE_EDITORIAL }}
+              >
+                <PropertyCard property={property} onWishlistToggle={handleRemove} />
+              </m.div>
             ))}
           </div>
         )}

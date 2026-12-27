@@ -12,12 +12,12 @@ const NotFound = () => (
       noindex
     />
     <div className="max-w-3xl w-full card grid md:grid-cols-2 overflow-hidden animate-scale-in">
-      <div className="relative h-56 md:h-auto bg-[#161513]">
+      <div className="group relative h-56 md:h-auto bg-[#161513] overflow-hidden">
         <img
           src={LOCAL_MEDIA.notFoundCabin}
           onError={handleImageFallback(LOCAL_MEDIA.defaultStay)}
           alt="Quiet timber cabin surrounded by pine trees at twilight"
-          className="w-full h-full object-cover"
+          className="w-full h-full object-cover hero-drone-float img-zoom"
         />
       </div>
       <div className="p-8 sm:p-10 flex flex-col justify-center">

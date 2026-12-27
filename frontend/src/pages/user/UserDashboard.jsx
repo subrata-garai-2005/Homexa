@@ -1,11 +1,13 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useDispatch, useSelector } from 'react-redux';
+import { m } from 'motion/react';
 import { fetchMyBookings } from '../../store/slices/bookingSlice';
 import api from '../../api/axios';
 import BookingCard from '../../components/booking/BookingCard';
 import PropertyCard from '../../components/property/PropertyCard';
 import { getAvatarDataUri, handleImageFallback } from '../../utils/media';
+import { EASE_EDITORIAL, VIEWPORT_ONCE } from '../../utils/motion';
 import { FiCalendar, FiHeart, FiHome, FiUser, FiArrowRight, FiShield } from 'react-icons/fi';
 
 const UserDashboard = () => {
@@ -181,8 +183,16 @@ const UserDashboard = () => {
             </div>
           ) : (
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-              {wishlist.slice(0, 4).map(p => (
-                <PropertyCard key={p._id} property={p} />
+              {wishlist.slice(0, 4).map((p, i) => (
+                <m.div
+                  key={p._id}
+                  initial={{ opacity: 0, y: 12 }}
+                  whileInView={{ opacity: 1, y: 0 }}
+                  viewport={VIEWPORT_ONCE}
+                  transition={{ duration: 0.36, delay: (i % 4) * 0.04, ease: EASE_EDITORIAL }}
+                >
+                  <PropertyCard property={p} />
+                </m.div>
               ))}
             </div>
           )}

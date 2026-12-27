@@ -494,7 +494,7 @@ const PropertyForm = () => {
                 <div className="grid grid-cols-3 md:grid-cols-5 gap-3">
                   {existingImages.map((url, i) => (
                     <div key={`exist-${i}`} className="relative aspect-square rounded-lg overflow-hidden group border border-[#1f1b16]/10 dark:border-[#efe9de]/10">
-                      <img src={url} alt={`existing-${i}`} className="w-full h-full object-cover" />
+                      <img src={url} alt={`existing-${i}`} className="w-full h-full object-cover img-3d-hover" />
                       <button
                         type="button"
                         onClick={() => removeExistingImage(i)}
@@ -518,7 +518,7 @@ const PropertyForm = () => {
                 <div className="grid grid-cols-3 md:grid-cols-5 gap-3">
                   {newFilePreviews.map((url, i) => (
                     <div key={`new-${i}`} className="relative aspect-square rounded-lg overflow-hidden group border-2 border-primary-500">
-                      <img src={url} alt={`new-${i}`} className="w-full h-full object-cover" />
+                      <img src={url} alt={`new-${i}`} className="w-full h-full object-cover img-3d-hover" />
                       <button
                         type="button"
                         onClick={() => removeNewFile(i)}

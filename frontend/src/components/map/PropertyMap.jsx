@@ -167,12 +167,12 @@ const PropertyMap = ({ properties = [], center = [20.5937, 78.9629], zoom = 5, h
           >
             <Popup className="custom-popup" maxWidth={300}>
               <div className="w-[260px]">
-                <div className="relative h-32 rounded-lg overflow-hidden mb-3 bg-[#efe9df]">
+                <div className="group relative h-32 rounded-lg overflow-hidden mb-3 bg-[#efe9df]">
                   <img
                     src={property.images?.[0]?.url || (typeof property.images?.[0] === 'string' ? property.images[0] : '') || getFallbackImageByKey(property._id)}
                     onError={handleImageFallback(getFallbackImageByKey(property._id))}
                     alt={property.title}
-                    className="w-full h-full object-cover"
+                    className="w-full h-full object-cover img-3d-hover"
                   />
                   <span className="absolute top-2 left-2 bg-[#fdfbf7] px-2 py-0.5 rounded-md text-[11px] font-medium capitalize text-[#1f1b16]">{property.propertyType}</span>
                 </div>

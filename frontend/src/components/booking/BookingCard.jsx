@@ -25,14 +25,14 @@ const BookingCard = ({ booking, isHost = false }) => {
   const fallbackAvatar = getAvatarDataUri(counterpartyName);
 
   return (
-    <div className="card hover:border-[#1f1b16]/20 dark:hover:border-[#efe9de]/20 transition-colors">
+    <div className="group card card-3d-lift hover:border-[#1f1b16]/20 dark:hover:border-[#efe9de]/20 transition-colors">
       <div className="flex flex-col md:flex-row">
-        <div className="md:w-48 h-48 md:h-auto relative shrink-0 bg-[#efe9df] dark:bg-[#262421]">
+        <div className="md:w-48 h-48 md:h-auto relative shrink-0 bg-[#efe9df] dark:bg-[#262421] overflow-hidden">
           <img
-            src={property?.images?.[0]?.url || property?.images?.[0] || fallbackImg}
+            src={(typeof property?.images?.[0] === 'string' ? property.images[0] : property?.images?.[0]?.url) || fallbackImg}
             onError={handleImageFallback(fallbackImg)}
             alt={property?.title || 'Booked stay'}
-            className="w-full h-full object-cover"
+            className="w-full h-full object-cover img-3d-hover"
           />
           <span className={`absolute top-3 left-3 px-2.5 py-1 rounded-md text-xs font-medium capitalize border ${statusColors[status] || statusColors.pending}`}>
             {status}

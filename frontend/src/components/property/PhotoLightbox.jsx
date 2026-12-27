@@ -212,7 +212,7 @@ const PhotoLightbox = ({ images = [], initialIndex = 0, isOpen, onClose, title =
                     : 'opacity-50 hover:opacity-80 scale-95'
                 }`}
               >
-                <img src={thumb} alt="" width={64} height={48} className="w-full h-full object-cover" />
+                <img src={thumb} alt="" width={64} height={48} className="w-full h-full object-cover img-3d-hover" />
               </button>
             );
           })}

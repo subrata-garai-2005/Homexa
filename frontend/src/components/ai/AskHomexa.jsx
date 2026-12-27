@@ -623,11 +623,13 @@ const AskHomexa = () => {
                                     onClick={() => handleActionClick({ link: `/properties/${prop.id}` })}
                                     className="w-full text-left flex items-center gap-3 p-2 rounded-xl bg-stone-50 dark:bg-gray-900 hover:bg-stone-100 dark:hover:bg-gray-700/70 border border-stone-200/80 dark:border-gray-700 hover:border-primary-300 dark:hover:border-primary-600 cursor-pointer transition-colors group"
                                   >
-                                    <img
-                                      src={prop.image}
-                                      alt={prop.title}
-                                      className="w-12 h-12 rounded-lg object-cover shrink-0"
-                                    />
+                                    <div className="w-12 h-12 rounded-lg overflow-hidden shrink-0 bg-[#efe9df] dark:bg-[#262421]">
+                                      <img
+                                        src={prop.image}
+                                        alt={prop.title}
+                                        className="w-full h-full object-cover img-3d-hover"
+                                      />
+                                    </div>
                                     <div className="flex-1 min-w-0">
                                       <p className="text-xs font-semibold text-gray-900 dark:text-white truncate group-hover:text-primary-600 dark:group-hover:text-primary-400">{prop.title}</p>
                                       <p className="text-[11px] text-gray-500 dark:text-gray-400">{prop.city} • ★ {prop.rating}</p>

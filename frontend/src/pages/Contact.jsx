@@ -5,6 +5,7 @@ import { toast } from '../utils/toast';
 import { LOCAL_MEDIA, handleImageFallback } from '../utils/media';
 import { SITE_CONTACT } from '../data/siteInfo';
 import SeoHead from '../components/seo/SeoHead';
+import TiltCard3D from '../components/ui/TiltCard3D';
 import { getSiteOrigin } from '../utils/seo';
 import { FiMail, FiPhone, FiMapPin, FiClock, FiSend, FiCheckCircle } from 'react-icons/fi';
 
@@ -71,14 +72,16 @@ const Contact = () => {
         <div className="grid lg:grid-cols-12 gap-8">
           {/* Contact Details + Regional Photo */}
           <div className="lg:col-span-5 space-y-6">
-            <div className="rounded-2xl overflow-hidden border border-[#1f1b16]/10 dark:border-[#efe9de]/10 aspect-[16/10] bg-[#efe9df] dark:bg-[#1c1a18]">
-              <img
-                src={LOCAL_MEDIA.keralaBackwater}
-                onError={handleImageFallback(LOCAL_MEDIA.defaultStay)}
-                alt="Traditional Kerala timber waterfront cottage surrounded by palms"
-                className="w-full h-full object-cover"
-              />
-            </div>
+            <TiltCard3D maxTilt={4.5} glareOpacity={0.14} roundedClass="rounded-2xl">
+              <div className="group rounded-2xl overflow-hidden border border-[#1f1b16]/10 dark:border-[#efe9de]/10 aspect-[16/10] bg-[#efe9df] dark:bg-[#1c1a18]">
+                <img
+                  src={LOCAL_MEDIA.keralaBackwater}
+                  onError={handleImageFallback(LOCAL_MEDIA.defaultStay)}
+                  alt="Traditional Kerala timber waterfront cottage surrounded by palms"
+                  className="w-full h-full object-cover hero-drone-float img-zoom"
+                />
+              </div>
+            </TiltCard3D>
 
             <div className="card p-6 space-y-5">
               <div className="flex items-start gap-3.5">

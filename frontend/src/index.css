@@ -153,6 +153,21 @@
   .group:hover .img-zoom {
     transform: scale(1.045);
   }
+  .img-3d-hover {
+    transition: transform 0.55s cubic-bezier(0.22, 1, 0.36, 1), filter 0.35s ease;
+    will-change: transform;
+  }
+  .img-3d-hover:hover,
+  .group:hover .img-3d-hover {
+    transform: perspective(900px) rotateX(2.2deg) rotateY(-2.2deg) scale(1.055);
+  }
+  .card-3d-lift {
+    transition: transform 0.38s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.25s ease, box-shadow 0.38s ease;
+    will-change: transform;
+  }
+  .card-3d-lift:hover {
+    transform: perspective(1100px) translateY(-3px) rotateX(1deg);
+  }
 }
 
 /* Leaflet overrides */
@@ -243,10 +258,15 @@
   .hero-drone-float {
     animation: none !important;
   }
-  .img-zoom {
+  .img-zoom,
+  .img-3d-hover,
+  .card-3d-lift {
     transition: none !important;
   }
-  .group:hover .img-zoom {
+  .group:hover .img-zoom,
+  .img-3d-hover:hover,
+  .group:hover .img-3d-hover,
+  .card-3d-lift:hover {
     transform: none;
   }
   .animate-fade-in,

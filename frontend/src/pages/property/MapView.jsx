@@ -1,10 +1,12 @@
 import { useEffect, useState } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
+import { m } from 'motion/react';
 import { fetchProperties } from '../../store/slices/propertySlice';
 import PropertyMap from '../../components/map/PropertyMap';
 import PropertyCard from '../../components/property/PropertyCard';
 import SeoHead from '../../components/seo/SeoHead';
 import { buildMapJsonLd } from '../../utils/seo';
+import { EASE_EDITORIAL, VIEWPORT_ONCE } from '../../utils/motion';
 import { FiMap } from 'react-icons/fi';
 
 const MapView = () => {
@@ -44,10 +46,17 @@ const MapView = () => {
             <h2 className="font-medium text-sm sticky top-0 bg-[#f7f4ee] dark:bg-[#161513] text-[#1f1b16] dark:text-[#efe9de] py-2 z-10 border-b border-[#1f1b16]/10 dark:border-[#efe9de]/10">
               All properties ({properties.length})
             </h2>
-            {properties.map(p => (
-              <div key={p._id} className={`transition-colors ${selected?._id === p._id ? 'ring-2 ring-primary-500 rounded-xl' : ''}`}>
+            {properties.map((p, i) => (
+              <m.div
+                key={p._id}
+                initial={{ opacity: 0, y: 10 }}
+                whileInView={{ opacity: 1, y: 0 }}
+                viewport={VIEWPORT_ONCE}
+                transition={{ duration: 0.34, delay: Math.min(i, 4) * 0.04, ease: EASE_EDITORIAL }}
+                className={`transition-colors ${selected?._id === p._id ? 'ring-2 ring-primary-500 rounded-xl' : ''}`}
+              >
                 <PropertyCard property={p} />
-              </div>
+              </m.div>
             ))}
           </div>
         </div>

@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom';
 import { LOCAL_MEDIA, handleImageFallback } from '../utils/media';
 import SeoHead from '../components/seo/SeoHead';
+import TiltCard3D from '../components/ui/TiltCard3D';
 import { getSiteOrigin } from '../utils/seo';
 import { FiArrowRight, FiCheck, FiCompass, FiShield, FiHome } from 'react-icons/fi';
 
@@ -61,14 +62,16 @@ const About = () => {
           </div>
 
           <div className="lg:col-span-6">
-            <div className="rounded-2xl overflow-hidden border border-[#1f1b16]/10 dark:border-[#efe9de]/10 bg-[#efe9df] dark:bg-[#1c1a18] aspect-[16/10]">
-              <img
-                src={LOCAL_MEDIA.aboutJaipur}
-                onError={handleImageFallback(LOCAL_MEDIA.defaultStay)}
-                alt="Sunlit sandstone heritage hotel courtyard with arches and greenery in Jaipur"
-                className="w-full h-full object-cover"
-              />
-            </div>
+            <TiltCard3D maxTilt={4.5} glareOpacity={0.14} roundedClass="rounded-2xl">
+              <div className="group rounded-2xl overflow-hidden border border-[#1f1b16]/10 dark:border-[#efe9de]/10 bg-[#efe9df] dark:bg-[#1c1a18] aspect-[16/10]">
+                <img
+                  src={LOCAL_MEDIA.aboutJaipur}
+                  onError={handleImageFallback(LOCAL_MEDIA.defaultStay)}
+                  alt="Sunlit sandstone heritage hotel courtyard with arches and greenery in Jaipur"
+                  className="w-full h-full object-cover hero-drone-float img-zoom"
+                />
+              </div>
+            </TiltCard3D>
           </div>
         </div>
       </section>

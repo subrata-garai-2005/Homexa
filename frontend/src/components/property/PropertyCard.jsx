@@ -8,6 +8,7 @@ import { toast } from '../../utils/toast';
 import { getFallbackImageByKey, handleImageFallback } from '../../utils/media';
 import { formatPropertyLocation } from '../../utils/seo';
 import { SPRING_TACTILE } from '../../utils/motion';
+import TiltCard3D from '../ui/TiltCard3D';
 
 const MAX_SLIDES = 5;
 
@@ -19,7 +20,7 @@ const PropertyCard = ({ property, onWishlistToggle }) => {
   const fallbackImg = getFallbackImageByKey(property?._id || property?.title);
   const images = (property.images?.length ? property.images : [{ url: fallbackImg }])
     .slice(0, MAX_SLIDES)
-    .map(img => img?.url || img || fallbackImg);
+    .map(img => (typeof img === 'string' ? img : img?.url || '') || fallbackImg);
 
   const [index, setIndex] = useState(0);
   const [loaded, setLoaded] = useState({});
@@ -78,7 +79,8 @@ const PropertyCard = ({ property, onWishlistToggle }) => {
   const city = property.location?.city || 'India';
 
   return (
-    <Link to={`/properties/${property._id}`} className="group block" id={`property-card-${property._id}`}>
+    <TiltCard3D maxTilt={3.8} glareOpacity={0.11} className="h-full">
+    <Link to={`/properties/${property._id}`} className="group block h-full" id={`property-card-${property._id}`}>
       <div
         className="relative aspect-[20/19] rounded-xl overflow-hidden bg-[#efe9df] dark:bg-[#262421] border border-[#1f1b16]/10 dark:border-[#efe9de]/10"
         onTouchStart={onTouchStart}
@@ -209,6 +211,7 @@ const PropertyCard = ({ property, onWishlistToggle }) => {
         </p>
       </div>
     </Link>
+    </TiltCard3D>
   );
 };
 

@@ -116,7 +116,7 @@ const Register = () => {
           src={LOCAL_MEDIA.servicesManali}
           onError={handleImageFallback(LOCAL_MEDIA.defaultStay)}
           alt="Cedar chalet living room overlooking misty pine hills in Manali"
-          className="absolute inset-0 w-full h-full object-cover opacity-70"
+          className="absolute inset-0 w-full h-full object-cover opacity-70 hero-drone-float"
         />
         <div className="absolute inset-0 bg-gradient-to-t from-[#141311]/90 via-[#141311]/35 to-transparent" />
         <div className="relative z-10 flex flex-col justify-end p-12 text-[#efe9de]">

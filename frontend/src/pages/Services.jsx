@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { LOCAL_MEDIA, handleImageFallback } from '../utils/media';
 import SeoHead from '../components/seo/SeoHead';
+import TiltCard3D from '../components/ui/TiltCard3D';
 import { buildServicesJsonLd } from '../utils/seo';
 import { FiCheck, FiArrowRight, FiHome, FiMap, FiShield } from 'react-icons/fi';
 
@@ -121,14 +122,16 @@ const Services = () => {
           </div>
 
           <div className="lg:col-span-6">
-            <div className="rounded-2xl overflow-hidden border border-[#1f1b16]/10 dark:border-[#efe9de]/10 bg-[#efe9df] dark:bg-[#1c1a18] aspect-[16/10]">
-              <img
-                src={LOCAL_MEDIA.servicesManali}
-                onError={handleImageFallback(LOCAL_MEDIA.defaultStay)}
-                alt="Cedar chalet living room with stone fireplace overlooking pine mountains in Manali"
-                className="w-full h-full object-cover"
-              />
-            </div>
+            <TiltCard3D maxTilt={4.5} glareOpacity={0.14} roundedClass="rounded-2xl">
+              <div className="group rounded-2xl overflow-hidden border border-[#1f1b16]/10 dark:border-[#efe9de]/10 bg-[#efe9df] dark:bg-[#1c1a18] aspect-[16/10]">
+                <img
+                  src={LOCAL_MEDIA.servicesManali}
+                  onError={handleImageFallback(LOCAL_MEDIA.defaultStay)}
+                  alt="Cedar chalet living room with stone fireplace overlooking pine mountains in Manali"
+                  className="w-full h-full object-cover hero-drone-float img-zoom"
+                />
+              </div>
+            </TiltCard3D>
           </div>
         </div>
       </section>
@@ -147,27 +150,29 @@ const Services = () => {
 
           <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-6">
             {collections.map((item) => (
-              <div key={item.name} className="card flex flex-col">
-                <div className="aspect-[16/10] bg-[#efe9df] dark:bg-[#262421] overflow-hidden">
-                  <img
-                    src={item.image}
-                    onError={handleImageFallback(LOCAL_MEDIA.defaultStay)}
-                    alt={`${item.name} in ${item.region}`}
-                    className="w-full h-full object-cover"
-                    loading="lazy"
-                  />
-                </div>
-                <div className="p-5 flex-1 flex flex-col justify-between">
-                  <div>
-                    <p className="text-xs text-[#7b7266] dark:text-[#8a847a]">{item.region}</p>
-                    <h3 className="font-medium text-base text-[#1f1b16] dark:text-[#efe9de] mt-1">{item.name}</h3>
-                    <p className="text-sm text-[#5e554a] dark:text-[#aaa398] mt-2 leading-relaxed">{item.desc}</p>
+              <TiltCard3D key={item.name} maxTilt={4} glareOpacity={0.12} roundedClass="rounded-2xl" className="h-full">
+                <div className="group card h-full flex flex-col">
+                  <div className="aspect-[16/10] bg-[#efe9df] dark:bg-[#262421] overflow-hidden">
+                    <img
+                      src={item.image}
+                      onError={handleImageFallback(LOCAL_MEDIA.defaultStay)}
+                      alt={`${item.name} in ${item.region}`}
+                      className="w-full h-full object-cover img-zoom"
+                      loading="lazy"
+                    />
                   </div>
-                  <p className="text-sm font-medium text-[#1f1b16] dark:text-[#efe9de] mt-4 pt-3 border-t border-[#1f1b16]/10 dark:border-[#efe9de]/10 tabular-nums">
-                    {item.rate}
-                  </p>
+                  <div className="p-5 flex-1 flex flex-col justify-between">
+                    <div>
+                      <p className="text-xs text-[#7b7266] dark:text-[#8a847a]">{item.region}</p>
+                      <h3 className="font-medium text-base text-[#1f1b16] dark:text-[#efe9de] mt-1">{item.name}</h3>
+                      <p className="text-sm text-[#5e554a] dark:text-[#aaa398] mt-2 leading-relaxed">{item.desc}</p>
+                    </div>
+                    <p className="text-sm font-medium text-[#1f1b16] dark:text-[#efe9de] mt-4 pt-3 border-t border-[#1f1b16]/10 dark:border-[#efe9de]/10 tabular-nums">
+                      {item.rate}
+                    </p>
+                  </div>
                 </div>
-              </div>
+              </TiltCard3D>
             ))}
           </div>
         </div>

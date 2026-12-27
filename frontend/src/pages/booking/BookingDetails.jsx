@@ -10,6 +10,7 @@ import {
 import { format } from 'date-fns';
 import { toast } from '../../utils/toast';
 import { getAvatarDataUri, getFallbackImageByKey, handleImageFallback } from '../../utils/media';
+import TiltCard3D from '../../components/ui/TiltCard3D';
 
 const formatSafeDate = (dateVal, pattern) => {
   const d = new Date(dateVal);
@@ -96,12 +97,16 @@ const BookingDetails = () => {
                 </span>
               </div>
 
-              <img
-                src={property?.images?.[0]?.url || (typeof property?.images?.[0] === 'string' ? property.images[0] : '') || getFallbackImageByKey(property?._id || booking._id)}
-                onError={handleImageFallback(getFallbackImageByKey(property?._id || booking._id))}
-                alt={property?.title}
-                className="w-full h-64 object-cover rounded-xl mb-6"
-              />
+              <TiltCard3D maxTilt={3.5} glareOpacity={0.12} roundedClass="rounded-xl" className="mb-6">
+                <div className="group rounded-xl overflow-hidden h-64 bg-[#efe9df] dark:bg-[#262421]">
+                  <img
+                    src={(typeof property?.images?.[0] === 'string' ? property.images[0] : property?.images?.[0]?.url) || getFallbackImageByKey(property?._id || booking._id)}
+                    onError={handleImageFallback(getFallbackImageByKey(property?._id || booking._id))}
+                    alt={property?.title}
+                    className="w-full h-full object-cover img-zoom"
+                  />
+                </div>
+              </TiltCard3D>
 
               <div className="grid grid-cols-3 gap-4">
                 <div className="bg-[#f7f4ee] dark:bg-[#262421] rounded-lg p-4 border border-[#1f1b16]/10 dark:border-[#efe9de]/10">

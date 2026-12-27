@@ -5,6 +5,7 @@ import { fetchHostProperties, deleteProperty } from '../../store/slices/property
 import { fetchHostBookings } from '../../store/slices/bookingSlice';
 import { toast } from '../../utils/toast';
 import { getFallbackImageByKey, handleImageFallback } from '../../utils/media';
+import TiltCard3D from '../../components/ui/TiltCard3D';
 import { FiPlus, FiEdit2, FiTrash2, FiEye, FiHome, FiCheck, FiX } from 'react-icons/fi';
 
 const HostDashboard = () => {
@@ -103,14 +104,16 @@ const HostDashboard = () => {
             <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
               {hostProperties.map(property => {
                 const fallbackImg = getFallbackImageByKey(property._id || property.title);
+                const coverUrl = (typeof property.images?.[0] === 'string' ? property.images[0] : property.images?.[0]?.url) || fallbackImg;
                 return (
-                  <div key={property._id} className="card">
-                    <div className="relative h-48 bg-[#efe9df] dark:bg-[#262421]">
+                  <TiltCard3D key={property._id} maxTilt={3.2} glareOpacity={0.1} roundedClass="rounded-2xl" className="h-full">
+                  <div className="group card h-full">
+                    <div className="relative h-48 bg-[#efe9df] dark:bg-[#262421] overflow-hidden">
                       <img
-                        src={property.images?.[0]?.url || fallbackImg}
+                        src={coverUrl}
                         onError={handleImageFallback(fallbackImg)}
                         alt={property.title}
-                        className="w-full h-full object-cover"
+                        className="w-full h-full object-cover img-zoom"
                       />
                       <span className={`absolute top-3 left-3 px-2.5 py-1 rounded-md text-xs font-medium ${property.isAvailable ? 'bg-[#161513]/90 text-[#efe9de]' : 'bg-[#efe9df]/95 text-[#5e554a]'}`}>
                         {property.isAvailable ? 'Active' : 'Paused'}
@@ -145,6 +148,7 @@ const HostDashboard = () => {
                       </div>
                     </div>
                   </div>
+                  </TiltCard3D>
                 );
               })}
             </div>
@@ -159,14 +163,16 @@ const HostDashboard = () => {
               hostBookings.map(booking => {
                 const fallbackImg = getFallbackImageByKey(booking.property?._id || booking._id);
                 return (
-                  <div key={booking._id} className="card p-5 flex flex-col md:flex-row justify-between gap-4">
+                  <div key={booking._id} className="group card card-3d-lift p-5 flex flex-col md:flex-row justify-between gap-4">
                     <div className="flex gap-4">
-                      <img
-                        src={booking.property?.images?.[0]?.url || fallbackImg}
-                        onError={handleImageFallback(fallbackImg)}
-                        alt={booking.property?.title || 'Property'}
-                        className="w-20 h-20 rounded-lg object-cover shrink-0"
-                      />
+                      <div className="w-20 h-20 rounded-lg overflow-hidden shrink-0 bg-[#efe9df] dark:bg-[#262421]">
+                        <img
+                          src={(typeof booking.property?.images?.[0] === 'string' ? booking.property.images[0] : booking.property?.images?.[0]?.url) || fallbackImg}
+                          onError={handleImageFallback(fallbackImg)}
+                          alt={booking.property?.title || 'Property'}
+                          className="w-full h-full object-cover img-3d-hover"
+                        />
+                      </div>
                       <div>
                         <h4 className="font-medium text-[#1f1b16] dark:text-[#efe9de]">{booking.property?.title}</h4>
                         <p className="text-sm text-[#5e554a] dark:text-[#aaa398] mt-0.5 tabular-nums">
