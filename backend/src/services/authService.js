@@ -52,6 +52,7 @@ export const formatUserPayload = (user) => ({
     securityAlerts: true,
     marketing: false
   },
+  theme: user.theme === 'dark' || user.theme === 'light' ? user.theme : '',
   wishlist: user.wishlist,
   createdAt: user.createdAt
 });

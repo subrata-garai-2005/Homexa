@@ -1,6 +1,8 @@
 import { useState, useEffect, useRef, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useSelector } from 'react-redux';
+import { AnimatePresence, m } from 'motion/react';
+import { OVERLAY_TRANSITION, PANEL_TRANSITION } from '../../utils/motion';
 import {
   FiSearch,
   FiHome,
@@ -263,21 +265,29 @@ const CommandPalette = () => {
     item.action();
   };
 
-  if (!isOpen) return null;
-
   return (
-    <div
-      role="dialog"
-      aria-modal="true"
-      aria-label="Quick command palette"
-      className="fixed inset-0 z-[120] bg-black/60 backdrop-blur-md flex items-start justify-center p-4 sm:p-6 pt-[12vh] sm:pt-[15vh] animate-fade-in overscroll-contain"
-      onClick={() => setIsOpen(false)}
-    >
-      <div
-        className="w-full max-w-2xl bg-[#fdfbf7] dark:bg-[#1c1a18] rounded-2xl border border-[#1f1b16]/10 dark:border-[#efe9de]/10 shadow-large overflow-hidden animate-scale-in"
-        onClick={e => e.stopPropagation()}
-        onKeyDown={handleKeyDown}
-      >
+    <AnimatePresence>
+      {isOpen && (
+        <m.div
+          role="dialog"
+          aria-modal="true"
+          aria-label="Quick command palette"
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          exit={{ opacity: 0 }}
+          transition={OVERLAY_TRANSITION}
+          className="fixed inset-0 z-[120] bg-black/60 backdrop-blur-md flex items-start justify-center p-4 sm:p-6 pt-[12vh] sm:pt-[15vh] overscroll-contain"
+          onClick={() => setIsOpen(false)}
+        >
+          <m.div
+            initial={{ opacity: 0, y: -14, scale: 0.97 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={{ opacity: 0, y: -10, scale: 0.97 }}
+            transition={PANEL_TRANSITION}
+            className="w-full max-w-2xl bg-[#fdfbf7] dark:bg-[#1c1a18] rounded-2xl border border-[#1f1b16]/10 dark:border-[#efe9de]/10 shadow-large overflow-hidden"
+            onClick={e => e.stopPropagation()}
+            onKeyDown={handleKeyDown}
+          >
         {/* Search Input Bar */}
         <div className="relative flex items-center px-4 sm:px-6 py-4 border-b border-gray-100 dark:border-gray-800 focus-within:ring-2 focus-within:ring-inset focus-within:ring-primary-500/40">
           <FiSearch className="w-5 h-5 text-gray-400 dark:text-gray-500 mr-3 shrink-0" aria-hidden="true" />
@@ -379,8 +389,10 @@ const CommandPalette = () => {
           </div>
           <span className="hidden sm:inline">Homexa Quick Search</span>
         </div>
-      </div>
-    </div>
+          </m.div>
+        </m.div>
+      )}
+    </AnimatePresence>
   );
 };
 

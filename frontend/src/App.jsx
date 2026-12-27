@@ -1,6 +1,7 @@
 import { BrowserRouter as Router, Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import { useSelector, useDispatch } from 'react-redux';
-import { lazy, Suspense, useEffect } from 'react';
+import { lazy, Suspense, useEffect, useRef } from 'react';
+import { LazyMotion, MotionConfig, domAnimation, m } from 'motion/react';
 import Navbar from './components/layout/Navbar';
 import Footer from './components/layout/Footer';
 import Home from './pages/Home';
@@ -9,6 +10,8 @@ import Toaster from './components/ui/Toaster';
 import NetworkBanner from './components/ui/NetworkBanner';
 import SeoHead from './components/seo/SeoHead';
 import { restoreSession } from './store/slices/authSlice';
+import { useTheme } from './context/ThemeContext';
+import { EASE_EDITORIAL } from './utils/motion';
 
 const AskHomexa = lazy(() => import('./components/ai/AskHomexa'));
 const CommandPalette = lazy(() => import('./components/ui/CommandPalette'));
@@ -70,7 +73,15 @@ const AnimatedRoutes = () => {
   }, [location.pathname]);
 
   return (
-    <main id="main-content" tabIndex={-1} key={location.pathname} className="flex-1 animate-fade-in focus:outline-none">
+    <m.main
+      id="main-content"
+      tabIndex={-1}
+      key={location.pathname}
+      initial={{ opacity: 0.92, y: 8 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: 0.28, ease: EASE_EDITORIAL }}
+      className="flex-1 focus:outline-none"
+    >
       <Suspense fallback={<RouteFallback />}>
         <Routes location={location}>
           <Route path="/" element={<Home />} />
@@ -105,12 +116,28 @@ const AnimatedRoutes = () => {
           <Route path="*" element={<NotFound />} />
         </Routes>
       </Suspense>
-    </main>
+    </m.main>
   );
 };
 
 function App() {
   const dispatch = useDispatch();
+  const { user, isAuthenticated } = useSelector(s => s.auth);
+  const { setTheme } = useTheme();
+  const lastSyncedThemeUserRef = useRef(null);
+
+  useEffect(() => {
+    if (!isAuthenticated || !user?._id) {
+      lastSyncedThemeUserRef.current = null;
+      return;
+    }
+    const syncKey = `${user._id}:${user.theme || ''}`;
+    if (lastSyncedThemeUserRef.current === syncKey) return;
+    if (user.theme === 'dark' || user.theme === 'light') {
+      setTheme(user.theme);
+    }
+    lastSyncedThemeUserRef.current = syncKey;
+  }, [isAuthenticated, user?._id, user?.theme, setTheme]);
 
   useEffect(() => {
     dispatch(restoreSession());
@@ -128,26 +155,30 @@ function App() {
   }, [dispatch]);
 
   return (
-    <Router>
-      <div className="min-h-screen flex flex-col pb-16 md:pb-0">
-        <a
-          href="#main-content"
-          className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-[200] focus:px-4 focus:py-2 focus:rounded-full focus:bg-stone-900 focus:text-white focus:text-sm focus:font-semibold focus:shadow-large"
-        >
-          Skip to main content
-        </a>
-        <NetworkBanner />
-        <Navbar />
-        <AnimatedRoutes />
-        <Footer />
-        <Suspense fallback={null}>
-          <AskHomexa />
-          <CommandPalette />
-        </Suspense>
-        <MobileBottomNav />
-        <Toaster />
-      </div>
-    </Router>
+    <LazyMotion features={domAnimation} strict>
+      <MotionConfig reducedMotion="user">
+        <Router>
+          <div className="min-h-screen flex flex-col pb-16 md:pb-0">
+            <a
+              href="#main-content"
+              className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-[200] focus:px-4 focus:py-2 focus:rounded-full focus:bg-stone-900 focus:text-white focus:text-sm focus:font-semibold focus:shadow-large"
+            >
+              Skip to main content
+            </a>
+            <NetworkBanner />
+            <Navbar />
+            <AnimatedRoutes />
+            <Footer />
+            <Suspense fallback={null}>
+              <AskHomexa />
+              <CommandPalette />
+            </Suspense>
+            <MobileBottomNav />
+            <Toaster />
+          </div>
+        </Router>
+      </MotionConfig>
+    </LazyMotion>
   );
 }
 

@@ -1,0 +1,1 @@
+var e=new Set,t=1,n=(n,r,i={})=>{let a={id:t++,type:n,message:String(r??``),title:i.title,duration:i.duration??(n===`error`?5500:3800)};return e.forEach(e=>e(a)),a.id},r={success:(e,t)=>n(`success`,e,t),error:(e,t)=>n(`error`,e,t),info:(e,t)=>n(`info`,e,t),warning:(e,t)=>n(`warning`,e,t)},i=t=>(e.add(t),()=>e.delete(t));export{r as n,i as t};

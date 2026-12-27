@@ -1,7 +1,9 @@
 import { useState } from 'react';
+import { AnimatePresence, m } from 'motion/react';
 import { FiSearch, FiSliders, FiX, FiMapPin, FiHome, FiGrid, FiLayers, FiSun, FiCompass, FiAnchor, FiAward, FiFeather } from 'react-icons/fi';
 import { useDispatch, useSelector } from 'react-redux';
 import { setFilters, clearFilters } from '../../store/slices/propertySlice';
+import { EASE_EDITORIAL, SPRING_PILL } from '../../utils/motion';
 
 const propertyTypes = [
   { value: 'all', label: 'All', icon: FiHome },
@@ -120,26 +122,43 @@ const SearchFilters = ({ onSearch }) => {
 
       {/* Property type tabs */}
       <div className="flex gap-2 overflow-x-auto no-scrollbar pb-1 max-w-[1440px] mx-auto px-1">
-        {propertyTypes.map(type => (
-          <button
-            key={type.value}
-            type="button"
-            onClick={() => handleTypeChange(type.value)}
-            className={`flex items-center gap-2 px-3.5 py-2 rounded-lg text-xs sm:text-sm font-medium whitespace-nowrap transition-colors border cursor-pointer ${
-              filters.propertyType === type.value
-                ? 'bg-[#1f1b16] text-[#efe9de] border-[#1f1b16] dark:bg-[#efe9de] dark:text-[#1f1b16] dark:border-[#efe9de]'
-                : 'bg-[#fdfbf7] dark:bg-[#1c1a18] text-[#5e554a] dark:text-[#aaa398] border-[#1f1b16]/10 dark:border-[#efe9de]/10 hover:border-[#1f1b16]/25 dark:hover:border-[#efe9de]/25'
-            }`}
-          >
-            <type.icon className="w-3.5 h-3.5 shrink-0 text-current" aria-hidden="true" />
-            <span>{type.label}</span>
-          </button>
-        ))}
+        {propertyTypes.map(type => {
+          const isActive = filters.propertyType === type.value;
+          return (
+            <button
+              key={type.value}
+              type="button"
+              onClick={() => handleTypeChange(type.value)}
+              className={`relative flex items-center gap-2 px-3.5 py-2 rounded-lg text-xs sm:text-sm font-medium whitespace-nowrap transition-colors border cursor-pointer ${
+                isActive
+                  ? 'text-[#efe9de] border-[#1f1b16] dark:text-[#1f1b16] dark:border-[#efe9de]'
+                  : 'bg-[#fdfbf7] dark:bg-[#1c1a18] text-[#5e554a] dark:text-[#aaa398] border-[#1f1b16]/10 dark:border-[#efe9de]/10 hover:border-[#1f1b16]/25 dark:hover:border-[#efe9de]/25'
+              }`}
+            >
+              {isActive && (
+                <m.span
+                  layoutId="property-type-pill"
+                  transition={SPRING_PILL}
+                  className="absolute inset-0 rounded-[7px] bg-[#1f1b16] dark:bg-[#efe9de] -z-0"
+                />
+              )}
+              <type.icon className="relative z-10 w-3.5 h-3.5 shrink-0 text-current" aria-hidden="true" />
+              <span className="relative z-10">{type.label}</span>
+            </button>
+          );
+        })}
       </div>
 
       {/* Advanced filters */}
-      {showAdvanced && (
-        <div className="bg-white dark:bg-gray-900 rounded-2xl shadow-large border border-gray-100 dark:border-gray-800 p-6 max-w-4xl mx-auto animate-slide-up text-gray-900 dark:text-gray-100 transition-colors">
+      <AnimatePresence>
+        {showAdvanced && (
+          <m.div
+            initial={{ opacity: 0, y: -8, scale: 0.99 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={{ opacity: 0, y: -8, scale: 0.99 }}
+            transition={{ duration: 0.22, ease: EASE_EDITORIAL }}
+            className="bg-white dark:bg-gray-900 rounded-2xl shadow-large border border-gray-100 dark:border-gray-800 p-6 max-w-4xl mx-auto text-gray-900 dark:text-gray-100 transition-colors"
+          >
           <div className="flex justify-between items-center mb-6">
             <h3 className="font-semibold text-gray-900 dark:text-white">Filters</h3>
             <div className="flex gap-2">
@@ -216,8 +235,9 @@ const SearchFilters = ({ onSearch }) => {
             <button onClick={() => setShowAdvanced(false)} className="btn-secondary cursor-pointer">Cancel</button>
             <button onClick={applyAdvanced} className="btn-primary cursor-pointer">Show results</button>
           </div>
-        </div>
-      )}
+          </m.div>
+        )}
+      </AnimatePresence>
     </div>
   );
 };

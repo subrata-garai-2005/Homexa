@@ -1,11 +1,13 @@
 import { lazy, Suspense, useEffect, useState, useMemo } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { useDispatch, useSelector } from 'react-redux';
+import { m } from 'motion/react';
 import { fetchProperties, setFilters, clearFilters } from '../../store/slices/propertySlice';
 import PropertyCard from '../../components/property/PropertyCard';
 import SearchFilters from '../../components/property/SearchFilters';
 import SeoHead from '../../components/seo/SeoHead';
 import { getSiteOrigin } from '../../utils/seo';
+import { EASE_EDITORIAL, SPRING_PILL, VIEWPORT_ONCE } from '../../utils/motion';
 import { FiGrid, FiMap, FiLoader, FiHome } from 'react-icons/fi';
 
 const PropertyMap = lazy(() => import('../../components/map/PropertyMap'));
@@ -153,25 +155,39 @@ const Properties = () => {
               type="button"
               aria-label="Grid view"
               onClick={() => setViewMode('grid')}
-              className={`p-2 rounded-lg transition-colors cursor-pointer ${
+              className={`relative p-2 rounded-lg transition-colors cursor-pointer ${
                 viewMode === 'grid'
-                  ? 'bg-[#fdfbf7] dark:bg-[#262421] text-[#1f1b16] dark:text-[#efe9de] shadow-soft'
+                  ? 'text-[#1f1b16] dark:text-[#efe9de]'
                   : 'text-[#5e554a] dark:text-[#aaa398] hover:text-[#1f1b16] dark:hover:text-[#efe9de]'
               }`}
             >
-              <FiGrid className="w-4 h-4" />
+              {viewMode === 'grid' && (
+                <m.span
+                  layoutId="properties-view-pill"
+                  transition={SPRING_PILL}
+                  className="absolute inset-0 rounded-lg bg-[#fdfbf7] dark:bg-[#262421] shadow-soft"
+                />
+              )}
+              <FiGrid className="relative z-10 w-4 h-4" />
             </button>
             <button
               type="button"
               aria-label="Map view"
               onClick={() => setViewMode('map')}
-              className={`p-2 rounded-lg transition-colors cursor-pointer ${
+              className={`relative p-2 rounded-lg transition-colors cursor-pointer ${
                 viewMode === 'map'
-                  ? 'bg-[#fdfbf7] dark:bg-[#262421] text-[#1f1b16] dark:text-[#efe9de] shadow-soft'
+                  ? 'text-[#1f1b16] dark:text-[#efe9de]'
                   : 'text-[#5e554a] dark:text-[#aaa398] hover:text-[#1f1b16] dark:hover:text-[#efe9de]'
               }`}
             >
-              <FiMap className="w-4 h-4" />
+              {viewMode === 'map' && (
+                <m.span
+                  layoutId="properties-view-pill"
+                  transition={SPRING_PILL}
+                  className="absolute inset-0 rounded-lg bg-[#fdfbf7] dark:bg-[#262421] shadow-soft"
+                />
+              )}
+              <FiMap className="relative z-10 w-4 h-4" />
             </button>
           </div>
         </div>
@@ -199,7 +215,17 @@ const Properties = () => {
               </div>
             ) : (
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
-                {properties.map(p => <PropertyCard key={p._id} property={p} />)}
+                {properties.map((p, idx) => (
+                  <m.div
+                    key={p._id}
+                    initial={{ opacity: 0, y: 12 }}
+                    whileInView={{ opacity: 1, y: 0 }}
+                    viewport={VIEWPORT_ONCE}
+                    transition={{ duration: 0.36, delay: (idx % 4) * 0.04, ease: EASE_EDITORIAL }}
+                  >
+                    <PropertyCard property={p} />
+                  </m.div>
+                ))}
               </div>
             )}
 

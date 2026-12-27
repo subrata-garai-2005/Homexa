@@ -1,4 +1,5 @@
 import { useEffect, useState, useRef, useCallback } from 'react';
+import { AnimatePresence, m } from 'motion/react';
 import {
   FiX,
   FiChevronLeft,
@@ -9,6 +10,7 @@ import {
   FiCheck
 } from 'react-icons/fi';
 import { toast } from '../../utils/toast';
+import { EASE_EDITORIAL, OVERLAY_TRANSITION } from '../../utils/motion';
 
 const PhotoLightbox = ({ images = [], initialIndex = 0, isOpen, onClose, title = '' }) => {
   const [currentIndex, setCurrentIndex] = useState(initialIndex);
@@ -94,19 +96,23 @@ const PhotoLightbox = ({ images = [], initialIndex = 0, isOpen, onClose, title =
     touchX.current = null;
   };
 
-  if (!isOpen || total === 0) return null;
-
-  const currentImage = images[currentIndex]?.url || images[currentIndex];
+  const currentImage = total > 0 ? (images[currentIndex]?.url || images[currentIndex]) : '';
 
   return (
-    <div
-      role="dialog"
-      aria-modal="true"
-      aria-label={title ? `${title} photo gallery` : 'Photo gallery'}
-      className="fixed inset-0 z-[110] bg-black/95 backdrop-blur-xl flex flex-col justify-between animate-fade-in select-none overscroll-contain"
-      onTouchStart={onTouchStart}
-      onTouchEnd={onTouchEnd}
-    >
+    <AnimatePresence>
+      {isOpen && total > 0 && (
+        <m.div
+          role="dialog"
+          aria-modal="true"
+          aria-label={title ? `${title} photo gallery` : 'Photo gallery'}
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          exit={{ opacity: 0 }}
+          transition={OVERLAY_TRANSITION}
+          className="fixed inset-0 z-[110] bg-black/95 backdrop-blur-xl flex flex-col justify-between select-none overscroll-contain"
+          onTouchStart={onTouchStart}
+          onTouchEnd={onTouchEnd}
+        >
       {/* Top bar */}
       <div className="flex items-center justify-between px-4 sm:px-8 py-4 text-white z-20 bg-gradient-to-b from-black/80 to-transparent">
         <div className="flex items-center gap-4">
@@ -170,12 +176,18 @@ const PhotoLightbox = ({ images = [], initialIndex = 0, isOpen, onClose, title =
         )}
 
         <div className="relative max-w-5xl max-h-[75vh] w-full h-full flex items-center justify-center">
-          <img
-            key={currentIndex}
-            src={currentImage}
-            alt={`${title} - photo ${currentIndex + 1}`}
-            className="max-h-[75vh] max-w-full object-contain rounded-2xl shadow-2xl animate-scale-in"
-          />
+          <AnimatePresence mode="wait">
+            <m.img
+              key={currentIndex}
+              src={currentImage}
+              alt={`${title} - photo ${currentIndex + 1}`}
+              initial={{ opacity: 0, scale: 0.97 }}
+              animate={{ opacity: 1, scale: 1 }}
+              exit={{ opacity: 0, scale: 0.985 }}
+              transition={{ duration: 0.22, ease: EASE_EDITORIAL }}
+              className="max-h-[75vh] max-w-full object-contain rounded-2xl shadow-2xl"
+            />
+          </AnimatePresence>
         </div>
       </div>
 
@@ -206,7 +218,9 @@ const PhotoLightbox = ({ images = [], initialIndex = 0, isOpen, onClose, title =
           })}
         </div>
       </div>
-    </div>
+        </m.div>
+      )}
+    </AnimatePresence>
   );
 };
 

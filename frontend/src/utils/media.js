@@ -43,7 +43,8 @@ export const handleImageFallback = (fallbackSrc = LOCAL_MEDIA.defaultStay) => (e
 export const getAvatarDataUri = (name = 'User') => {
   const cleaned = String(name || 'User').trim();
   const parts = cleaned.split(/\s+/).filter(Boolean);
-  const initials = ((parts[0]?.[0] || '') + (parts[1]?.[0] || '')).toUpperCase() || 'U';
+  const rawInitials = ((parts[0]?.[0] || '') + (parts[1]?.[0] || '')).toUpperCase();
+  const initials = rawInitials.replace(/[^A-Z0-9]/g, '') || 'U';
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="96" height="96" viewBox="0 0 96 96"><rect width="96" height="96" rx="48" fill="#1f1b16"/><text x="50%" y="53%" dominant-baseline="middle" text-anchor="middle" fill="#efe9de" font-family="system-ui,-apple-system,sans-serif" font-size="34" font-weight="500">${initials}</text></svg>`;
   return `data:image/svg+xml;utf8,${encodeURIComponent(svg)}`;
 };

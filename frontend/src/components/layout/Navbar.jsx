@@ -1,9 +1,11 @@
 import { useState, useEffect, useRef } from 'react';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { useSelector, useDispatch } from 'react-redux';
+import { AnimatePresence, m } from 'motion/react';
 import { logoutUser } from '../../store/slices/authSlice';
 import { useTheme } from '../../context/ThemeContext';
 import { getAvatarDataUri, handleImageFallback } from '../../utils/media';
+import { EASE_EDITORIAL, SPRING_PILL } from '../../utils/motion';
 import {
   FiSearch,
   FiHeart,
@@ -83,13 +85,20 @@ const Navbar = () => {
                 <Link
                   key={link.to}
                   to={link.to}
-                  className={`px-3.5 py-2 rounded-lg text-sm font-medium transition-colors ${
+                  className={`relative px-3.5 py-2 rounded-lg text-sm font-medium transition-colors ${
                     active
-                      ? 'bg-[#efe9df] dark:bg-[#262421] text-[#1f1b16] dark:text-[#efe9de]'
-                      : 'text-[#5e554a] dark:text-[#aaa398] hover:text-[#1f1b16] dark:hover:text-[#efe9de] hover:bg-[#efe9df]/60 dark:hover:bg-[#262421]/60'
+                      ? 'text-[#1f1b16] dark:text-[#efe9de]'
+                      : 'text-[#5e554a] dark:text-[#aaa398] hover:text-[#1f1b16] dark:hover:text-[#efe9de]'
                   }`}
                 >
-                  {link.label}
+                  {active && (
+                    <m.span
+                      layoutId="desktop-nav-pill"
+                      transition={SPRING_PILL}
+                      className="absolute inset-0 rounded-lg bg-[#efe9df] dark:bg-[#262421] z-0"
+                    />
+                  )}
+                  <span className="relative z-10">{link.label}</span>
                 </Link>
               );
             })}
@@ -162,8 +171,15 @@ const Navbar = () => {
                       className="w-7 h-7 rounded-md object-cover"
                     />
                   </button>
-                  {profileOpen && (
-                    <div className="absolute right-0 mt-2 w-64 bg-[#fdfbf7] dark:bg-[#1c1a18] rounded-xl shadow-large border border-[#1f1b16]/10 dark:border-[#efe9de]/10 py-1.5 z-50 animate-slide-up text-[#1f1b16] dark:text-[#efe9de]">
+                  <AnimatePresence>
+                    {profileOpen && (
+                      <m.div
+                        initial={{ opacity: 0, y: -6, scale: 0.97 }}
+                        animate={{ opacity: 1, y: 0, scale: 1 }}
+                        exit={{ opacity: 0, y: -6, scale: 0.97 }}
+                        transition={{ duration: 0.18, ease: EASE_EDITORIAL }}
+                        className="absolute right-0 mt-2 w-64 origin-top-right bg-[#fdfbf7] dark:bg-[#1c1a18] rounded-xl shadow-large border border-[#1f1b16]/10 dark:border-[#efe9de]/10 py-1.5 z-50 text-[#1f1b16] dark:text-[#efe9de]"
+                      >
                       <div className="px-4 py-2.5 border-b border-[#1f1b16]/10 dark:border-[#efe9de]/10">
                         <p className="font-medium text-sm text-[#1f1b16] dark:text-[#efe9de] truncate">{user?.name}</p>
                         <p className="text-xs text-[#7b7266] dark:text-[#8a847a] truncate">{user?.email}</p>
@@ -200,8 +216,9 @@ const Navbar = () => {
                           <FiLogOut className="w-4 h-4" /> Log out
                         </button>
                       </div>
-                    </div>
-                  )}
+                      </m.div>
+                    )}
+                  </AnimatePresence>
                 </div>
               </>
             ) : (
@@ -232,8 +249,15 @@ const Navbar = () => {
         </div>
 
         {/* Mobile Menu Dropdown */}
-        {mobileOpen && (
-          <div className="lg:hidden py-3 border-t border-[#1f1b16]/10 dark:border-[#efe9de]/10 animate-slide-up">
+        <AnimatePresence>
+          {mobileOpen && (
+            <m.div
+              initial={{ opacity: 0, y: -8 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -8 }}
+              transition={{ duration: 0.2, ease: EASE_EDITORIAL }}
+              className="lg:hidden py-3 border-t border-[#1f1b16]/10 dark:border-[#efe9de]/10"
+            >
             <div className="flex flex-col gap-1 bg-[#efe9df]/50 dark:bg-[#1c1a18] p-2 rounded-xl border border-[#1f1b16]/10 dark:border-[#efe9de]/10">
               {navLinks.map(link => (
                 <Link
@@ -306,8 +330,9 @@ const Navbar = () => {
                 </div>
               )}
             </div>
-          </div>
-        )}
+            </m.div>
+          )}
+        </AnimatePresence>
       </div>
     </nav>
   );

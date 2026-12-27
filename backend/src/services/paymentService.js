@@ -73,16 +73,16 @@ export const confirmBookingPayment = async (
 
   const populated = await booking.populate([
     { path: 'property', select: 'title location images' },
-    { path: 'guest', select: 'name email' },
-    { path: 'host', select: 'name email' }
+    { path: 'guest', select: 'name email notificationPrefs' },
+    { path: 'host', select: 'name email notificationPrefs' }
   ]);
 
   try {
     const { sendBookingConfirmation, sendHostBookingNotification } = await import('../utils/mailTemplates.js');
-    if (populated.guest && populated.property) {
+    if (populated.guest && populated.property && populated.guest.notificationPrefs?.emailBookings !== false) {
       sendBookingConfirmation(populated, populated.guest, populated.property).catch(() => {});
     }
-    if (populated.host && populated.property && populated.guest) {
+    if (populated.host && populated.property && populated.guest && populated.host.notificationPrefs?.emailBookings !== false) {
       sendHostBookingNotification(populated, populated.host, populated.property, populated.guest).catch(() => {});
     }
   } catch (err) {

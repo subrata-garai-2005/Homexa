@@ -81,6 +81,9 @@ export const logoutUser = createAsyncThunk('auth/logoutUser', async () => {
 export const fetchProfile = createAsyncThunk('auth/profile', async (_, { rejectWithValue }) => {
   try {
     const res = await api.get('/auth/profile');
+    if (res.data?.success === false || !res.data?.user) {
+      return rejectWithValue(res.data?.message || 'Failed to fetch profile');
+    }
     return res.data.user;
   } catch (err) {
     return rejectWithValue(err.response?.data?.message || 'Failed to fetch profile');
@@ -90,16 +93,27 @@ export const fetchProfile = createAsyncThunk('auth/profile', async (_, { rejectW
 export const updateProfile = createAsyncThunk('auth/updateProfile', async (data, { rejectWithValue }) => {
   try {
     const res = await api.put('/auth/profile', data);
+    if (res.data?.success === false || !res.data?.user) {
+      return rejectWithValue({ message: res.data?.message || 'Update failed', errors: res.data?.errors || {} });
+    }
     persistSessionHint(res.data.user);
     return res.data.user;
   } catch (err) {
-    return rejectWithValue(err.response?.data?.message || 'Update failed');
+    return rejectWithValue({
+      message: err.response?.data?.message || 'Update failed',
+      errors: err.response?.data?.errors || {}
+    });
   }
 });
 
-export const changePassword = createAsyncThunk('auth/changePassword', async ({ currentPassword, newPassword }, { rejectWithValue }) => {
+export const changePassword = createAsyncThunk('auth/changePassword', async ({ currentPassword, newPassword, confirmPassword }, { rejectWithValue }) => {
   try {
-    const res = await api.put('/auth/password', { currentPassword, newPassword });
+    const payload = { currentPassword, newPassword };
+    if (confirmPassword !== undefined) payload.confirmPassword = confirmPassword;
+    const res = await api.put('/auth/password', payload);
+    if (res.data?.success === false) {
+      return rejectWithValue(res.data?.message || 'Password update failed');
+    }
     return res.data;
   } catch (err) {
     return rejectWithValue(err.response?.data?.message || 'Password update failed');

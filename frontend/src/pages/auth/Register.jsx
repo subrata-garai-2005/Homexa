@@ -3,6 +3,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { useDispatch, useSelector } from 'react-redux';
 import { registerUser, clearError } from '../../store/slices/authSlice';
 import { toast } from '../../utils/toast';
+import { sanitizePhoneInput, validatePhone } from '../../utils/profileValidation';
 import { LOCAL_MEDIA, handleImageFallback } from '../../utils/media';
 import SeoHead from '../../components/seo/SeoHead';
 import { FiEye, FiEyeOff, FiArrowRight } from 'react-icons/fi';
@@ -19,11 +20,19 @@ const Register = () => {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    const cleanedPhone = form.phone;
+    if (cleanedPhone) {
+      const phoneError = validatePhone(cleanedPhone, { required: false });
+      if (phoneError) {
+        toast.error(phoneError);
+        return;
+      }
+    }
     const result = await dispatch(registerUser({
       name: form.name.trim(),
       email: form.email.trim(),
       password: form.password,
-      phone: form.phone.trim()
+      phone: cleanedPhone
     }));
     if (registerUser.fulfilled.match(result)) {
       toast.success('Account created');
@@ -63,8 +72,19 @@ const Register = () => {
               <input id="register-email" name="email" type="email" autoComplete="email" spellCheck={false} required value={form.email} onChange={e => setForm({ ...form, email: e.target.value })} placeholder="you@example.com" className="input-field" />
             </div>
             <div>
-              <label htmlFor="register-phone" className="text-sm font-medium mb-1.5 block text-[#1f1b16] dark:text-[#efe9de]">Phone (optional)</label>
-              <input id="register-phone" name="phone" type="tel" autoComplete="tel" inputMode="tel" value={form.phone} onChange={e => setForm({ ...form, phone: e.target.value })} placeholder="+91 98765 43210" className="input-field" />
+              <label htmlFor="register-phone" className="text-sm font-medium mb-1.5 block text-[#1f1b16] dark:text-[#efe9de]">Phone (optional, 10 digits)</label>
+              <input
+                id="register-phone"
+                name="phone"
+                type="tel"
+                autoComplete="tel-national"
+                inputMode="numeric"
+                maxLength={10}
+                value={form.phone}
+                onChange={e => setForm({ ...form, phone: sanitizePhoneInput(e.target.value) })}
+                placeholder="9145632198"
+                className="input-field tabular-nums"
+              />
             </div>
             <div>
               <label htmlFor="register-password" className="text-sm font-medium mb-1.5 block text-[#1f1b16] dark:text-[#efe9de]">Password</label>

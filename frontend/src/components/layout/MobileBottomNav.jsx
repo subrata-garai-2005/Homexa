@@ -1,6 +1,8 @@
 import { Link, useLocation } from 'react-router-dom';
 import { useSelector } from 'react-redux';
+import { m } from 'motion/react';
 import { FiSearch, FiHome, FiMap, FiLayout, FiUser } from 'react-icons/fi';
+import { SPRING_PILL } from '../../utils/motion';
 
 const MobileBottomNav = () => {
   const location = useLocation();
@@ -39,6 +41,13 @@ const MobileBottomNav = () => {
             >
               <Icon className="w-5 h-5" />
               <span className="text-[11px] mt-1 leading-none">{item.label}</span>
+              {isActive && (
+                <m.span
+                  layoutId="mobile-nav-indicator"
+                  transition={SPRING_PILL}
+                  className="absolute -top-1 left-1/2 -translate-x-1/2 w-6 h-[2.5px] rounded-full bg-primary-500"
+                />
+              )}
             </Link>
           );
         })}

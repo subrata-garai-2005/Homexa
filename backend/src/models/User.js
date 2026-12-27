@@ -49,6 +49,11 @@ const userSchema = new mongoose.Schema({
     securityAlerts: { type: Boolean, default: true },
     marketing: { type: Boolean, default: false }
   },
+  theme: {
+    type: String,
+    enum: ['dark', 'light', ''],
+    default: ''
+  },
   wishlist: [{
     type: mongoose.Schema.Types.ObjectId,
     ref: 'Property'

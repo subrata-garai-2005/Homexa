@@ -1,23 +1,27 @@
 import { useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { useDispatch, useSelector } from 'react-redux';
+import { m } from 'motion/react';
 import { fetchProperties } from '../store/slices/propertySlice';
 import PropertyCard from '../components/property/PropertyCard';
 import SearchFilters from '../components/property/SearchFilters';
 import { LOCAL_MEDIA, handleImageFallback } from '../utils/media';
 import { FiArrowRight, FiShield, FiCompass, FiMapPin, FiTrendingUp } from 'react-icons/fi';
-import { useReveal } from '../hooks/useReveal';
+import { EASE_EDITORIAL, VIEWPORT_ONCE } from '../utils/motion';
 import SeoHead from '../components/seo/SeoHead';
 import { buildOrganizationWebsiteJsonLd } from '../utils/seo';
 
-const Reveal = ({ children, delay = 0, className = '', as: Tag = 'div' }) => {
-  const ref = useReveal();
-  return (
-    <Tag ref={ref} className={`reveal ${className}`} style={{ '--reveal-delay': `${delay}ms` }}>
-      {children}
-    </Tag>
-  );
-};
+const Reveal = ({ children, delay = 0, className = '' }) => (
+  <m.div
+    initial={{ opacity: 0, y: 16 }}
+    whileInView={{ opacity: 1, y: 0 }}
+    viewport={VIEWPORT_ONCE}
+    transition={{ duration: 0.45, delay: delay / 1000, ease: EASE_EDITORIAL }}
+    className={className}
+  >
+    {children}
+  </m.div>
+);
 
 const featuredCities = [
   { name: 'Goa', img: LOCAL_MEDIA.heroGoa, subtitle: 'Coastal villas & pool homes', span: 'lg:col-span-2 lg:row-span-2' },
@@ -72,26 +76,41 @@ const Home = () => {
           height={756}
           fetchPriority="high"
           decoding="sync"
-          className="absolute inset-0 w-full h-full object-cover object-center opacity-70"
+          className="absolute inset-0 w-full h-full object-cover object-center opacity-70 hero-ken-burns"
         />
         <div className="absolute inset-0 bg-gradient-to-r from-[#141311]/90 via-[#141311]/60 to-[#141311]/20" />
         <div className="absolute inset-0 bg-gradient-to-t from-[#141311] via-transparent to-[#141311]/35" />
 
         <div className="relative max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 pt-20 pb-28 sm:pt-28 sm:pb-32 lg:pt-32 lg:pb-36">
           <div className="max-w-xl">
-            <h1 className="font-display text-4xl sm:text-5xl lg:text-[56px] font-medium leading-[1.06] tracking-[-0.02em] text-[#efe9de]">
+            <m.h1
+              initial={{ opacity: 1, y: 14 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.55, ease: EASE_EDITORIAL }}
+              className="font-display text-4xl sm:text-5xl lg:text-[56px] font-medium leading-[1.06] tracking-[-0.02em] text-[#efe9de]"
+            >
               Handpicked homes across India
-            </h1>
+            </m.h1>
 
-            <p className="mt-5 text-base sm:text-lg text-[#d6cfc3] leading-relaxed max-w-lg">
+            <m.p
+              initial={{ opacity: 0, y: 12 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.5, delay: 0.08, ease: EASE_EDITORIAL }}
+              className="mt-5 text-base sm:text-lg text-[#d6cfc3] leading-relaxed max-w-lg"
+            >
               Coastal villas in Goa, heritage courtyards in Jaipur, and cedar cabins in Manali. Book verified stays with transparent INR pricing.
-            </p>
+            </m.p>
 
-            <div className="mt-8 flex flex-wrap gap-3">
+            <m.div
+              initial={{ opacity: 0, y: 12 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.48, delay: 0.16, ease: EASE_EDITORIAL }}
+              className="mt-8 flex flex-wrap gap-3"
+            >
               <Link
                 to="/properties"
                 id="hero-explore-btn"
-                className="bg-[#efe9de] text-[#1f1b16] hover:bg-white px-6 py-3 rounded-[10px] font-medium transition-colors inline-flex items-center justify-center gap-2 text-sm sm:text-base"
+                className="bg-[#efe9de] text-[#1f1b16] hover:bg-white px-6 py-3 rounded-[10px] font-medium transition-[background-color,transform] active:scale-[0.98] inline-flex items-center justify-center gap-2 text-sm sm:text-base"
               >
                 Explore stays <FiArrowRight className="w-4 h-4" />
               </Link>
@@ -99,19 +118,24 @@ const Home = () => {
                 type="button"
                 id="hero-homexa-btn"
                 onClick={() => window.dispatchEvent(new CustomEvent('open-homexa', { detail: { tab: 'planner' } }))}
-                className="bg-[#1c1a18]/80 hover:bg-[#262421] text-[#efe9de] border border-[#efe9de]/20 px-6 py-3 rounded-[10px] font-medium transition-colors inline-flex items-center justify-center gap-2 text-sm sm:text-base cursor-pointer"
+                className="bg-[#1c1a18]/80 hover:bg-[#262421] text-[#efe9de] border border-[#efe9de]/20 px-6 py-3 rounded-[10px] font-medium transition-[background-color,transform] active:scale-[0.98] inline-flex items-center justify-center gap-2 text-sm sm:text-base cursor-pointer"
               >
                 Plan a trip
               </button>
-            </div>
+            </m.div>
           </div>
         </div>
       </section>
 
       {/* Search bar rising from bottom edge of hero */}
-      <div className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 -mt-12 relative z-10">
+      <m.div
+        initial={{ opacity: 0, y: 16 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.5, delay: 0.22, ease: EASE_EDITORIAL }}
+        className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 -mt-12 relative z-10"
+      >
         <SearchFilters onSearch={handleSearch} />
-      </div>
+      </m.div>
 
       {/* Featured properties */}
       <section className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 py-16 sm:py-20">
@@ -182,15 +206,15 @@ const Home = () => {
                     height={756}
                     loading="lazy"
                     decoding="async"
-                    className="w-full h-full object-cover"
+                    className="w-full h-full object-cover img-zoom"
                   />
-                  <div className="absolute inset-0 bg-gradient-to-t from-[#141311]/80 via-[#141311]/15 to-transparent" />
+                  <div className="absolute inset-0 bg-gradient-to-t from-[#141311]/80 via-[#141311]/15 to-transparent transition-opacity duration-300 group-hover:from-[#141311]/90" />
                   <div className="absolute bottom-4 left-4 right-4 flex items-end justify-between text-[#efe9de]">
                     <div>
                       <h3 className="font-medium text-lg leading-tight">{city.name}</h3>
                       <p className="text-xs sm:text-sm text-[#d6cfc3] mt-0.5">{city.subtitle}</p>
                     </div>
-                    <span className="w-8 h-8 rounded-lg bg-[#141311]/60 border border-[#efe9de]/20 flex items-center justify-center opacity-80 group-hover:opacity-100 transition-opacity">
+                    <span className="w-8 h-8 rounded-lg bg-[#141311]/60 border border-[#efe9de]/20 flex items-center justify-center opacity-80 group-hover:opacity-100 group-hover:translate-x-0.5 transition-[opacity,transform] duration-300">
                       <FiArrowRight className="w-4 h-4 text-[#efe9de]" />
                     </span>
                   </div>

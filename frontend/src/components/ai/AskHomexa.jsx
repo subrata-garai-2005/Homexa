@@ -1,5 +1,7 @@
 import { useState, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { AnimatePresence, m } from 'motion/react';
+import { EASE_EDITORIAL } from '../../utils/motion';
 import {
   FiX,
   FiSend,
@@ -440,12 +442,17 @@ const AskHomexa = () => {
       <div className="fixed bottom-20 right-4 sm:bottom-6 sm:right-6 z-50 flex flex-col items-end select-none">
         
         {/* Chat / Planner Window Dialog */}
-        {isOpen && (
-          <div 
-            role="dialog"
-            aria-label="Homexa AI Concierge"
-            className="w-[calc(100vw-2rem)] sm:w-[420px] md:w-[460px] h-[560px] max-h-[82vh] bg-[#fdfbf7] dark:bg-[#1c1a18] rounded-2xl shadow-large border border-[#1f1b16]/10 dark:border-[#efe9de]/10 flex flex-col overflow-hidden mb-3 animate-slide-up"
-          >
+        <AnimatePresence>
+          {isOpen && (
+            <m.div
+              role="dialog"
+              aria-label="Homexa AI Concierge"
+              initial={{ opacity: 0, y: 16, scale: 0.96 }}
+              animate={{ opacity: 1, y: 0, scale: 1 }}
+              exit={{ opacity: 0, y: 12, scale: 0.96 }}
+              transition={{ duration: 0.24, ease: EASE_EDITORIAL }}
+              className="origin-bottom-right w-[calc(100vw-2rem)] sm:w-[420px] md:w-[460px] h-[560px] max-h-[82vh] bg-[#fdfbf7] dark:bg-[#1c1a18] rounded-2xl shadow-large border border-[#1f1b16]/10 dark:border-[#efe9de]/10 flex flex-col overflow-hidden mb-3"
+            >
             {/* Header */}
             <div className="bg-[#181614] p-4 text-white border-b border-stone-800 shrink-0">
               <div className="flex items-center justify-between mb-3">
@@ -1027,8 +1034,9 @@ const AskHomexa = () => {
                 )}
               </div>
             )}
-          </div>
-        )}
+            </m.div>
+          )}
+        </AnimatePresence>
 
         {/* Ask Homexa Pill Button */}
         {!isDismissed ? (

@@ -1,6 +1,8 @@
 import { useEffect, useState, useCallback } from 'react';
+import { AnimatePresence, m } from 'motion/react';
 import { FiCheckCircle, FiAlertCircle, FiInfo, FiAlertTriangle, FiX } from 'react-icons/fi';
 import { subscribeToasts } from '../../utils/toast';
+import { EASE_EDITORIAL } from '../../utils/motion';
 
 const STYLES = {
   success: { icon: FiCheckCircle, ring: 'text-emerald-500', bar: 'bg-emerald-500', title: 'Success' },
@@ -10,14 +12,12 @@ const STYLES = {
 };
 
 const ToastItem = ({ t, onClose }) => {
-  const [leaving, setLeaving] = useState(false);
   const [paused, setPaused] = useState(false);
   const s = STYLES[t.type] || STYLES.info;
   const Icon = s.icon;
 
   const close = useCallback(() => {
-    setLeaving(true);
-    setTimeout(() => onClose(t.id), 280);
+    onClose(t.id);
   }, [onClose, t.id]);
 
   useEffect(() => {
@@ -27,11 +27,16 @@ const ToastItem = ({ t, onClose }) => {
   }, [paused, close, t.duration]);
 
   return (
-    <div
+    <m.div
+      layout
       role="status"
+      initial={{ opacity: 0, y: 12, scale: 0.96 }}
+      animate={{ opacity: 1, y: 0, scale: 1 }}
+      exit={{ opacity: 0, x: 40, scale: 0.96 }}
+      transition={{ duration: 0.22, ease: EASE_EDITORIAL }}
       onMouseEnter={() => setPaused(true)}
       onMouseLeave={() => setPaused(false)}
-      className={`pointer-events-auto relative w-full sm:w-[360px] overflow-hidden rounded-2xl glass shadow-large ${leaving ? 'animate-toast-out' : 'animate-toast-in'}`}
+      className="pointer-events-auto relative w-full sm:w-[360px] overflow-hidden rounded-2xl glass shadow-large"
     >
       <div className="flex items-start gap-3 p-4 pr-10">
         <Icon className={`w-5 h-5 mt-0.5 shrink-0 ${s.ring}`} />
@@ -53,7 +58,7 @@ const ToastItem = ({ t, onClose }) => {
           style={{ animationDuration: `${t.duration}ms`, animationPlayState: paused ? 'paused' : 'running' }}
         />
       </div>
-    </div>
+    </m.div>
   );
 };
 
@@ -69,7 +74,9 @@ const Toaster = () => {
       aria-live="polite"
       className="fixed z-[100] bottom-20 md:bottom-6 right-0 left-0 sm:left-auto sm:right-6 px-4 sm:px-0 flex flex-col gap-3 pointer-events-none"
     >
-      {toasts.map(t => <ToastItem key={t.id} t={t} onClose={remove} />)}
+      <AnimatePresence initial={false}>
+        {toasts.map(t => <ToastItem key={t.id} t={t} onClose={remove} />)}
+      </AnimatePresence>
     </div>
   );
 };

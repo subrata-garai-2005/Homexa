@@ -13,15 +13,20 @@ import {
   formatUserPayload,
   issueSession
 } from '../services/authService.js';
-import { validateRegisterPayload, validateLoginPayload, validatePasswordChangePayload } from '../validators/authValidator.js';
+import {
+  validateRegisterPayload,
+  validateLoginPayload,
+  validateProfileUpdatePayload,
+  validatePasswordChangePayload
+} from '../validators/authValidator.js';
 
 export { REFRESH_COOKIE_NAME, hashRefreshToken };
 
 export const register = async (req, res) => {
   try {
-    const { name, email, password, phone } = req.body;
+    const { name, email, password, phone } = req.body || {};
 
-    const validation = validateRegisterPayload({ name, email, password });
+    const validation = validateRegisterPayload({ name, email, password, phone });
     if (!validation.valid) {
       return res.status(400).json({ success: false, message: validation.message });
     }
@@ -36,7 +41,7 @@ export const register = async (req, res) => {
       name: name.trim(),
       email: trimmedEmail,
       password,
-      phone: phone || ''
+      phone: typeof phone === 'string' ? phone : ''
     });
 
     sendWelcomeEmail(user).catch(err => logger.warn('Welcome email failed', { errMessage: err.message }));
@@ -230,63 +235,71 @@ export const logoutAll = async (req, res) => {
 
 export const getProfile = async (req, res) => {
   try {
-    const user = await User.findById(req.user._id).populate('wishlist');
+    const user = await User.findById(req.user._id).select('-password').populate('wishlist');
     if (!user) {
       return res.status(404).json({ success: false, message: 'User not found' });
     }
-    res.json({ success: true, user });
+    res.json({ success: true, user: formatUserPayload(user) });
   } catch (error) {
+    logger.error('Get profile error', { errMessage: error.message });
     res.status(500).json({ success: false, message: 'Failed to fetch profile' });
   }
 };
 
 export const updateProfile = async (req, res) => {
   try {
-    const { name, phone, bio, avatar, notificationPrefs } = req.body;
     const user = await User.findById(req.user._id);
 
     if (!user) {
       return res.status(404).json({ success: false, message: 'User not found' });
     }
 
-    if (name && typeof name === 'string' && name.trim()) user.name = name.trim();
-    if (phone !== undefined) user.phone = phone;
-    if (bio !== undefined) user.bio = bio;
-    if (avatar !== undefined) {
-      const trimmedAvatar = typeof avatar === 'string' ? avatar.trim() : '';
-      const isSafeAvatar =
-        trimmedAvatar === '' ||
-        /^https?:\/\//i.test(trimmedAvatar) ||
-        /^data:image\/(png|jpe?g|webp|gif);base64,/i.test(trimmedAvatar);
-      if (!isSafeAvatar) {
-        return res.status(400).json({ success: false, message: 'Invalid avatar URL format' });
-      }
-      user.avatar = trimmedAvatar;
+    const validation = validateProfileUpdatePayload(req.body || {}, user.notificationPrefs);
+    if (!validation.valid) {
+      return res.status(400).json({
+        success: false,
+        message: validation.message,
+        errors: validation.errors
+      });
     }
-    if (notificationPrefs && typeof notificationPrefs === 'object') {
-      user.notificationPrefs = {
-        emailBookings: Boolean(notificationPrefs.emailBookings ?? user.notificationPrefs?.emailBookings ?? true),
-        securityAlerts: Boolean(notificationPrefs.securityAlerts ?? user.notificationPrefs?.securityAlerts ?? true),
-        marketing: Boolean(notificationPrefs.marketing ?? user.notificationPrefs?.marketing ?? false)
-      };
+
+    const { updates } = validation;
+    if (Object.keys(updates).length === 0) {
+      return res.json({
+        success: true,
+        message: 'No changes to update',
+        user: formatUserPayload(user)
+      });
     }
+
+    if (updates.name !== undefined) user.name = updates.name;
+    if (updates.phone !== undefined) user.phone = updates.phone;
+    if (updates.bio !== undefined) user.bio = updates.bio;
+    if (updates.avatar !== undefined) user.avatar = updates.avatar;
+    if (updates.notificationPrefs !== undefined) user.notificationPrefs = updates.notificationPrefs;
+    if (updates.theme !== undefined) user.theme = updates.theme;
 
     await user.save();
 
     res.json({
       success: true,
-      message: 'Profile updated',
+      message: 'Profile updated successfully',
       user: formatUserPayload(user)
     });
   } catch (error) {
+    if (error.name === 'ValidationError') {
+      const msg = Object.values(error.errors).map(e => e.message).join(', ');
+      return res.status(400).json({ success: false, message: msg });
+    }
+    logger.error('Profile update error', { errMessage: error.message });
     res.status(500).json({ success: false, message: 'Profile update failed' });
   }
 };
 
 export const changePassword = async (req, res) => {
   try {
-    const { currentPassword, newPassword } = req.body || {};
-    const validation = validatePasswordChangePayload({ currentPassword, newPassword });
+    const { currentPassword, newPassword, confirmPassword } = req.body || {};
+    const validation = validatePasswordChangePayload({ currentPassword, newPassword, confirmPassword });
     if (!validation.valid) {
       return res.status(400).json({ success: false, message: validation.message });
     }

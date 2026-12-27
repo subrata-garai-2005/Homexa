@@ -2,10 +2,12 @@ import { Link, useNavigate } from 'react-router-dom';
 import { FiHeart, FiStar, FiMapPin, FiChevronLeft, FiChevronRight, FiAward, FiZap } from 'react-icons/fi';
 import { useState, useRef } from 'react';
 import { useSelector, useDispatch } from 'react-redux';
+import { m } from 'motion/react';
 import { toggleWishlist } from '../../store/slices/authSlice';
 import { toast } from '../../utils/toast';
 import { getFallbackImageByKey, handleImageFallback } from '../../utils/media';
 import { formatPropertyLocation } from '../../utils/seo';
+import { SPRING_TACTILE } from '../../utils/motion';
 
 const MAX_SLIDES = 5;
 
@@ -96,7 +98,7 @@ const PropertyCard = ({ property, onWishlistToggle }) => {
                   <img
                     src={src}
                     alt={`${property.title} photo ${i + 1}`}
-                    className={`w-full h-full object-cover transition-opacity duration-300 ${i === 0 || loaded[i] ? 'opacity-100' : 'opacity-0'}`}
+                    className={`w-full h-full object-cover img-zoom transition-opacity duration-300 ${i === 0 || loaded[i] ? 'opacity-100' : 'opacity-0'}`}
                     onLoad={() => setLoaded(l => ({ ...l, [i]: true }))}
                     onError={handleImageFallback(fallbackImg)}
                     loading={i === 0 ? 'eager' : 'lazy'}
@@ -130,16 +132,26 @@ const PropertyCard = ({ property, onWishlistToggle }) => {
         </div>
 
         {/* Wishlist toggle */}
-        <button
+        <m.button
+          whileTap={{ scale: 0.86 }}
+          transition={SPRING_TACTILE}
           onClick={handleWishlist}
           aria-label={isWishlisted ? 'Remove from wishlist' : 'Save to wishlist'}
           aria-pressed={isWishlisted}
-          className="absolute top-3 right-3 w-8 h-8 rounded-lg bg-[#fdfbf7]/95 dark:bg-[#1c1a18]/95 flex items-center justify-center active:scale-95 transition-[background-color,transform] duration-150 cursor-pointer border border-[#1f1b16]/10 dark:border-[#efe9de]/10"
+          className="absolute top-3 right-3 w-8 h-8 rounded-lg bg-[#fdfbf7]/95 dark:bg-[#1c1a18]/95 flex items-center justify-center transition-colors duration-150 cursor-pointer border border-[#1f1b16]/10 dark:border-[#efe9de]/10"
         >
-          <FiHeart
-            className={`w-4 h-4 ${isWishlisted ? 'fill-primary-500 text-primary-500' : 'text-[#5e554a] dark:text-[#aaa398]'}`}
-          />
-        </button>
+          <m.span
+            key={isWishlisted ? 'saved' : 'unsaved'}
+            initial={{ scale: 0.7 }}
+            animate={{ scale: 1 }}
+            transition={SPRING_TACTILE}
+            className="inline-flex"
+          >
+            <FiHeart
+              className={`w-4 h-4 transition-colors duration-150 ${isWishlisted ? 'fill-primary-500 text-primary-500' : 'text-[#5e554a] dark:text-[#aaa398]'}`}
+            />
+          </m.span>
+        </m.button>
 
         {/* Carousel arrows */}
         {images.length > 1 && (
