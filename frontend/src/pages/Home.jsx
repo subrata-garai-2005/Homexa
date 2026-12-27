@@ -5,6 +5,8 @@ import { m } from 'motion/react';
 import { fetchProperties } from '../store/slices/propertySlice';
 import PropertyCard from '../components/property/PropertyCard';
 import SearchFilters from '../components/property/SearchFilters';
+import HeroCinematicScene from '../components/ui/HeroCinematicScene';
+import TiltCard3D from '../components/ui/TiltCard3D';
 import { LOCAL_MEDIA, handleImageFallback } from '../utils/media';
 import { FiArrowRight, FiShield, FiCompass, FiMapPin, FiTrendingUp } from 'react-icons/fi';
 import { EASE_EDITORIAL, VIEWPORT_ONCE } from '../utils/motion';
@@ -67,21 +69,11 @@ const Home = () => {
         image={LOCAL_MEDIA.ogCover}
         jsonLd={buildOrganizationWebsiteJsonLd()}
       />
-      {/* Hero — Goa beachfront sunset photograph with calm left space for headline */}
-      <section className="relative overflow-hidden bg-[#141311] text-[#efe9de] isolate">
-        <img
-          src={LOCAL_MEDIA.heroGoa}
-          alt="Beachfront stone villa terrace and infinity pool overlooking coconut palms in Goa at sunset"
-          width={1344}
-          height={756}
-          fetchPriority="high"
-          decoding="sync"
-          className="absolute inset-0 w-full h-full object-cover object-center opacity-70 hero-ken-burns"
-        />
-        <div className="absolute inset-0 bg-gradient-to-r from-[#141311]/90 via-[#141311]/60 to-[#141311]/20" />
-        <div className="absolute inset-0 bg-gradient-to-t from-[#141311] via-transparent to-[#141311]/35" />
-
-        <div className="relative max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 pt-20 pb-28 sm:pt-28 sm:pb-32 lg:pt-32 lg:pb-36">
+      {/* Hero — Cinematic 3D living scene over Goa beachfront sunset villa */}
+      <HeroCinematicScene
+        imageSrc={LOCAL_MEDIA.heroGoa}
+        imageAlt="Beachfront stone villa terrace and infinity pool overlooking coconut palms in Goa at sunset"
+      >
           <div className="max-w-xl">
             <m.h1
               initial={{ opacity: 1, y: 14 }}
@@ -110,7 +102,7 @@ const Home = () => {
               <Link
                 to="/properties"
                 id="hero-explore-btn"
-                className="bg-[#efe9de] text-[#1f1b16] hover:bg-white px-6 py-3 rounded-[10px] font-medium transition-[background-color,transform] active:scale-[0.98] inline-flex items-center justify-center gap-2 text-sm sm:text-base"
+                className="bg-[#efe9de] text-[#1f1b16] hover:bg-white px-6 py-3 rounded-[10px] font-medium transition-[background-color,transform] active:scale-[0.98] inline-flex items-center justify-center gap-2 text-sm sm:text-base shadow-lg shadow-black/25"
               >
                 Explore stays <FiArrowRight className="w-4 h-4" />
               </Link>
@@ -118,14 +110,13 @@ const Home = () => {
                 type="button"
                 id="hero-homexa-btn"
                 onClick={() => window.dispatchEvent(new CustomEvent('open-homexa', { detail: { tab: 'planner' } }))}
-                className="bg-[#1c1a18]/80 hover:bg-[#262421] text-[#efe9de] border border-[#efe9de]/20 px-6 py-3 rounded-[10px] font-medium transition-[background-color,transform] active:scale-[0.98] inline-flex items-center justify-center gap-2 text-sm sm:text-base cursor-pointer"
+                className="bg-[#1c1a18]/80 hover:bg-[#262421] backdrop-blur-sm text-[#efe9de] border border-[#efe9de]/20 px-6 py-3 rounded-[10px] font-medium transition-[background-color,transform] active:scale-[0.98] inline-flex items-center justify-center gap-2 text-sm sm:text-base cursor-pointer"
               >
                 Plan a trip
               </button>
             </m.div>
           </div>
-        </div>
-      </section>
+      </HeroCinematicScene>
 
       {/* Search bar rising from bottom edge of hero */}
       <m.div
@@ -194,31 +185,36 @@ const Home = () => {
           <div className="grid grid-cols-2 lg:grid-cols-4 lg:grid-rows-2 gap-4 lg:h-[440px]">
             {featuredCities.map((city, i) => (
               <Reveal key={city.name} delay={i * 40} className={`${city.span} h-48 lg:h-auto`}>
-                <Link
-                  to={`/properties?city=${city.name}`}
-                  className="group relative block h-full rounded-xl overflow-hidden border border-[#1f1b16]/10 dark:border-[#efe9de]/10"
-                >
-                  <img
-                    src={city.img}
-                    onError={handleImageFallback(LOCAL_MEDIA.defaultStay)}
-                    alt={`${city.name} stays`}
-                    width={1344}
-                    height={756}
-                    loading="lazy"
-                    decoding="async"
-                    className="w-full h-full object-cover img-zoom"
-                  />
-                  <div className="absolute inset-0 bg-gradient-to-t from-[#141311]/80 via-[#141311]/15 to-transparent transition-opacity duration-300 group-hover:from-[#141311]/90" />
-                  <div className="absolute bottom-4 left-4 right-4 flex items-end justify-between text-[#efe9de]">
-                    <div>
-                      <h3 className="font-medium text-lg leading-tight">{city.name}</h3>
-                      <p className="text-xs sm:text-sm text-[#d6cfc3] mt-0.5">{city.subtitle}</p>
+                <TiltCard3D maxTilt={5} glareOpacity={0.16} className="h-full">
+                  <Link
+                    to={`/properties?city=${city.name}`}
+                    className="group relative block h-full rounded-xl overflow-hidden border border-[#1f1b16]/10 dark:border-[#efe9de]/10"
+                  >
+                    <img
+                      src={city.img}
+                      onError={handleImageFallback(LOCAL_MEDIA.defaultStay)}
+                      alt={`${city.name} stays`}
+                      width={1344}
+                      height={756}
+                      loading="lazy"
+                      decoding="async"
+                      className="w-full h-full object-cover img-zoom"
+                    />
+                    <div className="absolute inset-0 bg-gradient-to-t from-[#141311]/80 via-[#141311]/15 to-transparent transition-opacity duration-300 group-hover:from-[#141311]/90" />
+                    <div
+                      style={{ transform: 'translateZ(20px)' }}
+                      className="absolute bottom-4 left-4 right-4 flex items-end justify-between text-[#efe9de]"
+                    >
+                      <div>
+                        <h3 className="font-medium text-lg leading-tight">{city.name}</h3>
+                        <p className="text-xs sm:text-sm text-[#d6cfc3] mt-0.5">{city.subtitle}</p>
+                      </div>
+                      <span className="w-8 h-8 rounded-lg bg-[#141311]/60 border border-[#efe9de]/20 flex items-center justify-center opacity-80 group-hover:opacity-100 group-hover:translate-x-0.5 transition-[opacity,transform] duration-300">
+                        <FiArrowRight className="w-4 h-4 text-[#efe9de]" />
+                      </span>
                     </div>
-                    <span className="w-8 h-8 rounded-lg bg-[#141311]/60 border border-[#efe9de]/20 flex items-center justify-center opacity-80 group-hover:opacity-100 group-hover:translate-x-0.5 transition-[opacity,transform] duration-300">
-                      <FiArrowRight className="w-4 h-4 text-[#efe9de]" />
-                    </span>
-                  </div>
-                </Link>
+                  </Link>
+                </TiltCard3D>
               </Reveal>
             ))}
           </div>
@@ -245,31 +241,33 @@ const Home = () => {
       {/* Host CTA */}
       <section className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 pb-20">
         <Reveal>
-          <div className="rounded-2xl bg-[#161513] text-[#efe9de] p-8 lg:p-12 border border-[#efe9de]/10 flex flex-col lg:flex-row justify-between items-start lg:items-center gap-6">
-            <div className="max-w-xl">
-              <h2 className="font-display text-2xl sm:text-3xl font-medium tracking-tight text-[#efe9de]">
-                List your home on Homexa
-              </h2>
-              <p className="text-[#aaa398] mt-2 text-sm sm:text-base leading-relaxed">
-                Manage availability, pricing, and confirmed bookings from one host dashboard with zero upfront listing fees.
-              </p>
+          <TiltCard3D maxTilt={2.2} glareOpacity={0.09} roundedClass="rounded-2xl">
+            <div className="rounded-2xl bg-[#161513] text-[#efe9de] p-8 lg:p-12 border border-[#efe9de]/10 flex flex-col lg:flex-row justify-between items-start lg:items-center gap-6">
+              <div className="max-w-xl">
+                <h2 className="font-display text-2xl sm:text-3xl font-medium tracking-tight text-[#efe9de]">
+                  List your home on Homexa
+                </h2>
+                <p className="text-[#aaa398] mt-2 text-sm sm:text-base leading-relaxed">
+                  Manage availability, pricing, and confirmed bookings from one host dashboard with zero upfront listing fees.
+                </p>
+              </div>
+              <div className="flex flex-wrap gap-3 shrink-0">
+                <Link
+                  to="/services"
+                  className="bg-[#262421] hover:bg-[#312e2a] text-[#efe9de] border border-[#efe9de]/15 px-5 py-3 rounded-[10px] font-medium transition-colors text-sm"
+                >
+                  View pricing
+                </Link>
+                <Link
+                  to="/host/new"
+                  id="cta-start-hosting"
+                  className="bg-[#efe9de] text-[#1f1b16] hover:bg-white px-5 py-3 rounded-[10px] font-medium transition-colors inline-flex items-center gap-2 text-sm"
+                >
+                  <FiTrendingUp className="w-4 h-4" /> Start hosting
+                </Link>
+              </div>
             </div>
-            <div className="flex flex-wrap gap-3 shrink-0">
-              <Link
-                to="/services"
-                className="bg-[#262421] hover:bg-[#312e2a] text-[#efe9de] border border-[#efe9de]/15 px-5 py-3 rounded-[10px] font-medium transition-colors text-sm"
-              >
-                View pricing
-              </Link>
-              <Link
-                to="/host/new"
-                id="cta-start-hosting"
-                className="bg-[#efe9de] text-[#1f1b16] hover:bg-white px-5 py-3 rounded-[10px] font-medium transition-colors inline-flex items-center gap-2 text-sm"
-              >
-                <FiTrendingUp className="w-4 h-4" /> Start hosting
-              </Link>
-            </div>
-          </div>
+          </TiltCard3D>
         </Reveal>
       </section>
     </div>

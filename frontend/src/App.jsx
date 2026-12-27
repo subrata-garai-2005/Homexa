@@ -1,7 +1,7 @@
 import { BrowserRouter as Router, Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import { useSelector, useDispatch } from 'react-redux';
 import { lazy, Suspense, useEffect, useRef } from 'react';
-import { LazyMotion, MotionConfig, domAnimation, m } from 'motion/react';
+import { LazyMotion, MotionConfig, domMax, m } from 'motion/react';
 import Navbar from './components/layout/Navbar';
 import Footer from './components/layout/Footer';
 import Home from './pages/Home';
@@ -155,7 +155,7 @@ function App() {
   }, [dispatch]);
 
   return (
-    <LazyMotion features={domAnimation} strict>
+    <LazyMotion features={domMax} strict>
       <MotionConfig reducedMotion="user">
         <Router>
           <div className="min-h-screen flex flex-col pb-16 md:pb-0">
