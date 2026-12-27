@@ -78,12 +78,45 @@ export const confirmBookingPayment = async (
   ]);
 
   try {
-    const { sendBookingConfirmation, sendHostBookingNotification } = await import('../utils/mailTemplates.js');
+    const {
+      getSupportRecipientEmail,
+      sendBookingConfirmation,
+      sendHostBookingNotification
+    } = await import('../utils/mailTemplates.js');
+
+    const tasks = [];
     if (populated.guest && populated.property && populated.guest.notificationPrefs?.emailBookings !== false) {
-      sendBookingConfirmation(populated, populated.guest, populated.property).catch(() => {});
+      tasks.push(sendBookingConfirmation(populated, populated.guest, populated.property));
     }
     if (populated.host && populated.property && populated.guest && populated.host.notificationPrefs?.emailBookings !== false) {
-      sendHostBookingNotification(populated, populated.host, populated.property, populated.guest).catch(() => {});
+      tasks.push(sendHostBookingNotification(populated, populated.host, populated.property, populated.guest));
+    }
+
+    const adminEmail = getSupportRecipientEmail();
+    const hostEmail = String(populated.host?.email || '').toLowerCase();
+    const guestEmail = String(populated.guest?.email || '').toLowerCase();
+    if (
+      adminEmail &&
+      adminEmail.toLowerCase() !== hostEmail &&
+      adminEmail.toLowerCase() !== guestEmail &&
+      populated.property &&
+      populated.guest
+    ) {
+      tasks.push(
+        sendHostBookingNotification(populated, populated.host, populated.property, populated.guest, {
+          overrideTo: adminEmail,
+          isAdminAlert: true
+        })
+      );
+    }
+
+    if (tasks.length) {
+      const results = await Promise.allSettled(tasks);
+      for (const r of results) {
+        if (r.status === 'rejected' || r.value?.failed) {
+          console.warn('Booking email delivery warning:', r.reason?.message || r.value?.error);
+        }
+      }
     }
   } catch (err) {
     console.error('Email dispatch error on payment confirmation:', err);

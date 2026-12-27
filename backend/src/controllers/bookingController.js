@@ -1,7 +1,7 @@
 import mongoose from 'mongoose';
 import Booking from '../models/Booking.js';
 import Property from '../models/Property.js';
-import { sendBookingConfirmation, sendHostBookingNotification } from '../utils/mailTemplates.js';
+import { sendBookingCancellationEmail } from '../utils/mailTemplates.js';
 import {
   calculatePricing,
   expireStalePendingBookings,
@@ -277,9 +277,23 @@ export const updateBookingStatus = async (req, res) => {
 
     const populated = await booking.populate([
       { path: 'property', select: 'title location images price' },
-      { path: 'guest', select: 'name email avatar' },
-      { path: 'host', select: 'name email avatar' }
+      { path: 'guest', select: 'name email avatar notificationPrefs' },
+      { path: 'host', select: 'name email avatar notificationPrefs' }
     ]);
+
+    if (status === 'cancelled') {
+      const cancelRefund = populated.cancellation?.refundAmount || 0;
+      const tasks = [];
+      if (populated.guest && populated.guest.notificationPrefs?.emailBookings !== false) {
+        tasks.push(sendBookingCancellationEmail(populated, populated.guest, populated.property, cancelRefund));
+      }
+      if (populated.host && populated.host.notificationPrefs?.emailBookings !== false) {
+        tasks.push(sendBookingCancellationEmail(populated, populated.host, populated.property, cancelRefund));
+      }
+      if (tasks.length) {
+        await Promise.allSettled(tasks);
+      }
+    }
 
     res.json({ success: true, message: `Booking updated to ${status}`, booking: populated });
   } catch (error) {
@@ -351,9 +365,20 @@ export const cancelBooking = async (req, res) => {
     // Fix Bug 2.8: Populate booking before returning so frontend doesn't lose property/host details!
     const populated = await booking.populate([
       { path: 'property', select: 'title location images price priceUnit propertyType' },
-      { path: 'guest', select: 'name email avatar' },
-      { path: 'host', select: 'name email avatar' }
+      { path: 'guest', select: 'name email avatar notificationPrefs' },
+      { path: 'host', select: 'name email avatar notificationPrefs' }
     ]);
+
+    const tasks = [];
+    if (populated.guest && populated.guest.notificationPrefs?.emailBookings !== false) {
+      tasks.push(sendBookingCancellationEmail(populated, populated.guest, populated.property, refundAmount));
+    }
+    if (populated.host && populated.host.notificationPrefs?.emailBookings !== false) {
+      tasks.push(sendBookingCancellationEmail(populated, populated.host, populated.property, refundAmount));
+    }
+    if (tasks.length) {
+      await Promise.allSettled(tasks);
+    }
 
     res.json({ success: true, message: 'Booking cancelled', booking: populated, refundAmount });
   } catch (error) {

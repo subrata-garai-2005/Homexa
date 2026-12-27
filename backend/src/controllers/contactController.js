@@ -1,4 +1,8 @@
 import ContactMessage from '../models/ContactMessage.js';
+import {
+  sendContactAutoReplyEmail,
+  sendContactNotificationEmail
+} from '../utils/mailTemplates.js';
 import { logger } from '../utils/logger.js';
 
 export const submitContactMessage = async (req, res) => {
@@ -44,6 +48,26 @@ export const submitContactMessage = async (req, res) => {
     });
 
     logger.info('Contact message submitted', { contactId: entry._id, email: trimmedEmail });
+
+    const [notifyResult, replyResult] = await Promise.allSettled([
+      sendContactNotificationEmail(entry),
+      sendContactAutoReplyEmail(entry)
+    ]);
+
+    if (notifyResult.status === 'rejected' || notifyResult.value?.failed || notifyResult.value?.mocked) {
+      logger.warn('Contact notification email not delivered', {
+        contactId: entry._id,
+        mocked: Boolean(notifyResult.value?.mocked),
+        errMessage: notifyResult.reason?.message || notifyResult.value?.error || null
+      });
+    }
+
+    if (replyResult.status === 'rejected' || replyResult.value?.failed) {
+      logger.warn('Contact auto-reply email failed', {
+        contactId: entry._id,
+        errMessage: replyResult.reason?.message || replyResult.value?.error || null
+      });
+    }
 
     res.status(201).json({
       success: true,

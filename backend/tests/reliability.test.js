@@ -14,6 +14,14 @@ import { authorizeHost, authorizeAdmin } from '../src/middleware/auth.js';
 import { validatePasswordChangePayload } from '../src/validators/authValidator.js';
 import ContactMessage from '../src/models/ContactMessage.js';
 import { submitContactMessage } from '../src/controllers/contactController.js';
+import {
+  getSupportRecipientEmail,
+  sendBookingCancellationEmail,
+  sendBookingConfirmation,
+  sendContactNotificationEmail,
+  sendHostBookingNotification
+} from '../src/utils/mailTemplates.js';
+import { getDefaultFromAddress } from '../src/config/mailer.js';
 import { withReadRetry, ensureDBConnected, _resetDBStateForTest } from '../src/config/db.js';
 import { requestTimeout, securityHeaders } from '../src/middleware/security.js';
 import { getClientIp, apiLimiter } from '../src/middleware/rateLimiter.js';
@@ -522,5 +530,119 @@ test('submitContactMessage validates fields and persists contact ticket', async 
     assert.equal(createdDoc.email, 'ananya@example.com');
   } finally {
     ContactMessage.create = origCreate;
+  }
+});
+
+test('sendContactNotificationEmail sends escaped HTML with replyTo, strips CRLF from subject, and resolves support recipient safely', async () => {
+  const prevEnv = {
+    ALLOW_TEST_EMAIL: process.env.ALLOW_TEST_EMAIL,
+    RESEND_API_KEY: process.env.RESEND_API_KEY,
+    CONTACT_EMAIL: process.env.CONTACT_EMAIL,
+    SMTP_USER: process.env.SMTP_USER,
+    EMAIL_FROM: process.env.EMAIL_FROM
+  };
+  const origFetch = globalThis.fetch;
+  const captured = [];
+
+  try {
+    // Non-email SMTP_USER (e.g. Mailtrap username) must not be used as recipient
+    delete process.env.CONTACT_EMAIL;
+    process.env.SMTP_USER = 'a1b2c3mailtrapuser';
+    assert.equal(getSupportRecipientEmail(), 'subratagarai050@gmail.com');
+
+    process.env.CONTACT_EMAIL = 'support-desk@homexa.test';
+    assert.equal(getSupportRecipientEmail(), 'support-desk@homexa.test');
+
+    process.env.EMAIL_FROM = '';
+    process.env.RESEND_API_KEY = 're_test_dummy_key';
+    assert.equal(getDefaultFromAddress(), 'Homexa <onboarding@resend.dev>');
+
+    delete process.env.RESEND_API_KEY;
+    process.env.SMTP_USER = 'sender@gmail.com';
+    assert.equal(getDefaultFromAddress(), 'Homexa <sender@gmail.com>');
+
+    process.env.ALLOW_TEST_EMAIL = 'true';
+    process.env.RESEND_API_KEY = 're_test_dummy_key';
+    process.env.EMAIL_FROM = 'Homexa <onboarding@resend.dev>';
+
+    globalThis.fetch = async (url, init) => {
+      captured.push({ url, body: JSON.parse(init.body), headers: init.headers });
+      return {
+        ok: true,
+        status: 200,
+        json: async () => ({ id: 'resend-msg-1' })
+      };
+    };
+
+    const result = await sendContactNotificationEmail({
+      _id: 'ticket-99',
+      name: 'Rohan <script>',
+      email: 'rohan@example.com',
+      phone: '+91 98200 11223',
+      subject: 'Hello\r\nBcc:evil@example.com',
+      message: 'Need villa info\n<b>please</b>'
+    });
+
+    assert.equal(result.provider, 'resend');
+    assert.equal(result.messageId, 'resend-msg-1');
+    assert.equal(captured.length, 1);
+    assert.equal(captured[0].url, 'https://api.resend.com/emails');
+    assert.deepEqual(captured[0].body.to, ['support-desk@homexa.test']);
+    assert.equal(captured[0].body.reply_to, 'rohan@example.com');
+    assert.equal(captured[0].body.subject.includes('\n'), false);
+    assert.equal(captured[0].body.subject.includes('\r'), false);
+    assert.equal(captured[0].body.html.includes('<script>'), false);
+    assert.equal(captured[0].body.html.includes('&lt;script&gt;'), true);
+    assert.equal(captured[0].body.html.includes('&lt;b&gt;please&lt;/b&gt;'), true);
+    assert.equal(captured[0].body.html.includes('Need villa info<br />'), true);
+    assert.equal(captured[0].body.html.includes('assets/logo.png'), true);
+    assert.equal(captured[0].body.html.includes('assets/og-cover.jpg'), true);
+
+    const fakeBooking = {
+      _id: 'bk-123',
+      checkIn: '2027-01-10T00:00:00.000Z',
+      checkOut: '2027-01-13T00:00:00.000Z',
+      totalGuests: 4,
+      pricing: { nights: 3, subtotal: 24000, totalAmount: 27600 },
+      specialRequests: 'Late check-in <img>',
+      cancellation: { reason: 'Change of plans' }
+    };
+    const fakeProperty = {
+      title: 'Sea Breeze Villa',
+      location: { city: 'Goa', state: 'Goa' },
+      images: [{ url: 'https://ik.imagekit.io/demo/goa-villa.jpg' }]
+    };
+    const badImgProperty = {
+      title: 'Unsafe Img Villa',
+      location: { city: 'Jaipur', state: 'Rajasthan' },
+      images: [{ url: 'javascript:alert(1)' }]
+    };
+
+    await sendBookingConfirmation(fakeBooking, { name: 'Guest', email: 'guest@example.com' }, fakeProperty);
+    assert.equal(captured[1].body.html.includes('https://ik.imagekit.io/demo/goa-villa.jpg'), true);
+    assert.equal(captured[1].body.html.includes('₹27,600'), true);
+    assert.equal(captured[1].body.html.includes('&lt;img&gt;'), true);
+
+    await sendHostBookingNotification(
+      fakeBooking,
+      { name: 'Host', email: 'host@example.com' },
+      badImgProperty,
+      { name: 'Guest', email: 'guest@example.com' },
+      { overrideTo: 'admin@homexa.test', isAdminAlert: true }
+    );
+    assert.deepEqual(captured[2].body.to, ['admin@homexa.test']);
+    assert.equal(captured[2].body.html.includes('javascript:alert'), false);
+    assert.equal(captured[2].body.html.includes('assets/og-cover.jpg'), true);
+    assert.equal(captured[2].body.reply_to, 'guest@example.com');
+
+    await sendBookingCancellationEmail(fakeBooking, { name: 'Guest', email: 'guest@example.com' }, fakeProperty, 24840);
+    assert.equal(captured[3].body.html.includes('CANCELLED'), true);
+    assert.equal(captured[3].body.html.includes('₹24,840'), true);
+  } finally {
+    globalThis.fetch = origFetch;
+    for (const [k, v] of Object.entries(prevEnv)) {
+      if (v === undefined) delete process.env[k];
+      else process.env[k] = v;
+    }
   }
 });
