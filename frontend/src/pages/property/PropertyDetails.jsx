@@ -1,10 +1,12 @@
 import { lazy, Suspense, useEffect, useState, useMemo } from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
 import { useDispatch, useSelector } from 'react-redux';
+import { m } from 'motion/react';
 import { fetchPropertyById, setSelectedProperty, invalidatePropertiesCache } from '../../store/slices/propertySlice';
 import { toggleWishlist } from '../../store/slices/authSlice';
 import api from '../../api/axios';
 import PhotoLightbox from '../../components/property/PhotoLightbox';
+import PropertyCinemaTour from '../../components/property/PropertyCinemaTour';
 import DateRangePicker from '../../components/property/DateRangePicker';
 
 const PropertyMap = lazy(() => import('../../components/map/PropertyMap'));
@@ -13,11 +15,12 @@ import { buildPropertyJsonLd, formatPropertyLocation, truncateMetaDescription } 
 import { loadRazorpayCheckout } from '../../utils/loadRazorpay';
 import { toast } from '../../utils/toast';
 import { getAvatarDataUri, getFallbackImageByKey, handleImageFallback } from '../../utils/media';
+import { EASE_EDITORIAL } from '../../utils/motion';
 import {
   FiHeart, FiShare2, FiStar, FiMapPin, FiHome, FiUsers, FiCalendar, FiCheck,
   FiWifi, FiCoffee, FiWind, FiTv, FiDroplet, FiShield,
   FiCopy, FiX, FiCheckCircle, FiSend, FiLoader, FiMessageSquare, FiGrid,
-  FiThumbsUp, FiTrash2, FiEdit2, FiFilter, FiAward
+  FiThumbsUp, FiTrash2, FiEdit2, FiFilter, FiAward, FiPlayCircle
 } from 'react-icons/fi';
 import { FaWhatsapp } from 'react-icons/fa';
 import { format, differenceInDays } from 'date-fns';
@@ -67,6 +70,7 @@ const PropertyDetails = () => {
   const [guests, setGuests] = useState({ adults: 2, children: 0, infants: 0 });
   const [bookingLoading, setBookingLoading] = useState(false);
   const [showLightbox, setShowLightbox] = useState(false);
+  const [showCinemaTour, setShowCinemaTour] = useState(false);
   const [lightboxIndex, setLightboxIndex] = useState(0);
   const [bookedRanges, setBookedRanges] = useState([]);
   const [showDatePicker, setShowDatePicker] = useState(false);
@@ -608,8 +612,13 @@ const PropertyDetails = () => {
           </div>
         </div>
 
-        {/* Images with Lightbox trigger */}
-        <div className="grid grid-cols-1 md:grid-cols-4 gap-2 rounded-2xl overflow-hidden h-[300px] md:h-[480px] relative">
+        {/* Images with 3D Cinema Tour & Lightbox triggers */}
+        <m.div
+          initial={{ opacity: 0.92, y: 12 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.48, ease: EASE_EDITORIAL }}
+          className="grid grid-cols-1 md:grid-cols-4 gap-2 rounded-2xl overflow-hidden h-[300px] md:h-[480px] relative"
+        >
           <div
             onClick={() => openLightbox(0)}
             className="md:col-span-3 md:row-span-2 relative group cursor-pointer overflow-hidden"
@@ -618,41 +627,51 @@ const PropertyDetails = () => {
               src={getImageUrl(images[0]) || getFallbackImageByKey(property._id)}
               onError={handleImageFallback(getFallbackImageByKey(property._id))}
               alt={property.title}
-              className="w-full h-full object-cover group-hover:brightness-95 transition-[filter] duration-200"
+              className="w-full h-full object-cover img-zoom group-hover:brightness-95 transition-[filter] duration-200"
             />
-            <div className="absolute inset-0 bg-black/0 group-hover:bg-black/10 transition-colors" />
+            <div className="absolute inset-0 bg-gradient-to-t from-black/35 via-transparent to-black/15 pointer-events-none" />
           </div>
           <div
-            onClick={() => openLightbox(1)}
+            onClick={() => openLightbox(images[1] ? 1 : 0)}
             className="hidden md:block relative group cursor-pointer overflow-hidden"
           >
             <img
               src={getImageUrl(images[1]) || getImageUrl(images[0]) || getFallbackImageByKey(property._id)}
               onError={handleImageFallback(getFallbackImageByKey(property._id))}
               alt={`${property.title} — photo 2`}
-              className="w-full h-full object-cover group-hover:brightness-95 transition-[filter] duration-200"
+              className="w-full h-full object-cover img-zoom group-hover:brightness-95 transition-[filter] duration-200"
             />
           </div>
           <div
-            onClick={() => openLightbox(2)}
+            onClick={() => openLightbox(images[2] ? 2 : 0)}
             className="hidden md:block relative group cursor-pointer overflow-hidden"
           >
             <img
               src={getImageUrl(images[2]) || getImageUrl(images[0]) || getFallbackImageByKey(property._id)}
               onError={handleImageFallback(getFallbackImageByKey(property._id))}
               alt={`${property.title} — photo 3`}
-              className="w-full h-full object-cover group-hover:brightness-95 transition-[filter] duration-200"
+              className="w-full h-full object-cover img-zoom group-hover:brightness-95 transition-[filter] duration-200"
             />
           </div>
 
-          {/* Show all photos button */}
-          <button
-            onClick={() => openLightbox(0)}
-            className="absolute bottom-4 right-4 bg-[#fdfbf7]/95 dark:bg-[#1c1a18]/95 hover:bg-white dark:hover:bg-[#262421] text-[#1f1b16] dark:text-[#efe9de] px-3.5 py-2 rounded-lg text-xs sm:text-sm font-medium border border-[#1f1b16]/10 dark:border-[#efe9de]/10 flex items-center gap-2 transition-colors cursor-pointer"
-          >
-            <FiGrid className="w-4 h-4 text-primary-500" /> Show all {images.length || 1} photos
-          </button>
-        </div>
+          {/* 3D Cinema Tour + Show all photos buttons */}
+          <div className="absolute bottom-4 right-4 left-4 sm:left-auto flex items-center justify-end gap-2">
+            <button
+              type="button"
+              onClick={() => setShowCinemaTour(true)}
+              className="bg-[#161513]/85 hover:bg-[#161513] backdrop-blur-md text-[#efe9de] px-3.5 py-2 rounded-lg text-xs sm:text-sm font-medium border border-[#efe9de]/20 flex items-center gap-2 transition-colors cursor-pointer shadow-lg"
+            >
+              <FiPlayCircle className="w-4 h-4 text-primary-400" /> 3D Tour
+            </button>
+            <button
+              type="button"
+              onClick={() => openLightbox(0)}
+              className="bg-[#fdfbf7]/95 dark:bg-[#1c1a18]/95 hover:bg-white dark:hover:bg-[#262421] text-[#1f1b16] dark:text-[#efe9de] px-3.5 py-2 rounded-lg text-xs sm:text-sm font-medium border border-[#1f1b16]/10 dark:border-[#efe9de]/10 flex items-center gap-2 transition-colors cursor-pointer"
+            >
+              <FiGrid className="w-4 h-4 text-primary-500" /> Show all {images.length || 1} photos
+            </button>
+          </div>
+        </m.div>
 
         <div className="grid lg:grid-cols-3 gap-12 mt-8">
           {/* Left */}
@@ -1418,6 +1437,18 @@ const PropertyDetails = () => {
           initialIndex={lightboxIndex}
           onClose={() => setShowLightbox(false)}
           title={property.title}
+        />
+
+        {/* Interactive 3D Cinema Tour Player */}
+        <PropertyCinemaTour
+          isOpen={showCinemaTour}
+          onClose={() => setShowCinemaTour(false)}
+          images={images}
+          title={property.title}
+          location={`${formatPropertyLocation(property.location?.city, property.location?.state)}, ${property.location?.country || 'India'}`}
+          price={property.price}
+          priceUnit={property.priceUnit}
+          fallbackImage={getFallbackImageByKey(property._id)}
         />
       </div>
     </div>

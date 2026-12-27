@@ -5,6 +5,7 @@ import { m } from 'motion/react';
 import { fetchProperties, setFilters, clearFilters } from '../../store/slices/propertySlice';
 import PropertyCard from '../../components/property/PropertyCard';
 import SearchFilters from '../../components/property/SearchFilters';
+import TiltCard3D from '../../components/ui/TiltCard3D';
 import SeoHead from '../../components/seo/SeoHead';
 import { getSiteOrigin } from '../../utils/seo';
 import { EASE_EDITORIAL, SPRING_PILL, VIEWPORT_ONCE } from '../../utils/motion';
@@ -223,7 +224,9 @@ const Properties = () => {
                     viewport={VIEWPORT_ONCE}
                     transition={{ duration: 0.36, delay: (idx % 4) * 0.04, ease: EASE_EDITORIAL }}
                   >
-                    <PropertyCard property={p} />
+                    <TiltCard3D maxTilt={3.2} glareOpacity={0.1}>
+                      <PropertyCard property={p} />
+                    </TiltCard3D>
                   </m.div>
                 ))}
               </div>

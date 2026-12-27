@@ -158,7 +158,9 @@ const Home = () => {
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-x-6 gap-y-8">
             {properties.slice(0, 8).map((property, i) => (
               <Reveal key={property._id} delay={(i % 4) * 40}>
-                <PropertyCard property={property} />
+                <TiltCard3D maxTilt={3.2} glareOpacity={0.1}>
+                  <PropertyCard property={property} />
+                </TiltCard3D>
               </Reveal>
             ))}
           </div>
