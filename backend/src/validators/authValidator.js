@@ -221,3 +221,79 @@ export const validatePasswordChangePayload = ({ currentPassword, newPassword, co
 
   return { valid: true };
 };
+
+export const UPI_ID_REGEX = /^[a-zA-Z0-9._-]{2,64}@[a-zA-Z0-9]{2,32}$/;
+export const IFSC_REGEX = /^[A-Z]{4}0[A-Z0-9]{6}$/;
+export const BANK_ACCOUNT_REGEX = /^\d{9,18}$/;
+
+export const validatePayoutDetailsPayload = (payload = {}, existing = {}) => {
+  if (!payload || typeof payload !== 'object' || Array.isArray(payload)) {
+    return { valid: false, message: 'Invalid payout details payload' };
+  }
+
+  const method = String(payload.method || '').trim().toLowerCase();
+  if (method !== 'upi' && method !== 'bank') {
+    return { valid: false, message: 'Payout method must be either "upi" or "bank".' };
+  }
+
+  if (method === 'upi') {
+    const upiId = String(payload.upiId || '').trim();
+    if (!UPI_ID_REGEX.test(upiId)) {
+      return { valid: false, message: 'Please enter a valid UPI ID (e.g. name@okaxis).' };
+    }
+    return {
+      valid: true,
+      payoutDetails: {
+        method: 'upi',
+        upiId,
+        accountHolderName: String(payload.accountHolderName || existing?.accountHolderName || '').trim().slice(0, 80),
+        bankName: '',
+        accountNumberLast4: '',
+        accountNumber: '',
+        ifscCode: '',
+        updatedAt: new Date()
+      }
+    };
+  }
+
+  const accountHolderName = String(payload.accountHolderName || '').trim();
+  const bankName = String(payload.bankName || '').trim();
+  const rawAccountNumber = String(payload.accountNumber || '').trim();
+  const ifscCode = String(payload.ifscCode || '').trim().toUpperCase();
+
+  if (accountHolderName.length < 2 || accountHolderName.length > 80) {
+    return { valid: false, message: 'Account holder name must be between 2 and 80 characters.' };
+  }
+  if (bankName.length < 2 || bankName.length > 80) {
+    return { valid: false, message: 'Bank name must be between 2 and 80 characters.' };
+  }
+  if (!IFSC_REGEX.test(ifscCode)) {
+    return { valid: false, message: 'Please enter a valid 11-character IFSC code (e.g. HDFC0001234).' };
+  }
+
+  let accountNumberLast4 = existing?.accountNumberLast4 || '';
+  let accountNumberToSave = existing?.accountNumber || '';
+  if (rawAccountNumber) {
+    if (!BANK_ACCOUNT_REGEX.test(rawAccountNumber)) {
+      return { valid: false, message: 'Bank account number must be 9 to 18 digits.' };
+    }
+    accountNumberToSave = rawAccountNumber;
+    accountNumberLast4 = rawAccountNumber.slice(-4);
+  } else if (!accountNumberLast4) {
+    return { valid: false, message: 'Please enter your bank account number.' };
+  }
+
+  return {
+    valid: true,
+    payoutDetails: {
+      method: 'bank',
+      accountHolderName,
+      bankName,
+      accountNumberLast4,
+      accountNumber: accountNumberToSave,
+      ifscCode,
+      upiId: '',
+      updatedAt: new Date()
+    }
+  };
+};

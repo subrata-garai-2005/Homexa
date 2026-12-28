@@ -1,0 +1,474 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import crypto from 'node:crypto';
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import mongoose from 'mongoose';
+
+process.env.JWT_SECRET = 'test_super_secure_jwt_secret_key_32_chars_min';
+process.env.NODE_ENV = 'test';
+process.env.ALLOW_MOCK_PAYMENTS = 'true';
+process.env.RAZORPAY_WEBHOOK_SECRET = 'test_webhook_secret_key';
+process.env.RAZORPAY_KEY_SECRET = 'test_razorpay_key_secret';
+
+import Booking from '../src/models/Booking.js';
+import User from '../src/models/User.js';
+import PaymentWebhookLog from '../src/models/PaymentWebhookLog.js';
+import {
+  buildRazorpayReceipt,
+  confirmBookingPayment,
+  getPaymentErrorMessage
+} from '../src/services/paymentService.js';
+import {
+  createRazorpayOrder,
+  verifyPayment,
+  handleRazorpayWebhook
+} from '../src/controllers/paymentController.js';
+import { updateBookingStatus, cancelBooking } from '../src/controllers/bookingController.js';
+import { updateUserRole, verifyHost, updateBookingPayoutStatus } from '../src/controllers/adminController.js';
+import { updatePayoutDetails } from '../src/controllers/authController.js';
+import { authorizeHost, authorizeAdmin } from '../src/middleware/auth.js';
+import { validatePayoutDetailsPayload } from '../src/validators/authValidator.js';
+import propertyRoutes from '../src/routes/propertyRoutes.js';
+import bookingRoutes from '../src/routes/bookingRoutes.js';
+import paymentRoutes from '../src/routes/paymentRoutes.js';
+import authRoutes from '../src/routes/authRoutes.js';
+
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
+
+const createMockRes = () => {
+  let statusCode = 200;
+  let body = null;
+  return {
+    status(c) {
+      statusCode = c;
+      return this;
+    },
+    json(b) {
+      body = b;
+      return this;
+    },
+    get statusCode() {
+      return statusCode;
+    },
+    get body() {
+      return body;
+    }
+  };
+};
+
+test('seed.js contains no hardcoded demo user accounts or demoPassword', () => {
+  const seedPath = path.join(__dirname, '..', 'seed.js');
+  const content = fs.readFileSync(seedPath, 'utf8');
+  assert.equal(content.includes('host@demo.com'), false);
+  assert.equal(content.includes('guest@demo.com'), false);
+  assert.equal(content.includes('admin@demo.com'), false);
+  assert.equal(content.includes('demoPassword'), false);
+  assert.equal(content.includes('SEED_DEMO_PASSWORD'), false);
+});
+
+test('Booking payment.status schema accepts refund_pending and refunded without ValidationError', async () => {
+  const doc = new Booking({
+    property: new mongoose.Types.ObjectId(),
+    guest: new mongoose.Types.ObjectId(),
+    host: new mongoose.Types.ObjectId(),
+    checkIn: new Date(Date.now() + 86400000 * 5),
+    checkOut: new Date(Date.now() + 86400000 * 7),
+    totalGuests: 2,
+    pricing: { nightlyRate: 1000, nights: 2, subtotal: 2000, totalAmount: 2000 },
+    status: 'cancelled',
+    payment: { status: 'refund_pending', refundAmount: 1800, payoutStatus: 'not_applicable' }
+  });
+  await doc.validate();
+
+  doc.payment.status = 'refunded';
+  await doc.validate();
+  assert.equal(doc.payment.status, 'refunded');
+});
+
+test('buildRazorpayReceipt always stays within Razorpay 40-char limit and extracts SDK errors', () => {
+  const id = new mongoose.Types.ObjectId().toString();
+  const receipt = buildRazorpayReceipt(id);
+  assert.ok(receipt.length > 0 && receipt.length <= 40, `Expected <= 40 chars, got ${receipt.length}: ${receipt}`);
+  assert.equal(
+    getPaymentErrorMessage({ error: { description: 'receipt: must be at most 40 characters' } }, 'fallback'),
+    'receipt: must be at most 40 characters'
+  );
+});
+
+test('createRazorpayOrder validates bookingId and sets mocked: true on idempotent mock reuse', async () => {
+  const badRes = createMockRes();
+  await createRazorpayOrder(
+    { body: { bookingId: 'not-an-id' }, headers: {}, user: { _id: new mongoose.Types.ObjectId(), role: 'guest' } },
+    badRes
+  );
+  assert.equal(badRes.statusCode, 400);
+
+  const guestId = new mongoose.Types.ObjectId();
+  const bookingId = new mongoose.Types.ObjectId();
+  const propId = new mongoose.Types.ObjectId();
+  const mockBooking = {
+    _id: bookingId,
+    guest: guestId,
+    property: { _id: propId, title: 'Villa' },
+    status: 'pending',
+    createdAt: new Date(),
+    checkIn: new Date(Date.now() + 86400000 * 5),
+    checkOut: new Date(Date.now() + 86400000 * 7),
+    pricing: { totalAmount: 1500 },
+    payment: {
+      razorpayOrderId: 'order_mock_12345',
+      idempotencyKey: 'idemp_abc',
+      status: 'pending'
+    },
+    save: async () => {}
+  };
+
+  const origFindById = Booking.findById;
+  const origFind = Booking.find;
+  Booking.findById = () => ({ populate: async () => mockBooking });
+  Booking.find = async () => [];
+
+  try {
+    const res = createMockRes();
+    await createRazorpayOrder(
+      { body: { bookingId: bookingId.toString(), idempotencyKey: 'idemp_abc' }, headers: {}, user: { _id: guestId, role: 'guest' } },
+      res
+    );
+    assert.equal(res.statusCode, 200);
+    assert.equal(res.body.idempotentReused, true);
+    assert.equal(res.body.mocked, true);
+    assert.equal(res.body.order.amount, 150000);
+  } finally {
+    Booking.findById = origFindById;
+    Booking.find = origFind;
+  }
+});
+
+test('verifyPayment rejects mismatched order IDs and returns 409 on concurrent date conflict', async () => {
+  const guestId = new mongoose.Types.ObjectId();
+  const bookingId = new mongoose.Types.ObjectId();
+  const propId = new mongoose.Types.ObjectId();
+  const booking = {
+    _id: bookingId,
+    guest: guestId,
+    host: new mongoose.Types.ObjectId(),
+    property: { _id: propId, title: 'Villa' },
+    status: 'pending',
+    checkIn: new Date(Date.now() + 86400000 * 5),
+    checkOut: new Date(Date.now() + 86400000 * 7),
+    pricing: { totalAmount: 2000 },
+    payment: { razorpayOrderId: 'order_mock_999', status: 'pending' },
+    save: async function () { return this; },
+    populate: async function () { return this; }
+  };
+
+  const origFindById = Booking.findById;
+  const origFindOne = Booking.findOne;
+  Booking.findById = () => ({ populate: async () => booking });
+  Booking.findOne = async () => ({ _id: new mongoose.Types.ObjectId(), status: 'confirmed' }); // conflict!
+
+  try {
+    const mismatchRes = createMockRes();
+    await verifyPayment(
+      {
+        body: {
+          bookingId: bookingId.toString(),
+          razorpay_order_id: 'order_mock_different',
+          razorpay_payment_id: 'pay_mock_1',
+          razorpay_signature: 'mock_signature'
+        },
+        user: { _id: guestId, role: 'guest' }
+      },
+      mismatchRes
+    );
+    assert.equal(mismatchRes.statusCode, 400);
+
+    const conflictRes = createMockRes();
+    await verifyPayment(
+      {
+        body: {
+          bookingId: bookingId.toString(),
+          razorpay_order_id: 'order_mock_999',
+          razorpay_payment_id: 'pay_mock_1',
+          razorpay_signature: 'mock_signature'
+        },
+        user: { _id: guestId, role: 'guest' }
+      },
+      conflictRes
+    );
+    assert.equal(conflictRes.statusCode, 409);
+    assert.equal(booking.status, 'cancelled');
+    assert.equal(booking.payment.status, 'refunded'); // mock auto-refund in dev/test
+  } finally {
+    Booking.findById = origFindById;
+    Booking.findOne = origFindOne;
+  }
+});
+
+test('confirmBookingPayment never resurrects a cancelled booking on late capture', async () => {
+  const booking = {
+    _id: new mongoose.Types.ObjectId(),
+    property: new mongoose.Types.ObjectId(),
+    status: 'cancelled',
+    pricing: { totalAmount: 3000 },
+    payment: { status: 'pending' },
+    save: async function () { return this; }
+  };
+  await assert.rejects(
+    confirmBookingPayment(booking, { razorpayPaymentId: 'pay_mock_late' }),
+    (err) => err.statusCode === 409 && err.isConflict === true
+  );
+  assert.equal(booking.status, 'cancelled');
+  assert.equal(booking.payment.status, 'refunded');
+});
+
+test('handleRazorpayWebhook blocks external isMockWebhook bypass and ignores late payment.failed on paid booking', async () => {
+  const bypassRes = createMockRes();
+  await handleRazorpayWebhook(
+    {
+      headers: {},
+      body: { isMockWebhook: true, event: 'payment.captured' },
+      rawBody: Buffer.from(JSON.stringify({ isMockWebhook: true, event: 'payment.captured' }))
+    },
+    bypassRes
+  );
+  assert.equal(bypassRes.statusCode, 400);
+
+  const bookingId = new mongoose.Types.ObjectId();
+  const paidBooking = {
+    _id: bookingId,
+    status: 'confirmed',
+    pricing: { totalAmount: 1000 },
+    payment: { status: 'paid', razorpayOrderId: 'order_paid_1' },
+    save: async () => {
+      throw new Error('Should not overwrite a paid booking on late payment.failed');
+    }
+  };
+
+  const payload = {
+    id: 'evt_late_fail_1',
+    event: 'payment.failed',
+    payload: {
+      payment: {
+        entity: {
+          id: 'pay_1',
+          order_id: 'order_paid_1',
+          notes: { bookingId: bookingId.toString() },
+          error_description: 'Delayed failure'
+        }
+      }
+    }
+  };
+  const rawBody = Buffer.from(JSON.stringify(payload));
+  const sig = crypto
+    .createHmac('sha256', process.env.RAZORPAY_WEBHOOK_SECRET)
+    .update(rawBody)
+    .digest('hex');
+
+  const origFindOneLog = PaymentWebhookLog.findOne;
+  const origFindById = Booking.findById;
+  const origLogSave = PaymentWebhookLog.prototype.save;
+  PaymentWebhookLog.findOne = async () => null;
+  PaymentWebhookLog.prototype.save = async function () { return this; };
+  Booking.findById = async () => paidBooking;
+
+  try {
+    const okRes = createMockRes();
+    await handleRazorpayWebhook(
+      { headers: { 'x-razorpay-signature': sig }, body: payload, rawBody },
+      okRes
+    );
+    assert.equal(okRes.statusCode, 200);
+    assert.equal(paidBooking.payment.status, 'paid');
+  } finally {
+    PaymentWebhookLog.findOne = origFindOneLog;
+    PaymentWebhookLog.prototype.save = origLogSave;
+    Booking.findById = origFindById;
+  }
+});
+
+test('updateBookingStatus restricts completed status to host/admin and cancelBooking protects paid modal dismiss race', async () => {
+  const guestId = new mongoose.Types.ObjectId();
+  const hostId = new mongoose.Types.ObjectId();
+  const booking = {
+    _id: new mongoose.Types.ObjectId(),
+    guest: guestId,
+    host: hostId,
+    status: 'confirmed',
+    checkIn: new Date(Date.now() + 86400000 * 10),
+    pricing: { totalAmount: 2000 },
+    payment: { status: 'paid' },
+    save: async function () { return this; },
+    populate: async function () { return this; }
+  };
+
+  const origFindById = Booking.findById;
+  Booking.findById = async () => booking;
+
+  try {
+    const guestCompleteRes = createMockRes();
+    await updateBookingStatus(
+      { params: { id: booking._id.toString() }, body: { status: 'completed' }, user: { _id: guestId, role: 'guest' } },
+      guestCompleteRes
+    );
+    assert.equal(guestCompleteRes.statusCode, 403);
+
+    const dismissPaidRes = createMockRes();
+    await cancelBooking(
+      { params: { id: booking._id.toString() }, body: { reason: 'Payment cancelled by user' }, user: { _id: guestId, role: 'guest' } },
+      dismissPaidRes
+    );
+    assert.equal(dismissPaidRes.statusCode, 409);
+    assert.equal(booking.status, 'confirmed');
+  } finally {
+    Booking.findById = origFindById;
+  }
+});
+
+test('Role separation: authorizeHost guards host routes, verifyHost verifies hosts, and demoting clears verification', async () => {
+  const hasMiddleware = (router, pathStr, method, mw) => {
+    const layer = router.stack.find((l) => l.route && l.route.path === pathStr && l.route.methods[method]);
+    return Boolean(layer && layer.route.stack.some((s) => s.handle === mw));
+  };
+
+  assert.equal(hasMiddleware(propertyRoutes, '/host/my-properties', 'get', authorizeHost), true);
+  assert.equal(hasMiddleware(bookingRoutes, '/host-bookings', 'get', authorizeHost), true);
+  assert.equal(hasMiddleware(paymentRoutes, '/host-payouts', 'get', authorizeHost), true);
+  assert.equal(hasMiddleware(authRoutes, '/payout-details', 'put', authorizeHost), true);
+
+  let nextCalled = false;
+  const guestRes = createMockRes();
+  authorizeHost({ user: { role: 'guest', isHost: false } }, guestRes, () => { nextCalled = true; });
+  assert.equal(nextCalled, false);
+  assert.equal(guestRes.statusCode, 403);
+
+  const adminRes = createMockRes();
+  authorizeAdmin({ user: { role: 'host', isHost: true } }, adminRes, () => { nextCalled = true; });
+  assert.equal(adminRes.statusCode, 403);
+
+  const targetUser = {
+    _id: new mongoose.Types.ObjectId(),
+    name: 'Ravi Host',
+    role: 'host',
+    isHost: true,
+    hostVerified: false,
+    hostVerifiedAt: null,
+    hostVerifiedBy: null,
+    save: async function () { return this; }
+  };
+  const adminId = new mongoose.Types.ObjectId();
+  const origFindById = User.findById;
+  User.findById = () => ({ select: async () => targetUser });
+
+  try {
+    const verifyRes = createMockRes();
+    await verifyHost(
+      { params: { id: targetUser._id.toString() }, body: { verified: true }, user: { _id: adminId, role: 'admin' } },
+      verifyRes
+    );
+    assert.equal(verifyRes.statusCode, 200);
+    assert.equal(targetUser.hostVerified, true);
+    assert.equal(String(targetUser.hostVerifiedBy), String(adminId));
+
+    const demoteRes = createMockRes();
+    await updateUserRole(
+      { params: { id: targetUser._id.toString() }, body: { role: 'guest' }, user: { _id: adminId, role: 'admin' } },
+      demoteRes
+    );
+    assert.equal(demoteRes.statusCode, 200);
+    assert.equal(targetUser.role, 'guest');
+    assert.equal(targetUser.isHost, false);
+    assert.equal(targetUser.hostVerified, false);
+  } finally {
+    User.findById = origFindById;
+  }
+});
+
+test('validatePayoutDetailsPayload and updatePayoutDetails mask bank account numbers cleanly', async () => {
+  assert.equal(validatePayoutDetailsPayload({ method: 'upi', upiId: 'invalid' }).valid, false);
+  assert.equal(validatePayoutDetailsPayload({ method: 'upi', upiId: 'host.name@okaxis' }).valid, true);
+  assert.equal(
+    validatePayoutDetailsPayload({
+      method: 'bank',
+      accountHolderName: 'Asha Rao',
+      bankName: 'HDFC Bank',
+      accountNumber: '123456789012',
+      ifscCode: 'bad'
+    }).valid,
+    false
+  );
+
+  const hostDoc = {
+    _id: new mongoose.Types.ObjectId(),
+    name: 'Asha Rao',
+    email: 'asha@example.com',
+    role: 'host',
+    isHost: true,
+    payoutDetails: {},
+    save: async function () { return this; }
+  };
+  const origFindById = User.findById;
+  User.findById = () => ({ select: async () => hostDoc });
+
+  try {
+    const res = createMockRes();
+    await updatePayoutDetails(
+      {
+        user: { _id: hostDoc._id, role: 'host', isHost: true },
+        body: {
+          method: 'bank',
+          accountHolderName: 'Asha Rao',
+          bankName: 'HDFC Bank',
+          accountNumber: '123456789012',
+          ifscCode: 'hdfc0001234'
+        }
+      },
+      res
+    );
+    assert.equal(res.statusCode, 200);
+    assert.equal(res.body.user.payoutDetails.accountNumberLast4, '9012');
+    assert.equal(res.body.user.payoutDetails.ifscCode, 'HDFC0001234');
+    assert.equal(res.body.user.payoutDetails.accountNumber, undefined);
+  } finally {
+    User.findById = origFindById;
+  }
+});
+
+test('updateBookingPayoutStatus marks confirmed booking paid out and refund_pending as refunded', async () => {
+  const bk = {
+    _id: new mongoose.Types.ObjectId(),
+    status: 'confirmed',
+    payment: { status: 'paid', payoutStatus: 'pending' },
+    save: async function () { return this; },
+    populate: async function () { return this; }
+  };
+  const origFindById = Booking.findById;
+  Booking.findById = async () => bk;
+
+  try {
+    const res1 = createMockRes();
+    await updateBookingPayoutStatus(
+      { params: { id: bk._id.toString() }, body: { payoutStatus: 'paid' } },
+      res1
+    );
+    assert.equal(res1.statusCode, 200);
+    assert.equal(bk.payment.payoutStatus, 'paid');
+
+    bk.status = 'cancelled';
+    bk.payment.status = 'refund_pending';
+    const res2 = createMockRes();
+    await updateBookingPayoutStatus(
+      { params: { id: bk._id.toString() }, body: { paymentStatus: 'refunded', refundId: 'rfnd_manual_1' } },
+      res2
+    );
+    assert.equal(res2.statusCode, 200);
+    assert.equal(bk.payment.status, 'refunded');
+    assert.equal(bk.payment.refundId, 'rfnd_manual_1');
+    assert.equal(bk.payment.payoutStatus, 'not_applicable');
+  } finally {
+    Booking.findById = origFindById;
+  }
+});

@@ -17,7 +17,7 @@ import { validateObjectId } from '../middleware/validateObjectId.js';
 const router = express.Router();
 
 router.get('/', optionalAuth, getProperties);
-router.get('/host/my-properties', protect, getHostProperties);
+router.get('/host/my-properties', protect, authorizeHost, getHostProperties);
 router.get('/:id', optionalAuth, validateObjectId('id'), getPropertyById);
 
 router.post('/', protect, upload.array('images', 10), createProperty);

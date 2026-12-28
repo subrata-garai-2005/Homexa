@@ -62,7 +62,7 @@ export const getPropertyById = async (req, res) => {
     }
     const property = await withReadRetry(() =>
       Property.findById(req.params.id)
-        .populate('host', 'name avatar bio isHost')
+        .populate('host', 'name avatar bio isHost hostVerified')
         .populate('reviews.user', 'name avatar')
     );
 
@@ -176,6 +176,7 @@ export const createProperty = async (req, res) => {
         avatar: req.user.avatar,
         role: req.user.role,
         isHost: req.user.isHost,
+        hostVerified: Boolean(req.user.hostVerified),
         phone: req.user.phone,
         bio: req.user.bio,
         wishlist: req.user.wishlist
@@ -362,7 +363,7 @@ export const createPropertyReview = async (req, res) => {
     await property.save();
 
     const updated = await Property.findById(propertyId)
-      .populate('host', 'name avatar bio isHost')
+      .populate('host', 'name avatar bio isHost hostVerified')
       .populate('reviews.user', 'name avatar');
 
     res.status(201).json({
@@ -414,7 +415,7 @@ export const deletePropertyReview = async (req, res) => {
     await property.save();
 
     const updated = await Property.findById(propertyId)
-      .populate('host', 'name avatar bio isHost')
+      .populate('host', 'name avatar bio isHost hostVerified')
       .populate('reviews.user', 'name avatar');
 
     res.json({
@@ -458,7 +459,7 @@ export const toggleReviewHelpful = async (req, res) => {
     await property.save();
 
     const updated = await Property.findById(propertyId)
-      .populate('host', 'name avatar bio isHost')
+      .populate('host', 'name avatar bio isHost hostVerified')
       .populate('reviews.user', 'name avatar');
 
     res.json({

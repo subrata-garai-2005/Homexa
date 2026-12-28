@@ -52,7 +52,15 @@ const BookingCard = ({ booking, isHost = false }) => {
               <p className="font-medium text-lg text-[#1f1b16] dark:text-[#efe9de] tabular-nums">
                 ₹{booking.pricing?.totalAmount?.toLocaleString('en-IN') || 0}
               </p>
-              <p className="text-xs text-[#7b7266] dark:text-[#8a847a]">Total paid</p>
+              <p className="text-xs text-[#7b7266] dark:text-[#8a847a]">
+                {{
+                  paid: 'Total paid',
+                  pending: 'Payment pending',
+                  failed: 'Payment failed',
+                  refund_pending: 'Refund pending',
+                  refunded: 'Refunded'
+                }[booking.payment?.status] || 'Total amount'}
+              </p>
             </div>
           </div>
 

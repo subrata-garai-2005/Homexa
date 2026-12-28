@@ -7,15 +7,34 @@ import {
   expireStalePendingBookings,
   markPastBookingsCompleted
 } from '../services/bookingService.js';
+import { initiateRazorpayRefund } from '../services/paymentService.js';
 import { validateAvailabilityDates, validateCreateBookingDates } from '../validators/bookingValidator.js';
 
 export { calculatePricing };
+
+const computeRefundAmount = (booking, { isHost, isAdmin }) => {
+  if (booking.payment?.status !== 'paid') return 0;
+  if (isHost || isAdmin) {
+    return Number(booking.pricing?.totalAmount || 0);
+  }
+  const daysUntilCheckIn = Math.ceil((new Date(booking.checkIn) - new Date()) / (1000 * 60 * 60 * 24));
+  if (daysUntilCheckIn >= 7) {
+    return Math.round(Number(booking.pricing?.totalAmount || 0) * 0.9);
+  }
+  if (daysUntilCheckIn >= 2) {
+    return Math.round(Number(booking.pricing?.totalAmount || 0) * 0.5);
+  }
+  return 0;
+};
 
 export const checkAvailability = async (req, res) => {
   try {
     const { propertyId, checkIn, checkOut } = req.query;
     if (!propertyId || !checkIn || !checkOut) {
       return res.status(400).json({ success: false, message: 'Missing parameters' });
+    }
+    if (!mongoose.Types.ObjectId.isValid(String(propertyId))) {
+      return res.status(400).json({ success: false, message: 'Invalid property ID' });
     }
 
     const dateCheck = validateAvailabilityDates(checkIn, checkOut);
@@ -74,6 +93,9 @@ export const createBooking = async (req, res) => {
 
     if (!propertyId || !checkIn || !checkOut) {
       return res.status(400).json({ success: false, message: 'Property, checkIn and checkOut required' });
+    }
+    if (!mongoose.Types.ObjectId.isValid(String(propertyId))) {
+      return res.status(400).json({ success: false, message: 'Invalid property ID' });
     }
 
     const dateCheck = validateCreateBookingDates(checkIn, checkOut);
@@ -237,13 +259,14 @@ export const updateBookingStatus = async (req, res) => {
 
     const isHost = booking.host?.toString() === req.user._id.toString();
     const isGuest = booking.guest?.toString() === req.user._id.toString();
+    const isAdmin = req.user.role === 'admin';
 
-    if (!isHost && !isGuest && req.user.role !== 'admin') {
+    if (!isHost && !isGuest && !isAdmin) {
       return res.status(403).json({ success: false, message: 'Not authorized' });
     }
 
     // Security: Only payment gateways/webhook can confirm bookings and mark paid.
-    // Host can cancel/decline a pending booking, or complete a confirmed booking after checkOut.
+    // Host/admin can cancel/decline a booking or complete a confirmed booking.
     const allowedStatuses = ['cancelled', 'completed'];
     if (!allowedStatuses.includes(status)) {
       return res.status(400).json({
@@ -252,24 +275,39 @@ export const updateBookingStatus = async (req, res) => {
       });
     }
 
+    let refundResult = null;
     if (status === 'completed') {
+      if (!isHost && !isAdmin) {
+        return res.status(403).json({ success: false, message: 'Only the host or an admin can mark a booking as completed' });
+      }
       if (booking.status !== 'confirmed') {
         return res.status(400).json({ success: false, message: 'Only confirmed bookings can be marked completed' });
       }
       booking.status = 'completed';
     } else if (status === 'cancelled') {
+      if (booking.status === 'cancelled') {
+        return res.status(400).json({ success: false, message: 'Booking is already cancelled' });
+      }
       if (booking.status === 'completed') {
         return res.status(400).json({ success: false, message: 'Cannot cancel a completed stay' });
       }
+      if (booking.status === 'confirmed' && isGuest && !isHost && !isAdmin && new Date(booking.checkIn) < new Date()) {
+        return res.status(400).json({ success: false, message: 'Cannot cancel after check-in has started' });
+      }
+
+      const refundAmount = computeRefundAmount(booking, { isHost, isAdmin });
       booking.status = 'cancelled';
       booking.cancellation = {
         cancelledAt: new Date(),
         cancelledBy: req.user._id,
         reason: req.body.reason || (isHost ? 'Cancelled by host' : 'Cancelled by user'),
-        refundAmount: booking.payment?.status === 'paid' ? booking.pricing.totalAmount : 0
+        refundAmount
       };
-      if (booking.payment?.status === 'paid' && booking.pricing.totalAmount > 0) {
-        booking.payment.status = 'refund_pending';
+      if (booking.payment?.status === 'paid') {
+        refundResult = await initiateRazorpayRefund(booking, {
+          amount: refundAmount,
+          reason: booking.cancellation.reason
+        });
       }
     }
 
@@ -295,7 +333,12 @@ export const updateBookingStatus = async (req, res) => {
       }
     }
 
-    res.json({ success: true, message: `Booking updated to ${status}`, booking: populated });
+    res.json({
+      success: true,
+      message: `Booking updated to ${status}`,
+      booking: populated,
+      refund: refundResult
+    });
   } catch (error) {
     res.status(500).json({ success: false, message: 'Failed to update booking' });
   }
@@ -313,8 +356,9 @@ export const cancelBooking = async (req, res) => {
     const userId = req.user._id.toString();
     const isGuest = guestId === userId;
     const isHost = hostId === userId;
+    const isAdmin = req.user.role === 'admin';
 
-    if (!isGuest && !isHost && req.user.role !== 'admin') {
+    if (!isGuest && !isHost && !isAdmin) {
       return res.status(403).json({ success: false, message: 'Not authorized to cancel this booking' });
     }
 
@@ -325,44 +369,42 @@ export const cancelBooking = async (req, res) => {
       return res.status(400).json({ success: false, message: 'Cannot cancel a completed stay' });
     }
 
+    // Prevent accidental cancellation if a modal dismiss arrives right after webhook/payment confirmation
+    if (
+      req.body?.reason === 'Payment cancelled by user' &&
+      (booking.status === 'confirmed' || booking.payment?.status === 'paid')
+    ) {
+      return res.status(409).json({
+        success: false,
+        message: 'Payment has already been confirmed for this booking.'
+      });
+    }
+
     // If booking is confirmed and checkIn has already passed
-    if (booking.status === 'confirmed' && new Date(booking.checkIn) < new Date()) {
+    if (booking.status === 'confirmed' && isGuest && !isHost && !isAdmin && new Date(booking.checkIn) < new Date()) {
       return res.status(400).json({ success: false, message: 'Cannot cancel after check-in has started' });
     }
 
-    // Refund logic
-    let refundAmount = 0;
-    if (booking.payment?.status === 'paid') {
-      if (isHost || req.user.role === 'admin') {
-        // Host or admin cancellation gives 100% refund
-        refundAmount = booking.pricing.totalAmount;
-      } else {
-        // Guest cancellation
-        const daysUntilCheckIn = Math.ceil((new Date(booking.checkIn) - new Date()) / (1000 * 60 * 60 * 24));
-        if (daysUntilCheckIn >= 7) {
-          refundAmount = Math.round(booking.pricing.totalAmount * 0.9);
-        } else if (daysUntilCheckIn >= 2) {
-          refundAmount = Math.round(booking.pricing.totalAmount * 0.5);
-        } else {
-          refundAmount = 0;
-        }
-      }
-    }
+    const refundAmount = computeRefundAmount(booking, { isHost, isAdmin });
+    const reason = req.body?.reason || (isHost ? 'Cancelled by host' : 'Cancelled by user');
 
     booking.status = 'cancelled';
     booking.cancellation = {
       cancelledAt: new Date(),
       cancelledBy: req.user._id,
-      reason: req.body.reason || (isHost ? 'Cancelled by host' : 'Cancelled by user'),
+      reason,
       refundAmount
     };
-    if (booking.payment?.status === 'paid' && refundAmount > 0) {
-      booking.payment.status = 'refund_pending';
+    let refundResult = null;
+    if (booking.payment?.status === 'paid') {
+      refundResult = await initiateRazorpayRefund(booking, { amount: refundAmount, reason });
+    } else if (booking.payment) {
+      booking.payment.payoutStatus = 'not_applicable';
     }
 
     await booking.save();
 
-    // Fix Bug 2.8: Populate booking before returning so frontend doesn't lose property/host details!
+    // Populate booking before returning so frontend doesn't lose property/host details
     const populated = await booking.populate([
       { path: 'property', select: 'title location images price priceUnit propertyType' },
       { path: 'guest', select: 'name email avatar notificationPrefs' },
@@ -380,7 +422,7 @@ export const cancelBooking = async (req, res) => {
       await Promise.allSettled(tasks);
     }
 
-    res.json({ success: true, message: 'Booking cancelled', booking: populated, refundAmount });
+    res.json({ success: true, message: 'Booking cancelled', booking: populated, refundAmount, refund: refundResult });
   } catch (error) {
     res.status(500).json({ success: false, message: 'Failed to cancel booking' });
   }

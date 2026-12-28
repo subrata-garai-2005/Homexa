@@ -84,7 +84,8 @@ const filterMockStays = (params = {}) => {
 
   return {
     success: true,
-    properties: paginated,
+    isPreview: true,
+    properties: paginated.map(p => ({ ...p, isPreview: true })),
     pagination: {
       total: filtered.length,
       page,
@@ -151,25 +152,20 @@ export const fetchProperties = createAsyncThunk('properties/fetchAll', async (pa
   const requestPromise = (async () => {
     try {
       const res = await api.get('/properties', { params });
-      if (res.data && res.data.properties && res.data.properties.length > 0) {
-        propertiesQueryCache.set(cacheKey, { ts: Date.now(), data: res.data });
-        writeCachedPropertiesToStorage(res.data.properties);
-        return res.data;
+      if (res.data && Array.isArray(res.data.properties)) {
+        const normalized = { ...res.data, isPreview: false };
+        if (res.data.properties.length > 0) {
+          propertiesQueryCache.set(cacheKey, { ts: Date.now(), data: normalized });
+          writeCachedPropertiesToStorage(res.data.properties);
+        }
+        return normalized;
       }
-      // If backend returned 0 properties and no filters were applied, fallback to RANDOM_STAYS
-      if (
-        !params.city &&
-        (!params.propertyType || params.propertyType === 'all') &&
-        !params.search &&
-        !params.minPrice &&
-        !params.maxPrice &&
-        !params.bedrooms &&
-        (!params.amenities || params.amenities.length === 0)
-      ) {
-        return filterMockStays(params);
-      }
-      propertiesQueryCache.set(cacheKey, { ts: Date.now(), data: res.data });
-      return res.data;
+      return {
+        success: true,
+        isPreview: false,
+        properties: [],
+        pagination: { total: 0, page: Math.max(1, Number(params.page) || 1), pages: 1, limit: Math.max(1, Number(params.limit) || 12) }
+      };
     } catch (err) {
       console.warn('Backend unavailable, using fallback stays:', err.message);
       const stored = readCachedPropertiesFromStorage();
@@ -185,6 +181,7 @@ export const fetchProperties = createAsyncThunk('properties/fetchAll', async (pa
         const limit = Math.max(1, Number(params.limit) || 12);
         return {
           success: true,
+          isPreview: false,
           properties: stored.slice(0, limit),
           pagination: { total: stored.length, page: 1, pages: Math.ceil(stored.length / limit) || 1, limit }
         };
@@ -284,6 +281,7 @@ const propertySlice = createSlice({
     hostProperties: [],
     selectedProperty: null,
     pagination: null,
+    isPreview: false,
     loading: false,
     detailLoading: false,
     error: null,
@@ -328,6 +326,7 @@ const propertySlice = createSlice({
         state.loading = false;
         state.properties = action.payload?.properties || [];
         state.pagination = action.payload?.pagination || null;
+        state.isPreview = Boolean(action.payload?.isPreview);
       })
       .addCase(fetchProperties.rejected, (state, action) => { state.loading = false; state.error = action.payload; })
 

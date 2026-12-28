@@ -21,9 +21,12 @@ export const getAdminOverview = async (req, res) => {
     const [
       totalUsers,
       hostUsers,
+      verifiedHosts,
+      pendingVerifications,
       totalProperties,
       activeProperties,
       totalBookings,
+      refundPendingCount,
       openContacts,
       confirmedBookings,
       recentBookings,
@@ -31,10 +34,13 @@ export const getAdminOverview = async (req, res) => {
       propertyTypes
     ] = await Promise.all([
       User.countDocuments(),
-      User.countDocuments({ $or: [{ isHost: true }, { role: 'host' }] }),
+      User.countDocuments({ role: 'host' }),
+      User.countDocuments({ role: 'host', hostVerified: true }),
+      User.countDocuments({ role: 'host', hostVerified: { $ne: true } }),
       Property.countDocuments(),
       Property.countDocuments({ isAvailable: true }),
       Booking.countDocuments(),
+      Booking.countDocuments({ 'payment.status': 'refund_pending' }),
       ContactMessage.countDocuments({ status: { $in: ['new', 'in_progress'] } }),
       Booking.find({ status: { $in: ['confirmed', 'completed'] } })
         .select('pricing.totalAmount createdAt status')
@@ -80,9 +86,12 @@ export const getAdminOverview = async (req, res) => {
       stats: {
         totalUsers,
         hostUsers,
+        verifiedHosts,
+        pendingVerifications,
         totalProperties,
         activeProperties,
         totalBookings,
+        refundPendingCount,
         openContacts,
         totalRevenue
       },
@@ -146,12 +155,100 @@ export const updateUserRole = async (req, res) => {
 
     user.role = role;
     user.isHost = role === 'host' || role === 'admin';
+    if (role === 'guest') {
+      user.hostVerified = false;
+      user.hostVerifiedAt = null;
+      user.hostVerifiedBy = null;
+    }
     await user.save();
 
     res.json({ success: true, message: 'User role updated', user });
   } catch (error) {
     logger.error('Admin updateUserRole failed', { errMessage: error.message });
     res.status(500).json({ success: false, message: 'Failed to update user role' });
+  }
+};
+
+export const verifyHost = async (req, res) => {
+  try {
+    const { id } = req.params;
+    const { verified } = req.body || {};
+
+    if (typeof verified !== 'boolean') {
+      return res.status(400).json({ success: false, message: 'verified must be a boolean' });
+    }
+
+    const user = await User.findById(id).select('-password');
+    if (!user) {
+      return res.status(404).json({ success: false, message: 'User not found' });
+    }
+
+    if (user.role !== 'host' && !user.isHost) {
+      return res.status(400).json({ success: false, message: 'Only host accounts can be verified' });
+    }
+
+    user.hostVerified = verified;
+    user.hostVerifiedAt = verified ? new Date() : null;
+    user.hostVerifiedBy = verified ? req.user._id : null;
+    await user.save();
+
+    res.json({
+      success: true,
+      message: verified ? 'Host verified successfully' : 'Host verification removed',
+      user
+    });
+  } catch (error) {
+    logger.error('Admin verifyHost failed', { errMessage: error.message });
+    res.status(500).json({ success: false, message: 'Failed to update host verification' });
+  }
+};
+
+export const updateBookingPayoutStatus = async (req, res) => {
+  try {
+    const { id } = req.params;
+    const { payoutStatus, paymentStatus, refundId } = req.body || {};
+
+    const booking = await Booking.findById(id);
+    if (!booking) {
+      return res.status(404).json({ success: false, message: 'Booking not found' });
+    }
+    if (!booking.payment) booking.payment = {};
+
+    if (payoutStatus !== undefined) {
+      if (!['pending', 'processing', 'paid', 'not_applicable'].includes(payoutStatus)) {
+        return res.status(400).json({ success: false, message: 'Invalid payout status' });
+      }
+      if (payoutStatus === 'paid' && !['confirmed', 'completed'].includes(booking.status)) {
+        return res.status(400).json({ success: false, message: 'Only confirmed or completed bookings can be marked paid out' });
+      }
+      booking.payment.payoutStatus = payoutStatus;
+    }
+
+    if (paymentStatus !== undefined) {
+      if (paymentStatus !== 'refunded') {
+        return res.status(400).json({ success: false, message: 'Only marking refund_pending bookings as refunded is allowed here' });
+      }
+      if (booking.payment.status !== 'refund_pending') {
+        return res.status(400).json({ success: false, message: 'Only refund-pending bookings can be marked refunded' });
+      }
+      booking.payment.status = 'refunded';
+      booking.payment.refundedAt = new Date();
+      booking.payment.payoutStatus = 'not_applicable';
+      if (refundId) booking.payment.refundId = String(refundId).trim().slice(0, 80);
+    }
+
+    await booking.save();
+
+    const populated = await booking.populate([
+      { path: 'guest', select: 'name email' },
+      { path: 'host', select: 'name email' },
+      { path: 'property', select: 'title location.city' }
+    ]);
+
+    res.json({ success: true, message: 'Payment/payout status updated', booking: populated });
+  } catch (error) {
+    logger.error('Admin updateBookingPayoutStatus failed', { errMessage: error.message });
+    res.status(500).json({ success: false, message: 'Failed to update payout status' });
   }
 };
 
@@ -255,13 +352,14 @@ export const exportAdminReportCsv = async (req, res) => {
 
     if (type === 'users') {
       const users = await User.find().select('-password').sort({ createdAt: -1 }).lean();
-      headers = ['ID', 'Name', 'Email', 'Role', 'IsHost', 'Phone', 'Joined'];
+      headers = ['ID', 'Name', 'Email', 'Role', 'IsHost', 'HostVerified', 'Phone', 'Joined'];
       rows = users.map((u) => [
         u._id,
         u.name,
         u.email,
         u.role,
         u.isHost ? 'Yes' : 'No',
+        u.hostVerified ? 'Yes' : 'No',
         u.phone || '',
         u.createdAt ? new Date(u.createdAt).toISOString() : ''
       ]);
@@ -284,7 +382,7 @@ export const exportAdminReportCsv = async (req, res) => {
         .populate('property', 'title location.city')
         .sort({ createdAt: -1 })
         .lean();
-      headers = ['BookingID', 'Property', 'City', 'Guest', 'GuestEmail', 'Status', 'TotalINR', 'PaymentStatus', 'CheckIn', 'CheckOut'];
+      headers = ['BookingID', 'Property', 'City', 'Guest', 'GuestEmail', 'Status', 'TotalINR', 'PaymentStatus', 'PayoutStatus', 'RefundAmountINR', 'CheckIn', 'CheckOut'];
       rows = bookings.map((b) => [
         b._id,
         b.property?.title || '',
@@ -294,6 +392,8 @@ export const exportAdminReportCsv = async (req, res) => {
         b.status,
         b.pricing?.totalAmount || 0,
         b.payment?.status || 'pending',
+        b.payment?.payoutStatus || 'pending',
+        b.payment?.refundAmount || b.cancellation?.refundAmount || 0,
         b.checkIn ? new Date(b.checkIn).toISOString().slice(0, 10) : '',
         b.checkOut ? new Date(b.checkOut).toISOString().slice(0, 10) : ''
       ]);

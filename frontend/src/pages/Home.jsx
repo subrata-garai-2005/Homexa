@@ -52,7 +52,7 @@ const features = [
 
 const Home = () => {
   const dispatch = useDispatch();
-  const { properties, loading } = useSelector(s => s.properties);
+  const { properties, loading, isPreview } = useSelector(s => s.properties);
 
   useEffect(() => {
     dispatch(fetchProperties({ limit: 8 }));
@@ -144,6 +144,12 @@ const Home = () => {
           </Link>
         </Reveal>
 
+        {isPreview && !loading && properties.length > 0 && (
+          <div className="mb-6 rounded-xl border border-amber-200 dark:border-amber-800/70 bg-amber-50 dark:bg-amber-950/35 px-4 py-3 text-sm text-amber-800 dark:text-amber-300">
+            Showing offline sample preview stays. Connect to the live backend to browse and book real listings.
+          </div>
+        )}
+
         {loading ? (
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
             {[1, 2, 3, 4, 5, 6, 7, 8].map(i => (
@@ -153,6 +159,17 @@ const Home = () => {
                 <div className="h-3 rounded w-2/3 shimmer" />
               </div>
             ))}
+          </div>
+        ) : properties.length === 0 ? (
+          <div className="card p-10 text-center">
+            <h3 className="font-medium text-lg text-[#1f1b16] dark:text-[#efe9de]">No live stays listed yet</h3>
+            <p className="text-sm text-[#5e554a] dark:text-[#aaa398] mt-1 mb-5">
+              Publish your first property listing to start accepting verified bookings.
+            </p>
+            <div className="flex flex-wrap justify-center gap-3">
+              <Link to="/host/new" className="btn-primary text-sm">List a property</Link>
+              <Link to="/properties" className="btn-secondary text-sm">Open stays page</Link>
+            </div>
           </div>
         ) : (
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-x-6 gap-y-8">

@@ -181,14 +181,26 @@ const CommandPalette = () => {
       category: 'Account',
       action: () => navigate('/profile')
     },
-    {
-      id: 'host',
-      title: 'Host Dashboard',
-      subtitle: 'Manage your listings and reservations',
-      icon: FiHome,
-      category: 'Hosting',
-      action: () => navigate('/host')
-    },
+    ...(user && (user.isHost || user.role === 'host' || user.role === 'admin')
+      ? [{
+          id: 'host',
+          title: 'Host Dashboard & Payouts',
+          subtitle: 'Manage your listings, incoming bookings, and payouts',
+          icon: FiHome,
+          category: 'Hosting',
+          action: () => navigate('/host')
+        }]
+      : []),
+    ...(user?.role === 'admin'
+      ? [{
+          id: 'admin',
+          title: 'Admin Dashboard',
+          subtitle: 'Manage users, host verification, listings, and complaints',
+          icon: FiUser,
+          category: 'Admin',
+          action: () => navigate('/admin')
+        }]
+      : []),
     {
       id: 'new-listing',
       title: 'List a new property',

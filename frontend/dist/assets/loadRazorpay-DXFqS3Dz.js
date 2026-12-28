@@ -1,0 +1,1 @@
+var e=null,t=()=>typeof window>`u`?Promise.resolve(!1):window.Razorpay?Promise.resolve(!0):e||(e=new Promise(t=>{let n=document.createElement(`script`);n.src=`https://checkout.razorpay.com/v1/checkout.js`,n.async=!0,n.onload=()=>t(!!window.Razorpay),n.onerror=()=>{e=null,t(!1)},document.head.appendChild(n)}),e);export{t};

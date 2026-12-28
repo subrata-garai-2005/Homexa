@@ -3,7 +3,15 @@ import { Link } from 'react-router-dom';
 import { useSelector } from 'react-redux';
 import api from '../../api/axios';
 import { toast } from '../../utils/toast';
-import { FiDownload, FiSearch, FiShield, FiExternalLink } from 'react-icons/fi';
+import { FiDownload, FiSearch, FiShield, FiExternalLink, FiCheckCircle, FiTrash2 } from 'react-icons/fi';
+
+const PAYMENT_STATUS_STYLE = {
+  paid: 'bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300',
+  pending: 'bg-amber-50 dark:bg-amber-950/40 text-amber-700 dark:text-amber-300',
+  failed: 'bg-red-50 dark:bg-red-950/40 text-red-700 dark:text-red-300',
+  refund_pending: 'bg-blue-50 dark:bg-blue-950/40 text-blue-700 dark:text-blue-300',
+  refunded: 'bg-[#efe9df] dark:bg-[#262421] text-[#5e554a] dark:text-[#aaa398]'
+};
 
 const AdminDashboard = () => {
   const { user } = useSelector(s => s.auth);
@@ -12,16 +20,17 @@ const AdminDashboard = () => {
   const [overview, setOverview] = useState(null);
   const [users, setUsers] = useState([]);
   const [userQuery, setUserQuery] = useState('');
+  const [roleFilter, setRoleFilter] = useState('all');
   const [properties, setProperties] = useState([]);
+  const [deletingPropId, setDeletingPropId] = useState(null);
   const [bookings, setBookings] = useState([]);
   const [contacts, setContacts] = useState([]);
+  const [noteDrafts, setNoteDrafts] = useState({});
 
   const isAdmin = user?.role === 'admin';
 
   useEffect(() => {
-    if (!isAdmin) {
-      return;
-    }
+    if (!isAdmin) return;
     let cancelled = false;
     (async () => {
       try {
@@ -37,20 +46,20 @@ const AdminDashboard = () => {
         setUsers(usrRes.data.users || []);
         setProperties(propRes.data.properties || []);
         setBookings(bkRes.data.bookings || []);
-        setContacts(ctRes.data.messages || []);
+        const msgs = ctRes.data.messages || [];
+        setContacts(msgs);
+        const notes = {};
+        msgs.forEach(m => { notes[m._id] = m.adminNotes || ''; });
+        setNoteDrafts(notes);
       } catch (err) {
         if (!cancelled) {
           toast.error(err.response?.data?.message || 'Failed to load admin dashboard');
         }
       } finally {
-        if (!cancelled) {
-          setLoading(false);
-        }
+        if (!cancelled) setLoading(false);
       }
     })();
-    return () => {
-      cancelled = true;
-    };
+    return () => { cancelled = true; };
   }, [isAdmin]);
 
   const handleRoleChange = async (userId, nextRole) => {
@@ -60,6 +69,16 @@ const AdminDashboard = () => {
       toast.success('User role updated');
     } catch (err) {
       toast.error(err.response?.data?.message || 'Failed to update role');
+    }
+  };
+
+  const handleVerifyHost = async (userId, nextVerified) => {
+    try {
+      const res = await api.patch(`/admin/users/${userId}/verify-host`, { verified: nextVerified });
+      setUsers(prev => prev.map(u => (u._id === userId ? res.data.user : u)));
+      toast.success(res.data.message);
+    } catch (err) {
+      toast.error(err.response?.data?.message || 'Failed to update host verification');
     }
   };
 
@@ -75,13 +94,38 @@ const AdminDashboard = () => {
     }
   };
 
-  const handleContactStatus = async (contactId, nextStatus) => {
+  const handleDeleteProperty = async (propertyId) => {
+    if (deletingPropId !== propertyId) {
+      setDeletingPropId(propertyId);
+      return;
+    }
+    setDeletingPropId(null);
     try {
-      const res = await api.patch(`/admin/contacts/${contactId}`, { status: nextStatus });
-      setContacts(prev => prev.map(c => (c._id === contactId ? res.data.contact : c)));
-      toast.success('Inquiry status updated');
+      await api.delete(`/properties/${propertyId}`);
+      setProperties(prev => prev.filter(p => p._id !== propertyId));
+      toast.success('Property deleted');
     } catch (err) {
-      toast.error(err.response?.data?.message || 'Failed to update inquiry');
+      toast.error(err.response?.data?.message || 'Could not delete property');
+    }
+  };
+
+  const handleBookingPayoutUpdate = async (bookingId, payload) => {
+    try {
+      const res = await api.patch(`/admin/bookings/${bookingId}/payout`, payload);
+      setBookings(prev => prev.map(b => (b._id === bookingId ? res.data.booking : b)));
+      toast.success('Updated booking payment/payout');
+    } catch (err) {
+      toast.error(err.response?.data?.message || 'Failed to update payout status');
+    }
+  };
+
+  const handleContactUpdate = async (contactId, nextStatus, adminNotes) => {
+    try {
+      const res = await api.patch(`/admin/contacts/${contactId}`, { status: nextStatus, adminNotes });
+      setContacts(prev => prev.map(c => (c._id === contactId ? res.data.contact : c)));
+      toast.success('Complaint updated');
+    } catch (err) {
+      toast.error(err.response?.data?.message || 'Failed to update complaint');
     }
   };
 
@@ -114,7 +158,7 @@ const AdminDashboard = () => {
             This workspace is restricted to platform administrators.
           </p>
           <div className="mt-6 flex justify-center gap-3">
-            <Link to="/dashboard" className="btn-primary text-sm">Go to user dashboard</Link>
+            <Link to="/dashboard" className="btn-primary text-sm">Go to dashboard</Link>
             <Link to="/" className="btn-secondary text-sm">Home</Link>
           </div>
         </div>
@@ -129,6 +173,7 @@ const AdminDashboard = () => {
   const maxTypeCount = Math.max(...propertyTypes.map(t => t.count), 1);
 
   const filteredUsers = users.filter(u => {
+    if (roleFilter !== 'all' && u.role !== roleFilter) return false;
     if (!userQuery.trim()) return true;
     const q = userQuery.toLowerCase();
     return u.name?.toLowerCase().includes(q) || u.email?.toLowerCase().includes(q);
@@ -142,7 +187,7 @@ const AdminDashboard = () => {
           <div>
             <h1 className="font-display text-3xl font-medium text-[#1f1b16] dark:text-[#efe9de]">Admin dashboard</h1>
             <p className="text-sm text-[#5e554a] dark:text-[#aaa398] mt-1">
-              Manage platform users, property availability, support inquiries, and CSV reports
+              Manage users, verify hosts, moderate listings, handle complaints, and settle payouts
             </p>
           </div>
           <div className="flex flex-wrap gap-2">
@@ -161,10 +206,10 @@ const AdminDashboard = () => {
         {/* Stat cards */}
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
           {[
-            { label: 'Total users', value: stats.totalUsers ?? 0, meta: `${stats.hostUsers ?? 0} hosts` },
-            { label: 'Properties', value: stats.totalProperties ?? 0, meta: `${stats.activeProperties ?? 0} active` },
-            { label: 'Bookings', value: stats.totalBookings ?? 0, meta: `${stats.openContacts ?? 0} open inquiries` },
-            { label: 'Confirmed revenue', value: `₹${(stats.totalRevenue ?? 0).toLocaleString('en-IN')}`, meta: 'Across completed & confirmed' }
+            { label: 'Total users', value: stats.totalUsers ?? 0, meta: `${stats.hostUsers ?? 0} hosts • ${stats.verifiedHosts ?? 0} verified` },
+            { label: 'Properties', value: stats.totalProperties ?? 0, meta: `${stats.activeProperties ?? 0} active listings` },
+            { label: 'Bookings & refunds', value: stats.totalBookings ?? 0, meta: `${stats.refundPendingCount ?? 0} refunds pending` },
+            { label: 'Confirmed revenue', value: `₹${(stats.totalRevenue ?? 0).toLocaleString('en-IN')}`, meta: `${stats.openContacts ?? 0} open complaints` }
           ].map(item => (
             <div key={item.label} className="card p-5">
               <p className="text-xs text-[#7b7266] dark:text-[#8a847a]">{item.label}</p>
@@ -177,10 +222,11 @@ const AdminDashboard = () => {
         {/* Navigation tabs */}
         <div className="flex flex-wrap gap-1 bg-[#efe9df]/70 dark:bg-[#1c1a18] p-1 rounded-[10px] border border-[#1f1b16]/10 dark:border-[#efe9de]/10 w-fit">
           {[
-            { id: 'overview', label: 'Overview & reports' },
-            { id: 'users', label: `Users (${users.length})` },
+            { id: 'overview', label: 'Overview' },
+            { id: 'users', label: `Users & hosts (${users.length})` },
             { id: 'properties', label: `Listings (${properties.length})` },
-            { id: 'inquiries', label: `Bookings & inquiries (${bookings.length + contacts.length})` }
+            { id: 'bookings', label: `Bookings & payouts (${bookings.length})` },
+            { id: 'complaints', label: `Complaints (${contacts.length})` }
           ].map(tab => (
             <button
               key={tab.id}
@@ -202,7 +248,6 @@ const AdminDashboard = () => {
           <>
             {activeTab === 'overview' && (
               <div className="grid lg:grid-cols-12 gap-6">
-                {/* Main 6-month revenue chart (2/3 width) */}
                 <div className="lg:col-span-8 card p-6">
                   <div className="flex items-center justify-between mb-6">
                     <div>
@@ -225,9 +270,7 @@ const AdminDashboard = () => {
                           </span>
                           <div
                             className={`w-full max-w-[56px] rounded-t-md transition-colors ${
-                              isCurrent
-                                ? 'bg-primary-500'
-                                : 'bg-[#cec4b8] dark:bg-[#35312b]'
+                              isCurrent ? 'bg-primary-500' : 'bg-[#cec4b8] dark:bg-[#35312b]'
                             }`}
                             style={{ height: `${pct}%` }}
                             title={`${item.label}: ₹${item.revenue.toLocaleString('en-IN')} (${item.bookings} bookings)`}
@@ -237,7 +280,7 @@ const AdminDashboard = () => {
                     })}
                   </div>
                   <div className="flex gap-4 pt-2.5">
-                    {series.map((item) => (
+                    {series.map(item => (
                       <div key={item.label} className="flex-1 text-center text-xs text-[#7b7266] dark:text-[#8a847a]">
                         {item.label}
                       </div>
@@ -245,7 +288,6 @@ const AdminDashboard = () => {
                   </div>
                 </div>
 
-                {/* Narrow ranked breakdown list (1/3 width) */}
                 <div className="lg:col-span-4 card p-6">
                   <h2 className="font-medium text-base text-[#1f1b16] dark:text-[#efe9de] mb-1">Inventory by type</h2>
                   <p className="text-xs text-[#7b7266] dark:text-[#8a847a] mb-5">Active and paused catalog share</p>
@@ -253,7 +295,7 @@ const AdminDashboard = () => {
                     {propertyTypes.length === 0 ? (
                       <p className="text-sm text-[#7b7266]">No properties indexed yet.</p>
                     ) : (
-                      propertyTypes.map((pt) => (
+                      propertyTypes.map(pt => (
                         <div key={pt.type}>
                           <div className="flex justify-between text-sm mb-1.5">
                             <span className="capitalize text-[#1f1b16] dark:text-[#efe9de]">{pt.type}</span>
@@ -276,15 +318,27 @@ const AdminDashboard = () => {
             {activeTab === 'users' && (
               <div className="card p-6 space-y-4">
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                  <h2 className="font-medium text-base text-[#1f1b16] dark:text-[#efe9de]">Registered accounts</h2>
-                  <div className="relative w-full sm:w-72">
-                    <FiSearch className="w-4 h-4 text-[#7b7266] absolute left-3 top-1/2 -translate-y-1/2" />
-                    <input
-                      value={userQuery}
-                      onChange={e => setUserQuery(e.target.value)}
-                      placeholder="Filter by name or email"
-                      className="input-field !pl-9 !py-2 text-sm"
-                    />
+                  <h2 className="font-medium text-base text-[#1f1b16] dark:text-[#efe9de]">Users &amp; host verification</h2>
+                  <div className="flex flex-col sm:flex-row gap-2 w-full sm:w-auto">
+                    <select
+                      value={roleFilter}
+                      onChange={e => setRoleFilter(e.target.value)}
+                      className="input-field !py-2 text-sm sm:w-36 cursor-pointer"
+                    >
+                      <option value="all">All roles</option>
+                      <option value="guest">Guest</option>
+                      <option value="host">Host</option>
+                      <option value="admin">Admin</option>
+                    </select>
+                    <div className="relative w-full sm:w-64">
+                      <FiSearch className="w-4 h-4 text-[#7b7266] absolute left-3 top-1/2 -translate-y-1/2" />
+                      <input
+                        value={userQuery}
+                        onChange={e => setUserQuery(e.target.value)}
+                        placeholder="Filter by name or email"
+                        className="input-field !pl-9 !py-2 text-sm"
+                      />
+                    </div>
                   </div>
                 </div>
 
@@ -295,31 +349,61 @@ const AdminDashboard = () => {
                         <th className="py-3 pr-4 font-medium">Name</th>
                         <th className="py-3 pr-4 font-medium">Email</th>
                         <th className="py-3 pr-4 font-medium">Role</th>
+                        <th className="py-3 pr-4 font-medium">Host verification</th>
                         <th className="py-3 font-medium">Joined</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-[#1f1b16]/10 dark:divide-[#efe9de]/10">
-                      {filteredUsers.map(u => (
-                        <tr key={u._id}>
-                          <td className="py-3 pr-4 font-medium text-[#1f1b16] dark:text-[#efe9de]">{u.name}</td>
-                          <td className="py-3 pr-4 text-[#5e554a] dark:text-[#aaa398]">{u.email}</td>
-                          <td className="py-3 pr-4">
-                            <select
-                              value={u.role}
-                              onChange={e => handleRoleChange(u._id, e.target.value)}
-                              disabled={String(u._id) === String(user._id)}
-                              className="px-2.5 py-1 rounded-md border border-[#1f1b16]/15 dark:border-[#efe9de]/15 bg-[#fdfbf7] dark:bg-[#262421] text-xs font-medium cursor-pointer disabled:opacity-60"
-                            >
-                              <option value="guest">guest</option>
-                              <option value="host">host</option>
-                              <option value="admin">admin</option>
-                            </select>
-                          </td>
-                          <td className="py-3 text-xs text-[#7b7266] dark:text-[#8a847a] tabular-nums">
-                            {u.createdAt ? new Date(u.createdAt).toLocaleDateString() : '—'}
-                          </td>
-                        </tr>
-                      ))}
+                      {filteredUsers.map(u => {
+                        const isHostUser = u.role === 'host' || u.isHost;
+                        return (
+                          <tr key={u._id}>
+                            <td className="py-3 pr-4 font-medium text-[#1f1b16] dark:text-[#efe9de]">{u.name}</td>
+                            <td className="py-3 pr-4 text-[#5e554a] dark:text-[#aaa398]">{u.email}</td>
+                            <td className="py-3 pr-4">
+                              <select
+                                value={u.role}
+                                onChange={e => handleRoleChange(u._id, e.target.value)}
+                                disabled={String(u._id) === String(user._id)}
+                                className="px-2.5 py-1 rounded-md border border-[#1f1b16]/15 dark:border-[#efe9de]/15 bg-[#fdfbf7] dark:bg-[#262421] text-xs font-medium cursor-pointer disabled:opacity-60"
+                              >
+                                <option value="guest">guest</option>
+                                <option value="host">host</option>
+                                <option value="admin">admin</option>
+                              </select>
+                            </td>
+                            <td className="py-3 pr-4">
+                              {isHostUser && u.role !== 'admin' ? (
+                                <div className="flex items-center gap-2">
+                                  {u.hostVerified ? (
+                                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-xs font-medium bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300">
+                                      <FiCheckCircle className="w-3 h-3" /> Verified
+                                    </span>
+                                  ) : (
+                                    <span className="px-2 py-0.5 rounded text-xs font-medium bg-amber-50 dark:bg-amber-950/40 text-amber-700 dark:text-amber-300">
+                                      Pending
+                                    </span>
+                                  )}
+                                  <button
+                                    type="button"
+                                    onClick={() => handleVerifyHost(u._id, !u.hostVerified)}
+                                    className="btn-secondary !py-1 !px-2.5 text-xs cursor-pointer"
+                                  >
+                                    {u.hostVerified ? 'Revoke' : 'Verify host'}
+                                  </button>
+                                </div>
+                              ) : (
+                                <span className="text-xs text-[#7b7266] dark:text-[#8a847a]">
+                                  {u.role === 'admin' ? 'Platform admin' : '—'}
+                                </span>
+                              )}
+                            </td>
+                            <td className="py-3 text-xs text-[#7b7266] dark:text-[#8a847a] tabular-nums">
+                              {u.createdAt ? new Date(u.createdAt).toLocaleDateString() : '—'}
+                            </td>
+                          </tr>
+                        );
+                      })}
                     </tbody>
                   </table>
                 </div>
@@ -328,7 +412,7 @@ const AdminDashboard = () => {
 
             {activeTab === 'properties' && (
               <div className="card p-6">
-                <h2 className="font-medium text-base text-[#1f1b16] dark:text-[#efe9de] mb-4">Property content</h2>
+                <h2 className="font-medium text-base text-[#1f1b16] dark:text-[#efe9de] mb-4">Property listings</h2>
                 <div className="overflow-x-auto">
                   <table className="w-full text-left text-sm">
                     <thead>
@@ -338,7 +422,7 @@ const AdminDashboard = () => {
                         <th className="py-3 pr-4 font-medium">Host</th>
                         <th className="py-3 pr-4 font-medium">Rate</th>
                         <th className="py-3 pr-4 font-medium">Status</th>
-                        <th className="py-3 font-medium">Action</th>
+                        <th className="py-3 font-medium">Actions</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-[#1f1b16]/10 dark:divide-[#efe9de]/10">
@@ -358,13 +442,42 @@ const AdminDashboard = () => {
                             </span>
                           </td>
                           <td className="py-3">
-                            <button
-                              type="button"
-                              onClick={() => handleToggleProperty(p._id)}
-                              className="btn-secondary !py-1 !px-3 text-xs cursor-pointer"
-                            >
-                              {p.isAvailable ? 'Pause' : 'Activate'}
-                            </button>
+                            <div className="flex items-center gap-2">
+                              <button
+                                type="button"
+                                onClick={() => handleToggleProperty(p._id)}
+                                className="btn-secondary !py-1 !px-3 text-xs cursor-pointer"
+                              >
+                                {p.isAvailable ? 'Pause' : 'Activate'}
+                              </button>
+                              {deletingPropId === p._id ? (
+                                <>
+                                  <button
+                                    type="button"
+                                    onClick={() => handleDeleteProperty(p._id)}
+                                    className="px-2.5 py-1 rounded-md bg-red-600 text-white text-xs font-medium cursor-pointer"
+                                  >
+                                    Confirm
+                                  </button>
+                                  <button
+                                    type="button"
+                                    onClick={() => setDeletingPropId(null)}
+                                    className="text-xs text-[#7b7266] cursor-pointer"
+                                  >
+                                    Cancel
+                                  </button>
+                                </>
+                              ) : (
+                                <button
+                                  type="button"
+                                  onClick={() => handleDeleteProperty(p._id)}
+                                  className="p-1.5 rounded-md border border-red-200 dark:border-red-900/60 text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/30 cursor-pointer"
+                                  title="Delete listing"
+                                >
+                                  <FiTrash2 className="w-3.5 h-3.5" />
+                                </button>
+                              )}
+                            </div>
                           </td>
                         </tr>
                       ))}
@@ -374,62 +487,128 @@ const AdminDashboard = () => {
               </div>
             )}
 
-            {activeTab === 'inquiries' && (
-              <div className="grid lg:grid-cols-2 gap-6">
-                {/* Recent bookings */}
-                <div className="card p-6">
-                  <h2 className="font-medium text-base text-[#1f1b16] dark:text-[#efe9de] mb-4">Recent bookings</h2>
-                  {bookings.length === 0 ? (
-                    <p className="text-sm text-[#7b7266]">No bookings recorded yet.</p>
-                  ) : (
-                    <div className="space-y-3">
-                      {bookings.slice(0, 12).map(b => (
-                        <div key={b._id} className="p-3.5 rounded-xl bg-[#f7f4ee] dark:bg-[#262421] border border-[#1f1b16]/10 dark:border-[#efe9de]/10 flex justify-between gap-4">
-                          <div className="min-w-0">
-                            <p className="text-sm font-medium text-[#1f1b16] dark:text-[#efe9de] truncate">{b.property?.title || 'Stay'}</p>
-                            <p className="text-xs text-[#5e554a] dark:text-[#aaa398] mt-0.5">
-                              {b.guest?.name || 'Guest'} • {b.status}
+            {activeTab === 'bookings' && (
+              <div className="card p-6">
+                <h2 className="font-medium text-base text-[#1f1b16] dark:text-[#efe9de] mb-4">Bookings, refunds &amp; host payouts</h2>
+                {bookings.length === 0 ? (
+                  <p className="text-sm text-[#7b7266]">No bookings recorded yet.</p>
+                ) : (
+                  <div className="overflow-x-auto">
+                    <table className="w-full text-left text-sm">
+                      <thead>
+                        <tr className="border-b border-[#1f1b16]/10 dark:border-[#efe9de]/10 text-xs text-[#7b7266] dark:text-[#8a847a]">
+                          <th className="py-3 pr-3 font-medium">Property</th>
+                          <th className="py-3 pr-3 font-medium">Guest / Host</th>
+                          <th className="py-3 pr-3 font-medium">Amount</th>
+                          <th className="py-3 pr-3 font-medium">Status</th>
+                          <th className="py-3 pr-3 font-medium">Payment</th>
+                          <th className="py-3 font-medium">Payout / Refund action</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-[#1f1b16]/10 dark:divide-[#efe9de]/10">
+                        {bookings.map(b => {
+                          const payStatus = b.payment?.status || 'pending';
+                          return (
+                            <tr key={b._id}>
+                              <td className="py-3 pr-3 font-medium text-[#1f1b16] dark:text-[#efe9de] max-w-[200px] truncate">
+                                <Link to={`/bookings/${b._id}`} className="hover:underline">
+                                  {b.property?.title || 'Stay'}
+                                </Link>
+                              </td>
+                              <td className="py-3 pr-3 text-xs text-[#5e554a] dark:text-[#aaa398]">
+                                <div>G: {b.guest?.name || 'Guest'}</div>
+                                <div>H: {b.host?.name || 'Host'}</div>
+                              </td>
+                              <td className="py-3 pr-3 tabular-nums">₹{(b.pricing?.totalAmount || 0).toLocaleString('en-IN')}</td>
+                              <td className="py-3 pr-3 text-xs capitalize">{b.status}</td>
+                              <td className="py-3 pr-3">
+                                <span className={`px-2 py-0.5 rounded text-xs font-medium ${PAYMENT_STATUS_STYLE[payStatus] || PAYMENT_STATUS_STYLE.pending}`}>
+                                  {payStatus.replace('_', ' ')}
+                                </span>
+                              </td>
+                              <td className="py-3">
+                                {payStatus === 'refund_pending' ? (
+                                  <button
+                                    type="button"
+                                    onClick={() => handleBookingPayoutUpdate(b._id, { paymentStatus: 'refunded' })}
+                                    className="btn-secondary !py-1 !px-2.5 text-xs cursor-pointer"
+                                  >
+                                    Mark refunded
+                                  </button>
+                                ) : ['confirmed', 'completed'].includes(b.status) ? (
+                                  <select
+                                    value={b.payment?.payoutStatus || 'pending'}
+                                    onChange={e => handleBookingPayoutUpdate(b._id, { payoutStatus: e.target.value })}
+                                    className="px-2 py-1 rounded border border-[#1f1b16]/15 dark:border-[#efe9de]/15 bg-[#fdfbf7] dark:bg-[#262421] text-xs cursor-pointer"
+                                  >
+                                    <option value="pending">pending</option>
+                                    <option value="processing">processing</option>
+                                    <option value="paid">paid</option>
+                                  </select>
+                                ) : (
+                                  <span className="text-xs text-[#7b7266]">—</span>
+                                )}
+                              </td>
+                            </tr>
+                          );
+                        })}
+                      </tbody>
+                    </table>
+                  </div>
+                )}
+              </div>
+            )}
+
+            {activeTab === 'complaints' && (
+              <div className="card p-6 space-y-4">
+                <div>
+                  <h2 className="font-medium text-base text-[#1f1b16] dark:text-[#efe9de]">Complaints &amp; inquiries</h2>
+                  <p className="text-xs text-[#7b7266] dark:text-[#8a847a] mt-0.5">Review customer messages, update resolution status, and save internal notes.</p>
+                </div>
+                {contacts.length === 0 ? (
+                  <p className="text-sm text-[#7b7266]">No complaints or inquiries received yet.</p>
+                ) : (
+                  <div className="space-y-4">
+                    {contacts.map(c => (
+                      <div key={c._id} className="p-4 rounded-xl bg-[#f7f4ee] dark:bg-[#262421] border border-[#1f1b16]/10 dark:border-[#efe9de]/10 space-y-3">
+                        <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
+                          <div>
+                            <p className="text-sm font-medium text-[#1f1b16] dark:text-[#efe9de]">{c.subject}</p>
+                            <p className="text-xs text-[#5e554a] dark:text-[#aaa398]">
+                              {c.name} • {c.email}{c.phone ? ` • ${c.phone}` : ''}
                             </p>
                           </div>
-                          <p className="text-sm font-medium text-[#1f1b16] dark:text-[#efe9de] tabular-nums shrink-0">
-                            ₹{(b.pricing?.totalAmount || 0).toLocaleString('en-IN')}
-                          </p>
+                          <select
+                            value={c.status}
+                            onChange={e => handleContactUpdate(c._id, e.target.value, noteDrafts[c._id] ?? c.adminNotes)}
+                            className="px-2.5 py-1 rounded border border-[#1f1b16]/15 dark:border-[#efe9de]/15 bg-[#fdfbf7] dark:bg-[#1c1a18] text-xs cursor-pointer"
+                          >
+                            <option value="new">New</option>
+                            <option value="in_progress">In progress</option>
+                            <option value="resolved">Resolved</option>
+                          </select>
                         </div>
-                      ))}
-                    </div>
-                  )}
-                </div>
-
-                {/* Contact inquiries */}
-                <div className="card p-6">
-                  <h2 className="font-medium text-base text-[#1f1b16] dark:text-[#efe9de] mb-4">Contact inquiries</h2>
-                  {contacts.length === 0 ? (
-                    <p className="text-sm text-[#7b7266]">No contact messages received yet.</p>
-                  ) : (
-                    <div className="space-y-3">
-                      {contacts.map(c => (
-                        <div key={c._id} className="p-3.5 rounded-xl bg-[#f7f4ee] dark:bg-[#262421] border border-[#1f1b16]/10 dark:border-[#efe9de]/10 space-y-2">
-                          <div className="flex items-start justify-between gap-3">
-                            <div>
-                              <p className="text-sm font-medium text-[#1f1b16] dark:text-[#efe9de]">{c.subject}</p>
-                              <p className="text-xs text-[#5e554a] dark:text-[#aaa398]">{c.name} • {c.email}</p>
-                            </div>
-                            <select
-                              value={c.status}
-                              onChange={e => handleContactStatus(c._id, e.target.value)}
-                              className="px-2 py-1 rounded border border-[#1f1b16]/15 dark:border-[#efe9de]/15 bg-[#fdfbf7] dark:bg-[#1c1a18] text-xs cursor-pointer"
-                            >
-                              <option value="new">New</option>
-                              <option value="in_progress">In progress</option>
-                              <option value="resolved">Resolved</option>
-                            </select>
-                          </div>
-                          <p className="text-xs text-[#5e554a] dark:text-[#aaa398] leading-relaxed">{c.message}</p>
+                        <p className="text-sm text-[#5e554a] dark:text-[#aaa398] leading-relaxed">{c.message}</p>
+                        <div className="flex flex-col sm:flex-row gap-2">
+                          <input
+                            type="text"
+                            value={noteDrafts[c._id] ?? ''}
+                            onChange={e => setNoteDrafts(prev => ({ ...prev, [c._id]: e.target.value }))}
+                            placeholder="Internal admin note…"
+                            className="input-field !py-1.5 text-xs flex-1"
+                          />
+                          <button
+                            type="button"
+                            onClick={() => handleContactUpdate(c._id, c.status, noteDrafts[c._id] ?? '')}
+                            className="btn-secondary !py-1.5 !px-3 text-xs cursor-pointer shrink-0"
+                          >
+                            Save note
+                          </button>
                         </div>
-                      ))}
-                    </div>
-                  )}
-                </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
               </div>
             )}
           </>

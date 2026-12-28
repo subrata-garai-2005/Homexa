@@ -1,11 +1,14 @@
 import { useEffect, useState } from 'react';
 import { useParams, Link, useSearchParams } from 'react-router-dom';
 import { useDispatch, useSelector } from 'react-redux';
-import { fetchBookingById, cancelBooking } from '../../store/slices/bookingSlice';
-import { 
-  FiMapPin, 
-  FiCheckCircle, 
-  FiArrowLeft
+import { fetchBookingById, cancelBooking, updateBookingStatus } from '../../store/slices/bookingSlice';
+import api from '../../api/axios';
+import { loadRazorpayCheckout } from '../../utils/loadRazorpay';
+import {
+  FiMapPin,
+  FiCheckCircle,
+  FiArrowLeft,
+  FiCreditCard
 } from 'react-icons/fi';
 import { format } from 'date-fns';
 import { toast } from '../../utils/toast';
@@ -17,6 +20,23 @@ const formatSafeDate = (dateVal, pattern) => {
   return isNaN(d.getTime()) ? 'N/A' : format(d, pattern);
 };
 
+const PAYMENT_STATUS_META = {
+  paid: { label: 'Paid', className: 'bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300' },
+  pending: { label: 'Pending', className: 'bg-amber-50 dark:bg-amber-950/40 text-amber-700 dark:text-amber-300' },
+  failed: { label: 'Failed', className: 'bg-red-50 dark:bg-red-950/40 text-red-700 dark:text-red-300' },
+  refund_pending: { label: 'Refund pending', className: 'bg-blue-50 dark:bg-blue-950/40 text-blue-700 dark:text-blue-300' },
+  refunded: { label: 'Refunded', className: 'bg-[#efe9df] dark:bg-[#262421] text-[#5e554a] dark:text-[#aaa398]' }
+};
+
+const PAYOUT_STATUS_LABEL = {
+  pending: 'Pending payout',
+  processing: 'Processing',
+  paid: 'Paid out',
+  not_applicable: 'Not applicable'
+};
+
+const PENDING_EXPIRY_MS = 30 * 60 * 1000;
+
 const BookingDetails = () => {
   const { id } = useParams();
   const [searchParams] = useSearchParams();
@@ -26,6 +46,14 @@ const BookingDetails = () => {
   const { user } = useSelector(s => s.auth);
   const [cancelling, setCancelling] = useState(false);
   const [showCancelConfirm, setShowCancelConfirm] = useState(false);
+  const [paying, setPaying] = useState(false);
+  const [completing, setCompleting] = useState(false);
+  const [nowTs, setNowTs] = useState(() => Date.now());
+
+  useEffect(() => {
+    const timer = setInterval(() => setNowTs(Date.now()), 30000);
+    return () => clearInterval(timer);
+  }, []);
 
   useEffect(() => {
     if (id) {
@@ -43,25 +71,131 @@ const BookingDetails = () => {
     const result = await dispatch(cancelBooking(id));
     if (cancelBooking.fulfilled.match(result)) {
       const refundAmount = result.payload?.cancellation?.refundAmount || 0;
-      toast.success(`Booking cancelled. Refund amount: ₹${refundAmount}`);
+      toast.success(
+        refundAmount > 0
+          ? `Booking cancelled. Refund amount: ₹${refundAmount.toLocaleString('en-IN')}`
+          : 'Booking cancelled.'
+      );
     } else if (cancelBooking.rejected.match(result)) {
       toast.error(result.payload || 'Failed to cancel booking');
     }
     setCancelling(false);
   };
 
+  const handleMarkCompleted = async () => {
+    setCompleting(true);
+    const result = await dispatch(updateBookingStatus({ id, status: 'completed' }));
+    if (updateBookingStatus.fulfilled.match(result)) {
+      toast.success('Booking marked as completed');
+    } else if (updateBookingStatus.rejected.match(result)) {
+      toast.error(result.payload || 'Failed to mark booking completed');
+    }
+    setCompleting(false);
+  };
+
+  const handleCompletePayment = async () => {
+    if (!booking) return;
+    setPaying(true);
+    let razorpayHandedOff = false;
+    try {
+      const idempotencyKey = `retry_${booking._id}_${Date.now()}`;
+      const orderRes = await api.post('/payments/create-order', {
+        bookingId: booking._id,
+        idempotencyKey
+      });
+
+      if (orderRes.data.mocked) {
+        await api.post('/payments/verify', {
+          razorpay_order_id: orderRes.data.order.id,
+          razorpay_payment_id: `pay_mock_${Date.now()}`,
+          razorpay_signature: 'mock_signature',
+          bookingId: booking._id
+        });
+        toast.success('Payment verified and booking confirmed');
+        dispatch(fetchBookingById(booking._id));
+      } else {
+        const loaded = await loadRazorpayCheckout();
+        if (!loaded || !window.Razorpay) {
+          toast.error('Payment gateway could not be loaded. Please check your internet connection.');
+          setPaying(false);
+          return;
+        }
+        const options = {
+          key: orderRes.data.key,
+          amount: orderRes.data.order.amount,
+          currency: 'INR',
+          name: 'Homexa',
+          description: `Booking for ${booking.property?.title || 'Homexa Stay'}`,
+          order_id: orderRes.data.order.id,
+          handler: async (response) => {
+            setPaying(true);
+            try {
+              await api.post('/payments/verify', {
+                razorpay_order_id: response.razorpay_order_id,
+                razorpay_payment_id: response.razorpay_payment_id,
+                razorpay_signature: response.razorpay_signature,
+                bookingId: booking._id
+              });
+              toast.success('Payment verified and booking confirmed');
+              dispatch(fetchBookingById(booking._id));
+            } catch (err) {
+              toast.error(err.response?.data?.message || 'Payment verification failed. Please contact support.');
+            } finally {
+              setPaying(false);
+            }
+          },
+          prefill: {
+            name: user?.name || '',
+            email: user?.email || '',
+            ...(user?.phone && /^\d{10}$/.test(String(user.phone)) ? { contact: String(user.phone) } : {})
+          },
+          theme: { color: '#FF385C' },
+          modal: {
+            ondismiss: () => {
+              setPaying(false);
+              toast.info('Payment window closed. You can retry before the booking expires.');
+            }
+          }
+        };
+        const rzp = new window.Razorpay(options);
+        rzp.on('payment.failed', (response) => {
+          const reason = response.error?.description || response.error?.reason || 'Payment failed';
+          toast.warning(`Payment failed: ${reason}. Please try again.`);
+        });
+        razorpayHandedOff = true;
+        rzp.open();
+      }
+    } catch (err) {
+      toast.error(err.response?.data?.message || 'Unable to start payment right now');
+    } finally {
+      if (!razorpayHandedOff) setPaying(false);
+    }
+  };
+
   if (loading) return <div className="max-w-4xl mx-auto p-8"><div className="card p-8 h-96 shimmer" /></div>;
   if (!booking) return <div className="text-center py-20 text-gray-600 dark:text-gray-400">Booking not found</div>;
 
-  // BUG FIX: MongoDB ObjectIds must be compared as strings, not object references
   const isHost = (booking.host?._id?.toString() || booking.host?.toString()) === user?._id?.toString();
+  const isGuest = (booking.guest?._id?.toString() || booking.guest?.toString()) === user?._id?.toString();
+  const isAdmin = user?.role === 'admin';
   const property = booking.property;
+  const paymentStatus = booking.payment?.status || 'pending';
+  const paymentMeta = PAYMENT_STATUS_META[paymentStatus] || PAYMENT_STATUS_META.pending;
+  const isPendingExpired = booking.createdAt
+    ? nowTs - new Date(booking.createdAt).getTime() > PENDING_EXPIRY_MS
+    : false;
+  const canPayNow =
+    (isGuest || isAdmin) &&
+    booking.status === 'pending' &&
+    ['pending', 'failed'].includes(paymentStatus) &&
+    !isPendingExpired;
+  const canMarkCompleted = (isHost || isAdmin) && booking.status === 'confirmed';
 
   return (
     <div className="min-h-screen transition-colors">
       <div className="max-w-[1000px] mx-auto px-4 sm:px-6 lg:px-8 py-8">
-        <Link to="/bookings" className="inline-flex items-center gap-2 text-sm font-medium text-[#5e554a] dark:text-[#aaa398] hover:text-[#1f1b16] dark:hover:text-[#efe9de] mb-6">
-          <FiArrowLeft className="w-4 h-4" /> Back to trips
+        <Link to={isHost && !isGuest ? '/host' : '/bookings'} className="inline-flex items-center gap-2 text-sm font-medium text-[#5e554a] dark:text-[#aaa398] hover:text-[#1f1b16] dark:hover:text-[#efe9de] mb-6">
+          <FiArrowLeft className="w-4 h-4" /> Back to {isHost && !isGuest ? 'host dashboard' : 'trips'}
         </Link>
 
         {isSuccess && booking.status === 'confirmed' && (
@@ -87,7 +221,7 @@ const BookingDetails = () => {
                   </p>
                 </div>
                 <span className={`px-2.5 py-1 rounded-md text-xs font-medium capitalize border ${
-                  booking.status === 'confirmed'
+                  booking.status === 'confirmed' || booking.status === 'completed'
                     ? 'bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800'
                     : booking.status === 'pending'
                       ? 'bg-amber-50 dark:bg-amber-950/40 text-amber-700 dark:text-amber-300 border-amber-200 dark:border-amber-800'
@@ -131,38 +265,67 @@ const BookingDetails = () => {
 
             {/* General Booking details */}
             <div className="card p-6">
-              <h3 className="font-semibold mb-4">Booking details</h3>
+              <h3 className="font-semibold mb-4">Booking &amp; payment details</h3>
               <div className="space-y-3 text-sm">
                 <div className="flex justify-between">
-                  <span className="text-gray-600">Booking ID</span>
+                  <span className="text-[#5e554a] dark:text-[#aaa398]">Booking ID</span>
                   <span className="font-mono font-medium">{booking._id?.slice(-8).toUpperCase()}</span>
                 </div>
                 <div className="flex justify-between">
-                  <span className="text-gray-600">Booked on</span>
+                  <span className="text-[#5e554a] dark:text-[#aaa398]">Booked on</span>
                   <span>{formatSafeDate(booking.createdAt, 'MMM dd, yyyy')}</span>
                 </div>
                 <div className="flex justify-between">
-                  <span className="text-gray-600">Nights</span>
+                  <span className="text-[#5e554a] dark:text-[#aaa398]">Nights</span>
                   <span>{booking.pricing?.nights}</span>
                 </div>
-                <div className="flex justify-between">
-                  <span className="text-gray-600">Payment</span>
-                  <span className={`px-2 py-0.5 rounded-full text-xs font-medium ${
-                    booking.payment?.status === 'paid' ? 'bg-emerald-50 text-emerald-700' : 'bg-amber-50 text-amber-700'
-                  }`}>
-                    {booking.payment?.status}
+                <div className="flex justify-between items-center">
+                  <span className="text-[#5e554a] dark:text-[#aaa398]">Payment status</span>
+                  <span className={`px-2.5 py-0.5 rounded-full text-xs font-medium ${paymentMeta.className}`}>
+                    {paymentMeta.label}
                   </span>
                 </div>
+                {booking.payment?.razorpayPaymentId && (
+                  <div className="flex justify-between">
+                    <span className="text-[#5e554a] dark:text-[#aaa398]">Payment ref</span>
+                    <span className="font-mono text-xs">{booking.payment.razorpayPaymentId}</span>
+                  </div>
+                )}
+                {(isHost || isAdmin) && booking.payment?.payoutStatus && (
+                  <div className="flex justify-between">
+                    <span className="text-[#5e554a] dark:text-[#aaa398]">Host payout</span>
+                    <span className="font-medium text-xs">
+                      {PAYOUT_STATUS_LABEL[booking.payment.payoutStatus] || booking.payment.payoutStatus}
+                    </span>
+                  </div>
+                )}
+                {booking.payment?.failureReason && (
+                  <div className="p-3 rounded-lg bg-red-50 dark:bg-red-950/35 border border-red-200 dark:border-red-900/60 text-xs text-red-700 dark:text-red-300">
+                    Last payment issue: {booking.payment.failureReason}
+                  </div>
+                )}
+                {booking.cancellation?.refundAmount > 0 && (
+                  <div className="flex justify-between">
+                    <span className="text-[#5e554a] dark:text-[#aaa398]">Refund amount</span>
+                    <span className="font-medium tabular-nums">
+                      ₹{Number(booking.payment?.refundAmount || booking.cancellation.refundAmount).toLocaleString('en-IN')}
+                    </span>
+                  </div>
+                )}
+                {booking.payment?.refundId && (
+                  <div className="flex justify-between">
+                    <span className="text-[#5e554a] dark:text-[#aaa398]">Refund ref</span>
+                    <span className="font-mono text-xs">{booking.payment.refundId}</span>
+                  </div>
+                )}
                 {booking.specialRequests && (
                   <div>
-                    <p className="text-gray-600 dark:text-gray-400">Special requests</p>
-                    <p className="mt-1 bg-gray-50 dark:bg-gray-800/60 p-3 rounded-xl text-gray-800 dark:text-gray-200">{booking.specialRequests}</p>
+                    <p className="text-[#5e554a] dark:text-[#aaa398]">Special requests</p>
+                    <p className="mt-1 bg-[#f7f4ee] dark:bg-[#262421] p-3 rounded-xl text-[#1f1b16] dark:text-[#efe9de]">{booking.specialRequests}</p>
                   </div>
                 )}
               </div>
             </div>
-
-
           </div>
 
           <div className="space-y-6">
@@ -185,7 +348,7 @@ const BookingDetails = () => {
                   <span>Taxes</span>
                   <span>₹{booking.pricing?.taxes?.toLocaleString('en-IN')}</span>
                 </div>
-                <div className="border-t border-gray-200 pt-3 flex justify-between font-bold text-base">
+                <div className="border-t border-[#1f1b16]/10 dark:border-[#efe9de]/10 pt-3 flex justify-between font-bold text-base">
                   <span>Total</span>
                   <span>₹{booking.pricing?.totalAmount?.toLocaleString('en-IN')}</span>
                 </div>
@@ -193,38 +356,62 @@ const BookingDetails = () => {
             </div>
 
             <div className="card p-6">
-              <h3 className="font-semibold mb-3">{isHost ? 'Guest' : 'Host'} info</h3>
+              <h3 className="font-semibold mb-3">{isHost && !isGuest ? 'Guest' : 'Host'} info</h3>
               <div className="flex gap-3">
-                <img 
-                  src={(isHost ? booking.guest?.avatar : booking.host?.avatar) || getAvatarDataUri((isHost ? booking.guest?.name : booking.host?.name) || (isHost ? 'Guest' : 'Host'))}
-                  onError={handleImageFallback(getAvatarDataUri((isHost ? booking.guest?.name : booking.host?.name) || (isHost ? 'Guest' : 'Host')))}
-                  alt="" 
-                  className="w-12 h-12 rounded-full object-cover" 
+                <img
+                  src={(isHost && !isGuest ? booking.guest?.avatar : booking.host?.avatar) || getAvatarDataUri((isHost && !isGuest ? booking.guest?.name : booking.host?.name) || (isHost && !isGuest ? 'Guest' : 'Host'))}
+                  onError={handleImageFallback(getAvatarDataUri((isHost && !isGuest ? booking.guest?.name : booking.host?.name) || (isHost && !isGuest ? 'Guest' : 'Host')))}
+                  alt=""
+                  className="w-12 h-12 rounded-full object-cover"
                 />
                 <div>
-                  <p className="font-medium">{isHost ? booking.guest?.name : booking.host?.name}</p>
-                  <p className="text-sm text-gray-600">{isHost ? booking.guest?.email : booking.host?.email}</p>
+                  <p className="font-medium">{isHost && !isGuest ? booking.guest?.name : booking.host?.name}</p>
+                  <p className="text-sm text-[#5e554a] dark:text-[#aaa398]">{isHost && !isGuest ? booking.guest?.email : booking.host?.email}</p>
                 </div>
               </div>
             </div>
 
             <div className="flex flex-col gap-2">
+              {canPayNow && (
+                <button
+                  onClick={handleCompletePayment}
+                  disabled={paying}
+                  className="btn-primary w-full flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
+                >
+                  <FiCreditCard className="w-4 h-4" />
+                  {paying ? 'Opening checkout…' : paymentStatus === 'failed' ? 'Retry payment' : 'Complete payment'}
+                </button>
+              )}
+              {booking.status === 'pending' && isPendingExpired && (
+                <p className="text-xs text-amber-700 dark:text-amber-300 bg-amber-50 dark:bg-amber-950/35 border border-amber-200 dark:border-amber-800 rounded-lg p-3">
+                  This pending booking has exceeded the 30-minute payment window. Please create a new reservation from the property page.
+                </p>
+              )}
+              {canMarkCompleted && (
+                <button
+                  onClick={handleMarkCompleted}
+                  disabled={completing}
+                  className="btn-primary w-full !bg-emerald-600 hover:!bg-emerald-700 cursor-pointer disabled:opacity-50"
+                >
+                  {completing ? 'Updating…' : 'Mark stay completed'}
+                </button>
+              )}
               {['pending', 'confirmed'].includes(booking.status) && (
                 showCancelConfirm ? (
                   <div className="rounded-xl border border-red-200 bg-red-50 dark:bg-red-950/30 dark:border-red-800 p-4">
                     <p className="text-sm font-medium text-red-700 dark:text-red-400 mb-3">Cancel this booking? Refund policy will apply.</p>
                     <div className="flex gap-2">
-                      <button onClick={handleCancel} disabled={cancelling} className="flex-1 btn-primary !bg-red-600 hover:!bg-red-700 !text-white text-sm py-2">
+                      <button onClick={handleCancel} disabled={cancelling} className="flex-1 btn-primary !bg-red-600 hover:!bg-red-700 !text-white text-sm py-2 cursor-pointer">
                         {cancelling ? 'Cancelling...' : 'Yes, cancel'}
                       </button>
-                      <button onClick={() => setShowCancelConfirm(false)} className="flex-1 btn-secondary text-sm py-2">Keep booking</button>
+                      <button onClick={() => setShowCancelConfirm(false)} className="flex-1 btn-secondary text-sm py-2 cursor-pointer">Keep booking</button>
                     </div>
                   </div>
                 ) : (
                   <button
                     onClick={handleCancel}
                     disabled={cancelling}
-                    className="btn-secondary w-full border-red-200 text-red-600 hover:bg-red-50"
+                    className="btn-secondary w-full border-red-200 text-red-600 hover:bg-red-50 dark:border-red-900/60 dark:hover:bg-red-950/30 cursor-pointer"
                   >
                     {cancelling ? 'Cancelling...' : 'Cancel booking'}
                   </button>

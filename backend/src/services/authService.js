@@ -38,6 +38,16 @@ export const clearRefreshCookie = (req, res) => {
   });
 };
 
+export const formatPayoutDetails = (payoutDetails = {}) => ({
+  method: payoutDetails?.method || '',
+  accountHolderName: payoutDetails?.accountHolderName || '',
+  bankName: payoutDetails?.bankName || '',
+  accountNumberLast4: payoutDetails?.accountNumberLast4 || '',
+  ifscCode: payoutDetails?.ifscCode || '',
+  upiId: payoutDetails?.upiId || '',
+  updatedAt: payoutDetails?.updatedAt || null
+});
+
 export const formatUserPayload = (user) => ({
   _id: user._id,
   name: user.name,
@@ -45,6 +55,9 @@ export const formatUserPayload = (user) => ({
   avatar: user.avatar,
   role: user.role,
   isHost: user.isHost,
+  hostVerified: Boolean(user.hostVerified),
+  hostVerifiedAt: user.hostVerifiedAt || null,
+  payoutDetails: formatPayoutDetails(user.payoutDetails),
   phone: user.phone,
   bio: user.bio,
   notificationPrefs: user.notificationPrefs || {

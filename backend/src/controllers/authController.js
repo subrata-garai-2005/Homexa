@@ -17,7 +17,8 @@ import {
   validateRegisterPayload,
   validateLoginPayload,
   validateProfileUpdatePayload,
-  validatePasswordChangePayload
+  validatePasswordChangePayload,
+  validatePayoutDetailsPayload
 } from '../validators/authValidator.js';
 
 export { REFRESH_COOKIE_NAME, hashRefreshToken };
@@ -378,7 +379,7 @@ export const becomeHost = async (req, res) => {
     if (!user) {
       return res.status(404).json({ success: false, message: 'User not found' });
     }
-    if (user.isHost) {
+    if (user.isHost || user.role === 'host' || user.role === 'admin') {
       return res.json({
         success: true,
         message: 'You are already a host!',
@@ -386,7 +387,9 @@ export const becomeHost = async (req, res) => {
       });
     }
     user.isHost = true;
-    user.role = 'host';
+    if (user.role !== 'admin') {
+      user.role = 'host';
+    }
     await user.save();
     res.json({
       success: true,
@@ -395,6 +398,32 @@ export const becomeHost = async (req, res) => {
     });
   } catch (error) {
     res.status(500).json({ success: false, message: 'Failed to become host' });
+  }
+};
+
+export const updatePayoutDetails = async (req, res) => {
+  try {
+    const user = await User.findById(req.user._id).select('+payoutDetails.accountNumber');
+    if (!user) {
+      return res.status(404).json({ success: false, message: 'User not found' });
+    }
+
+    const validation = validatePayoutDetailsPayload(req.body || {}, user.payoutDetails || {});
+    if (!validation.valid) {
+      return res.status(400).json({ success: false, message: validation.message });
+    }
+
+    user.payoutDetails = validation.payoutDetails;
+    await user.save();
+
+    res.json({
+      success: true,
+      message: 'Payout details updated successfully',
+      user: formatUserPayload(user)
+    });
+  } catch (error) {
+    logger.error('Update payout details error', { errMessage: error.message });
+    res.status(500).json({ success: false, message: 'Failed to update payout details' });
   }
 };
 

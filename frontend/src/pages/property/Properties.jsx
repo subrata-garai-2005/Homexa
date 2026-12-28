@@ -14,25 +14,23 @@ const PropertyMap = lazy(() => import('../../components/map/PropertyMap'));
 
 const Properties = () => {
   const dispatch = useDispatch();
-  const { properties, loading, pagination, filters } = useSelector(s => s.properties);
+  const { properties, loading, pagination, filters, isPreview } = useSelector(s => s.properties);
   const [searchParams, setSearchParams] = useSearchParams();
   const [viewMode, setViewMode] = useState('grid'); // grid | map
 
   const searchKey = searchParams.toString();
   const page = Math.max(1, Number(searchParams.get('page')) || 1);
 
-  // Sync URL query params into Redux filters only when the URL query itself changes
+  // Sync URL query params into Redux filters whenever the URL changes (clears removed URL params)
   useEffect(() => {
     const params = new URLSearchParams(searchKey);
-    const updates = {};
-    if (params.has('city')) updates.city = params.get('city') || '';
-    if (params.has('propertyType')) updates.propertyType = params.get('propertyType') || 'all';
-    if (params.has('search')) updates.search = params.get('search') || '';
-    if (params.has('maxPrice')) updates.maxPrice = params.get('maxPrice') || '';
-    if (params.has('minPrice')) updates.minPrice = params.get('minPrice') || '';
-    if (Object.keys(updates).length > 0) {
-      dispatch(setFilters(updates));
-    }
+    dispatch(setFilters({
+      city: params.get('city') || '',
+      propertyType: params.get('propertyType') || 'all',
+      search: params.get('search') || '',
+      maxPrice: params.get('maxPrice') || '',
+      minPrice: params.get('minPrice') || ''
+    }));
   }, [searchKey, dispatch]);
 
   // Debounce property fetching to prevent per-keystroke API request bursts
@@ -125,6 +123,16 @@ const Properties = () => {
     return pagesArr;
   };
 
+  const hasActiveFilters = Boolean(
+    filters.city ||
+    filters.search ||
+    (filters.propertyType && filters.propertyType !== 'all') ||
+    filters.minPrice ||
+    filters.maxPrice ||
+    filters.bedrooms ||
+    (filters.amenities && filters.amenities.length > 0)
+  );
+
   return (
     <div className="min-h-screen transition-colors duration-150">
       <SeoHead
@@ -192,6 +200,12 @@ const Properties = () => {
           </div>
         </div>
 
+        {isPreview && !loading && properties.length > 0 && (
+          <div className="mb-6 rounded-xl border border-amber-200 dark:border-amber-800/70 bg-amber-50 dark:bg-amber-950/35 px-4 py-3 text-sm text-amber-800 dark:text-amber-300">
+            Showing offline sample previews because live listings could not be loaded right now. Bookings are enabled once live stays load.
+          </div>
+        )}
+
         {loading ? (
           <div className="flex flex-col items-center justify-center py-20">
             <FiLoader className="w-8 h-8 animate-spin text-primary-500 mb-3" />
@@ -204,14 +218,34 @@ const Properties = () => {
                 <div className="w-12 h-12 rounded-xl bg-[#efe9df] dark:bg-[#262421] text-[#7b7266] dark:text-[#8a847a] flex items-center justify-center mx-auto mb-4">
                   <FiHome className="w-6 h-6" />
                 </div>
-                <h2 className="font-medium text-lg text-[#1f1b16] dark:text-[#efe9de]">No stays found</h2>
-                <p className="text-[#5e554a] dark:text-[#aaa398] text-sm mt-1 mb-5">Try adjusting your filters or search</p>
-                <button
-                  onClick={handleClearAll}
-                  className="btn-primary text-sm cursor-pointer"
-                >
-                  Clear all filters
-                </button>
+                <h2 className="font-medium text-lg text-[#1f1b16] dark:text-[#efe9de]">
+                  {hasActiveFilters ? 'No stays found' : 'No live stays listed yet'}
+                </h2>
+                <p className="text-[#5e554a] dark:text-[#aaa398] text-sm mt-1 mb-5">
+                  {hasActiveFilters
+                    ? 'Try adjusting your filters or search'
+                    : 'Add your first live property listing to start accepting bookings.'}
+                </p>
+                {hasActiveFilters ? (
+                  <button
+                    onClick={handleClearAll}
+                    className="btn-primary text-sm cursor-pointer"
+                  >
+                    Clear all filters
+                  </button>
+                ) : (
+                  <div className="flex flex-wrap items-center justify-center gap-3">
+                    <Link to="/host/new" className="btn-primary text-sm">
+                      List a property
+                    </Link>
+                    <button
+                      onClick={() => dispatch(fetchProperties({ ...filters, page, limit: 12 }))}
+                      className="btn-secondary text-sm cursor-pointer"
+                    >
+                      Refresh
+                    </button>
+                  </div>
+                )}
               </div>
             ) : (
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">

@@ -27,7 +27,13 @@ const PropertyCard = ({ property, onWishlistToggle }) => {
   const [visitedSlides, setVisitedSlides] = useState(() => ({ 0: true }));
   const touchX = useRef(null);
 
+  const isPreviewStay = Boolean(
+    property?.isPreview ||
+    (property?._id && (String(property._id).startsWith('stay-') || String(property._id).startsWith('mock')))
+  );
+
   const isWishlisted = Boolean(
+    !isPreviewStay &&
     user?.wishlist?.some(item => (item?._id || item)?.toString() === property._id?.toString())
   );
 
@@ -51,6 +57,10 @@ const PropertyCard = ({ property, onWishlistToggle }) => {
 
   const handleWishlist = async (e) => {
     stop(e);
+    if (isPreviewStay) {
+      toast.info('Sample preview stays cannot be saved to your wishlist');
+      return;
+    }
     if (!isAuthenticated) {
       toast.info('Log in to save stays to your wishlist');
       navigate('/login');
@@ -117,7 +127,11 @@ const PropertyCard = ({ property, onWishlistToggle }) => {
 
         {/* Top labels */}
         <div className="absolute top-3 left-3 flex flex-wrap gap-1.5 pr-11">
-          {isGuestFavourite ? (
+          {isPreviewStay ? (
+            <span className="inline-flex items-center gap-1 px-2 py-1 rounded-md bg-amber-100/95 dark:bg-amber-950/90 text-[11px] font-medium text-amber-800 dark:text-amber-300 border border-amber-300/70 dark:border-amber-700">
+              Preview only
+            </span>
+          ) : isGuestFavourite ? (
             <span className="inline-flex items-center gap-1 px-2 py-1 rounded-md bg-[#fdfbf7]/95 dark:bg-[#1c1a18]/95 text-[11px] font-medium text-[#1f1b16] dark:text-[#efe9de] border border-[#1f1b16]/10 dark:border-[#efe9de]/10">
               <FiAward className="w-3 h-3 text-amber-600 dark:text-amber-400" /> Guest favourite
             </span>
@@ -126,7 +140,7 @@ const PropertyCard = ({ property, onWishlistToggle }) => {
               {property.propertyType || 'Stay'}
             </span>
           )}
-          {property.instantBook && (
+          {!isPreviewStay && property.instantBook && (
             <span className="inline-flex items-center gap-1 px-2 py-1 rounded-md bg-[#161513]/90 text-[#efe9de] text-[11px] font-medium">
               <FiZap className="w-3 h-3 text-amber-300" /> Instant
             </span>

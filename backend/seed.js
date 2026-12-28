@@ -1,10 +1,14 @@
 import mongoose from 'mongoose';
 import dotenv from 'dotenv';
+import path from 'path';
+import { fileURLToPath } from 'url';
 import dns from 'dns';
 import User from './src/models/User.js';
 import Property from './src/models/Property.js';
 
-dotenv.config();
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
+dotenv.config({ path: path.join(__dirname, '.env') });
 dns.setServers(['1.1.1.1', '8.8.8.8']);
 
 const seedProperties = async () => {
@@ -13,50 +17,33 @@ const seedProperties = async () => {
     process.exit(1);
   }
 
-  const demoPassword = process.env.SEED_DEMO_PASSWORD || 'password123';
-
   try {
     await mongoose.connect(process.env.MONGO_URI);
     console.log('✅ MongoDB Connected for seeding');
 
-    // Find or create demo host user
-    let host = await User.findOne({ email: 'host@demo.com' });
+    // Use an existing host or admin account (no demo users are created automatically)
+    const targetEmail = (process.env.SEED_HOST_EMAIL || '').trim().toLowerCase();
+    const hostQuery = targetEmail
+      ? { email: targetEmail }
+      : { $or: [{ role: { $in: ['host', 'admin'] } }, { isHost: true }] };
+    const host = await User.findOne(hostQuery).sort({ createdAt: 1 });
+
     if (!host) {
-      console.log('👤 Creating demo host account (host@demo.com)...');
-      host = await User.create({
-        name: 'Demo Host',
-        email: 'host@demo.com',
-        password: demoPassword,
-        isHost: true,
-        role: 'host'
-      });
+      console.error(
+        targetEmail
+          ? `❌ No user found with SEED_HOST_EMAIL=${targetEmail}. Register the account first.`
+          : '❌ No existing host or admin user found. Register a real account, make it a host/admin (or set SEED_HOST_EMAIL), and re-run.'
+      );
+      await mongoose.disconnect();
+      process.exit(1);
     }
 
-    // Find or create demo guest user
-    let demoGuest = await User.findOne({ email: 'guest@demo.com' });
-    if (!demoGuest) {
-      console.log('👤 Creating demo guest account (guest@demo.com)...');
-      await User.create({
-        name: 'Demo Guest',
-        email: 'guest@demo.com',
-        password: demoPassword,
-        isHost: false,
-        role: 'guest'
-      });
+    if (host.role === 'guest' && !host.isHost) {
+      console.error(`❌ User ${host.email} is a guest. Upgrade them to host or admin before seeding listings.`);
+      await mongoose.disconnect();
+      process.exit(1);
     }
 
-    // Find or create demo admin user
-    let demoAdmin = await User.findOne({ email: 'admin@demo.com' });
-    if (!demoAdmin) {
-      console.log('🛡️ Creating demo admin account (admin@demo.com)...');
-      await User.create({
-        name: 'Platform Admin',
-        email: 'admin@demo.com',
-        password: demoPassword,
-        isHost: true,
-        role: 'admin'
-      });
-    }
     console.log(`👤 Using host: ${host.name} (${host.email})`);
 
     // Check and add missing seed properties

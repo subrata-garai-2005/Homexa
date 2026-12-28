@@ -10,9 +10,10 @@ import {
   changePassword,
   toggleWishlist,
   becomeHost,
+  updatePayoutDetails,
   getWishlist
 } from '../controllers/authController.js';
-import { protect } from '../middleware/auth.js';
+import { protect, authorizeHost } from '../middleware/auth.js';
 import { validateObjectId } from '../middleware/validateObjectId.js';
 import { authLimiter } from '../middleware/rateLimiter.js';
 
@@ -32,6 +33,7 @@ router.get('/profile', protect, getProfile);
 router.put('/profile', protect, updateProfile);
 router.put('/password', protect, changePassword);
 router.post('/become-host', protect, becomeHost);
+router.put('/payout-details', protect, authorizeHost, updatePayoutDetails);
 router.get('/wishlist', protect, getWishlist);
 router.post('/wishlist/:propertyId', protect, validateObjectId('propertyId'), toggleWishlist);
 

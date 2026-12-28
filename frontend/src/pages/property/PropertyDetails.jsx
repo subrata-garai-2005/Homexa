@@ -450,12 +450,16 @@ const PropertyDetails = () => {
               navigate(`/bookings/${bookingId}?success=true`);
             } catch (err) {
               console.error('Payment verification error:', err);
-              toast.error('Payment verification failed. Please contact support.');
+              toast.error(err.response?.data?.message || 'Payment verification failed. Please contact support.');
             } finally {
               setBookingLoading(false);
             }
           },
-          prefill: { name: user.name, email: user.email },
+          prefill: {
+            name: user.name,
+            email: user.email,
+            ...(user.phone && /^\d{10}$/.test(String(user.phone)) ? { contact: String(user.phone) } : {})
+          },
           theme: { color: '#FF385C' },
           modal: {
             ondismiss: async () => {
@@ -466,8 +470,9 @@ const PropertyDetails = () => {
             }
           }
         };
-        await loadRazorpayCheckout();
-        if (!window.Razorpay) {
+        const loaded = await loadRazorpayCheckout();
+        if (!loaded || !window.Razorpay) {
+          await cancelPendingBooking('Payment gateway script failed to load');
           toast.error('Payment gateway could not be loaded. Please check your internet connection.');
           setBookingLoading(false);
           return;
@@ -678,7 +683,14 @@ const PropertyDetails = () => {
           <div className="lg:col-span-2 space-y-8">
             <div className="flex justify-between items-center pb-6 border-b border-gray-200 dark:border-gray-800">
               <div>
-                <h2 className="font-semibold text-[22px] text-gray-900 dark:text-white">Hosted by {property.host?.name || 'Host'}</h2>
+                <h2 className="font-semibold text-[22px] text-gray-900 dark:text-white flex flex-wrap items-center gap-2">
+                  <span>Hosted by {property.host?.name || 'Host'}</span>
+                  {property.host?.hostVerified && (
+                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800">
+                      <FiCheckCircle className="w-3.5 h-3.5" /> Verified host
+                    </span>
+                  )}
+                </h2>
                 <p className="text-gray-600 dark:text-gray-400 text-sm mt-1">{property.maxGuests} guests • {property.bedrooms} bedrooms • {property.beds} beds • {property.bathrooms} bathrooms</p>
               </div>
               <img
@@ -1260,14 +1272,29 @@ const PropertyDetails = () => {
                 </div>
               </div>
 
+              {isMockProperty && (
+                <div className="mt-3 p-3 bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800 rounded-xl text-xs text-amber-800 dark:text-amber-300 space-y-2">
+                  <p className="font-medium">Offline sample preview</p>
+                  <p>This preview stay cannot be booked directly. Select a live listing or publish your own property to enable Razorpay checkout.</p>
+                  <div className="flex gap-3 pt-0.5">
+                    <Link to="/properties" className="font-medium underline">Browse live stays</Link>
+                    <Link to="/host/new" className="font-medium underline">List a property</Link>
+                  </div>
+                </div>
+              )}
+
               {availability && !availability.available && (
                 <div className="mt-3 p-3 bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-800 rounded-xl text-sm text-red-700 dark:text-red-300">
                   Not available for selected dates
                 </div>
               )}
 
-              <button onClick={handleBooking} disabled={bookingLoading || (availability && !availability.available)} className="w-full btn-primary mt-4 !py-3.5 !rounded-xl text-[16px] disabled:opacity-50">
-                {bookingLoading ? 'Processing...' : pricing ? 'Reserve' : 'Check availability'}
+              <button
+                onClick={handleBooking}
+                disabled={isMockProperty || bookingLoading || (availability && !availability.available)}
+                className="w-full btn-primary mt-4 !py-3.5 !rounded-xl text-[16px] disabled:opacity-50"
+              >
+                {isMockProperty ? 'Preview only — unavailable' : bookingLoading ? 'Processing...' : pricing ? 'Reserve' : 'Check availability'}
               </button>
 
               {pricing && (

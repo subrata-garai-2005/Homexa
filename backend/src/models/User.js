@@ -44,6 +44,29 @@ const userSchema = new mongoose.Schema({
     type: Boolean,
     default: false
   },
+  hostVerified: {
+    type: Boolean,
+    default: false
+  },
+  hostVerifiedAt: {
+    type: Date,
+    default: null
+  },
+  hostVerifiedBy: {
+    type: mongoose.Schema.Types.ObjectId,
+    ref: 'User',
+    default: null
+  },
+  payoutDetails: {
+    method: { type: String, enum: ['bank', 'upi', ''], default: '' },
+    accountHolderName: { type: String, trim: true, maxlength: 80, default: '' },
+    bankName: { type: String, trim: true, maxlength: 80, default: '' },
+    accountNumberLast4: { type: String, trim: true, maxlength: 4, default: '' },
+    accountNumber: { type: String, trim: true, maxlength: 24, default: '', select: false },
+    ifscCode: { type: String, trim: true, uppercase: true, maxlength: 11, default: '' },
+    upiId: { type: String, trim: true, maxlength: 80, default: '' },
+    updatedAt: { type: Date, default: null }
+  },
   notificationPrefs: {
     emailBookings: { type: Boolean, default: true },
     securityAlerts: { type: Boolean, default: true },

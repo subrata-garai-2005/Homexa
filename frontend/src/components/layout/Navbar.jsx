@@ -62,6 +62,9 @@ const Navbar = () => {
   ];
 
   const fallbackAvatar = getAvatarDataUri(user?.name);
+  const isAdmin = user?.role === 'admin';
+  const isHost = Boolean(user?.isHost || user?.role === 'host' || isAdmin);
+  const roleLabel = isAdmin ? 'Admin' : isHost ? (user?.hostVerified ? 'Verified Host' : 'Host') : 'Guest';
 
   return (
     <nav className="sticky top-0 z-50 bg-[#fdfbf7]/95 dark:bg-[#161513]/95 backdrop-blur-md border-b border-[#1f1b16]/10 dark:border-[#efe9de]/10 transition-colors duration-150">
@@ -140,12 +143,29 @@ const Navbar = () => {
                 >
                   <FiLayout className="w-4 h-4" /> Dashboard
                 </Link>
-                <Link
-                  to="/host"
-                  className="hidden md:flex items-center gap-1.5 text-sm font-medium text-[#5e554a] dark:text-[#aaa398] hover:text-[#1f1b16] dark:hover:text-[#efe9de] hover:bg-[#efe9df]/60 dark:hover:bg-[#262421] px-3 py-2 rounded-lg transition-colors"
-                >
-                  <FiPlusCircle className="w-4 h-4" /> Host
-                </Link>
+                {isHost ? (
+                  <Link
+                    to="/host"
+                    className="hidden md:flex items-center gap-1.5 text-sm font-medium text-[#5e554a] dark:text-[#aaa398] hover:text-[#1f1b16] dark:hover:text-[#efe9de] hover:bg-[#efe9df]/60 dark:hover:bg-[#262421] px-3 py-2 rounded-lg transition-colors"
+                  >
+                    <FiHome className="w-4 h-4" /> Host
+                  </Link>
+                ) : (
+                  <Link
+                    to="/host/new"
+                    className="hidden md:flex items-center gap-1.5 text-sm font-medium text-[#5e554a] dark:text-[#aaa398] hover:text-[#1f1b16] dark:hover:text-[#efe9de] hover:bg-[#efe9df]/60 dark:hover:bg-[#262421] px-3 py-2 rounded-lg transition-colors"
+                  >
+                    <FiPlusCircle className="w-4 h-4" /> Become a host
+                  </Link>
+                )}
+                {isAdmin && (
+                  <Link
+                    to="/admin"
+                    className="hidden md:flex items-center gap-1.5 text-sm font-medium text-primary-600 dark:text-primary-400 hover:bg-[#efe9df]/60 dark:hover:bg-[#262421] px-3 py-2 rounded-lg transition-colors"
+                  >
+                    <FiShield className="w-4 h-4" /> Admin
+                  </Link>
+                )}
                 <Link
                   to="/wishlist"
                   className="p-2 rounded-lg hover:bg-[#efe9df] dark:hover:bg-[#262421] text-[#5e554a] dark:text-[#aaa398] hover:text-[#1f1b16] dark:hover:text-[#efe9de] transition-colors"
@@ -183,13 +203,13 @@ const Navbar = () => {
                       <div className="px-4 py-2.5 border-b border-[#1f1b16]/10 dark:border-[#efe9de]/10">
                         <p className="font-medium text-sm text-[#1f1b16] dark:text-[#efe9de] truncate">{user?.name}</p>
                         <p className="text-xs text-[#7b7266] dark:text-[#8a847a] truncate">{user?.email}</p>
-                        <span className="inline-flex mt-1.5 text-[11px] px-2 py-0.5 rounded bg-[#efe9df] dark:bg-[#262421] text-[#5e554a] dark:text-[#aaa398] font-medium capitalize">
-                          {user?.role === 'admin' ? 'Admin' : user?.isHost ? 'Host' : 'Guest'}
+                        <span className="inline-flex mt-1.5 text-[11px] px-2 py-0.5 rounded bg-[#efe9df] dark:bg-[#262421] text-[#5e554a] dark:text-[#aaa398] font-medium">
+                          {roleLabel}
                         </span>
                       </div>
                       <div className="py-1">
                         <Link to="/dashboard" onClick={() => setProfileOpen(false)} className="flex items-center gap-2.5 px-4 py-2 hover:bg-[#efe9df]/70 dark:hover:bg-[#262421] text-sm">
-                          <FiLayout className="w-4 h-4 text-[#7b7266] dark:text-[#8a847a]" /> User dashboard
+                          <FiLayout className="w-4 h-4 text-[#7b7266] dark:text-[#8a847a]" /> {isHost ? 'My dashboard' : 'Guest dashboard'}
                         </Link>
                         <Link to="/bookings" onClick={() => setProfileOpen(false)} className="flex items-center gap-2.5 px-4 py-2 hover:bg-[#efe9df]/70 dark:hover:bg-[#262421] text-sm">
                           <FiCalendar className="w-4 h-4 text-[#7b7266] dark:text-[#8a847a]" /> My trips
@@ -197,10 +217,16 @@ const Navbar = () => {
                         <Link to="/wishlist" onClick={() => setProfileOpen(false)} className="flex items-center gap-2.5 px-4 py-2 hover:bg-[#efe9df]/70 dark:hover:bg-[#262421] text-sm">
                           <FiHeart className="w-4 h-4 text-[#7b7266] dark:text-[#8a847a]" /> Wishlist
                         </Link>
-                        <Link to="/host" onClick={() => setProfileOpen(false)} className="flex items-center gap-2.5 px-4 py-2 hover:bg-[#efe9df]/70 dark:hover:bg-[#262421] text-sm">
-                          <FiHome className="w-4 h-4 text-[#7b7266] dark:text-[#8a847a]" /> Host dashboard
-                        </Link>
-                        {user?.role === 'admin' && (
+                        {isHost ? (
+                          <Link to="/host" onClick={() => setProfileOpen(false)} className="flex items-center gap-2.5 px-4 py-2 hover:bg-[#efe9df]/70 dark:hover:bg-[#262421] text-sm">
+                            <FiHome className="w-4 h-4 text-[#7b7266] dark:text-[#8a847a]" /> Host dashboard
+                          </Link>
+                        ) : (
+                          <Link to="/host/new" onClick={() => setProfileOpen(false)} className="flex items-center gap-2.5 px-4 py-2 hover:bg-[#efe9df]/70 dark:hover:bg-[#262421] text-sm">
+                            <FiPlusCircle className="w-4 h-4 text-[#7b7266] dark:text-[#8a847a]" /> List your property
+                          </Link>
+                        )}
+                        {isAdmin && (
                           <Link to="/admin" onClick={() => setProfileOpen(false)} className="flex items-center gap-2.5 px-4 py-2 hover:bg-[#efe9df]/70 dark:hover:bg-[#262421] text-sm">
                             <FiShield className="w-4 h-4 text-primary-500" /> Admin dashboard
                           </Link>
@@ -293,7 +319,7 @@ const Navbar = () => {
                 <>
                   <div className="my-1 border-t border-[#1f1b16]/10 dark:border-[#efe9de]/10" />
                   <Link to="/dashboard" onClick={() => setMobileOpen(false)} className="px-3.5 py-2.5 rounded-lg text-sm font-medium hover:bg-[#fdfbf7]/70 dark:hover:bg-[#262421] text-[#1f1b16] dark:text-[#efe9de] flex items-center gap-2.5">
-                    <FiLayout className="w-4 h-4 text-[#7b7266]" /> User dashboard
+                    <FiLayout className="w-4 h-4 text-[#7b7266]" /> {isHost ? 'My dashboard' : 'Guest dashboard'}
                   </Link>
                   <Link to="/bookings" onClick={() => setMobileOpen(false)} className="px-3.5 py-2.5 rounded-lg text-sm font-medium hover:bg-[#fdfbf7]/70 dark:hover:bg-[#262421] text-[#1f1b16] dark:text-[#efe9de] flex items-center gap-2.5">
                     <FiCalendar className="w-4 h-4 text-[#7b7266]" /> My trips
@@ -301,10 +327,16 @@ const Navbar = () => {
                   <Link to="/wishlist" onClick={() => setMobileOpen(false)} className="px-3.5 py-2.5 rounded-lg text-sm font-medium hover:bg-[#fdfbf7]/70 dark:hover:bg-[#262421] text-[#1f1b16] dark:text-[#efe9de] flex items-center gap-2.5">
                     <FiHeart className="w-4 h-4 text-[#7b7266]" /> Wishlist
                   </Link>
-                  <Link to="/host" onClick={() => setMobileOpen(false)} className="px-3.5 py-2.5 rounded-lg text-sm font-medium hover:bg-[#fdfbf7]/70 dark:hover:bg-[#262421] text-[#1f1b16] dark:text-[#efe9de] flex items-center gap-2.5">
-                    <FiHome className="w-4 h-4 text-[#7b7266]" /> Host dashboard
-                  </Link>
-                  {user?.role === 'admin' && (
+                  {isHost ? (
+                    <Link to="/host" onClick={() => setMobileOpen(false)} className="px-3.5 py-2.5 rounded-lg text-sm font-medium hover:bg-[#fdfbf7]/70 dark:hover:bg-[#262421] text-[#1f1b16] dark:text-[#efe9de] flex items-center gap-2.5">
+                      <FiHome className="w-4 h-4 text-[#7b7266]" /> Host dashboard
+                    </Link>
+                  ) : (
+                    <Link to="/host/new" onClick={() => setMobileOpen(false)} className="px-3.5 py-2.5 rounded-lg text-sm font-medium hover:bg-[#fdfbf7]/70 dark:hover:bg-[#262421] text-[#1f1b16] dark:text-[#efe9de] flex items-center gap-2.5">
+                      <FiPlusCircle className="w-4 h-4 text-[#7b7266]" /> Become a host
+                    </Link>
+                  )}
+                  {isAdmin && (
                     <Link to="/admin" onClick={() => setMobileOpen(false)} className="px-3.5 py-2.5 rounded-lg text-sm font-medium hover:bg-[#fdfbf7]/70 dark:hover:bg-[#262421] text-[#1f1b16] dark:text-[#efe9de] flex items-center gap-2.5">
                       <FiShield className="w-4 h-4 text-primary-500" /> Admin dashboard
                     </Link>

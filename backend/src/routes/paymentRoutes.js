@@ -3,11 +3,12 @@ import {
   createRazorpayOrder,
   verifyPayment,
   getPaymentStatus,
+  getHostPayouts,
   handleRazorpayWebhook,
   simulateWebhook,
   getWebhookAuditLogs
 } from '../controllers/paymentController.js';
-import { protect } from '../middleware/auth.js';
+import { protect, authorizeHost } from '../middleware/auth.js';
 import { validateObjectId } from '../middleware/validateObjectId.js';
 
 const router = express.Router();
@@ -15,6 +16,7 @@ const router = express.Router();
 // Order creation & Client verification
 router.post('/create-order', protect, createRazorpayOrder);
 router.post('/verify', protect, verifyPayment);
+router.get('/host-payouts', protect, authorizeHost, getHostPayouts);
 router.get('/status/:bookingId', protect, validateObjectId('bookingId'), getPaymentStatus);
 
 // Production Webhook Endpoint (Verified via HMAC SHA-256 Signature)

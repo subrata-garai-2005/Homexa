@@ -3,12 +3,14 @@ import { Link } from 'react-router-dom';
 import { useDispatch, useSelector } from 'react-redux';
 import { m } from 'motion/react';
 import { fetchMyBookings } from '../../store/slices/bookingSlice';
+import { becomeHost } from '../../store/slices/authSlice';
+import { toast } from '../../utils/toast';
 import api from '../../api/axios';
 import BookingCard from '../../components/booking/BookingCard';
 import PropertyCard from '../../components/property/PropertyCard';
 import { getAvatarDataUri, handleImageFallback } from '../../utils/media';
 import { EASE_EDITORIAL, VIEWPORT_ONCE } from '../../utils/motion';
-import { FiCalendar, FiHeart, FiHome, FiUser, FiArrowRight, FiShield } from 'react-icons/fi';
+import { FiCalendar, FiHeart, FiHome, FiUser, FiArrowRight, FiShield, FiCheckCircle, FiPlusCircle } from 'react-icons/fi';
 
 const UserDashboard = () => {
   const dispatch = useDispatch();
@@ -16,6 +18,22 @@ const UserDashboard = () => {
   const { myBookings, loading } = useSelector(s => s.bookings);
   const [wishlist, setWishlist] = useState([]);
   const [wishlistLoading, setWishlistLoading] = useState(true);
+  const [upgrading, setUpgrading] = useState(false);
+
+  const isAdmin = user?.role === 'admin';
+  const isHost = Boolean(user?.isHost || user?.role === 'host' || isAdmin);
+  const roleLabel = isAdmin ? 'Admin' : isHost ? (user?.hostVerified ? 'Verified Host' : 'Host') : 'Guest';
+
+  const handleBecomeHost = async () => {
+    setUpgrading(true);
+    const result = await dispatch(becomeHost());
+    if (becomeHost.fulfilled.match(result)) {
+      toast.success('Host mode enabled! You can now list properties and manage payouts.');
+    } else {
+      toast.error(typeof result.payload === 'string' ? result.payload : 'Failed to enable host mode');
+    }
+    setUpgrading(false);
+  };
 
   useEffect(() => {
     dispatch(fetchMyBookings());
@@ -52,9 +70,15 @@ const UserDashboard = () => {
               className="w-12 h-12 rounded-full object-cover border border-[#1f1b16]/10 dark:border-[#efe9de]/10"
             />
             <div>
-              <h1 className="font-display text-2xl sm:text-3xl font-medium text-[#1f1b16] dark:text-[#efe9de]">
-                Account overview
-              </h1>
+              <div className="flex flex-wrap items-center gap-2.5">
+                <h1 className="font-display text-2xl sm:text-3xl font-medium text-[#1f1b16] dark:text-[#efe9de]">
+                  {isAdmin ? 'Admin overview' : isHost ? 'Host & guest overview' : 'Guest overview'}
+                </h1>
+                <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-md text-xs font-medium bg-[#efe9df] dark:bg-[#262421] text-[#1f1b16] dark:text-[#efe9de] border border-[#1f1b16]/10 dark:border-[#efe9de]/10">
+                  {user?.hostVerified && !isAdmin && <FiCheckCircle className="w-3 h-3 text-emerald-500" />}
+                  {roleLabel}
+                </span>
+              </div>
               <p className="text-sm text-[#5e554a] dark:text-[#aaa398]">
                 {user?.name} • {user?.email}
               </p>
@@ -146,12 +170,34 @@ const UserDashboard = () => {
                 </span>
                 <FiArrowRight className="w-4 h-4 text-[#7b7266]" />
               </Link>
-              <Link to="/host" className="flex items-center justify-between p-3 rounded-lg hover:bg-[#efe9df]/60 dark:hover:bg-[#262421] transition-colors">
-                <span className="flex items-center gap-2.5 text-sm font-medium text-[#1f1b16] dark:text-[#efe9de]">
-                  <FiHome className="w-4 h-4 text-[#7b7266]" /> Host dashboard
-                </span>
-                <FiArrowRight className="w-4 h-4 text-[#7b7266]" />
-              </Link>
+              {isHost ? (
+                <Link to="/host" className="flex items-center justify-between p-3 rounded-lg hover:bg-[#efe9df]/60 dark:hover:bg-[#262421] transition-colors">
+                  <span className="flex items-center gap-2.5 text-sm font-medium text-[#1f1b16] dark:text-[#efe9de]">
+                    <FiHome className="w-4 h-4 text-[#7b7266]" /> Host dashboard &amp; payouts
+                  </span>
+                  <FiArrowRight className="w-4 h-4 text-[#7b7266]" />
+                </Link>
+              ) : (
+                <button
+                  type="button"
+                  onClick={handleBecomeHost}
+                  disabled={upgrading}
+                  className="w-full flex items-center justify-between p-3 rounded-lg hover:bg-[#efe9df]/60 dark:hover:bg-[#262421] transition-colors text-left cursor-pointer disabled:opacity-50"
+                >
+                  <span className="flex items-center gap-2.5 text-sm font-medium text-[#1f1b16] dark:text-[#efe9de]">
+                    <FiPlusCircle className="w-4 h-4 text-primary-500" /> {upgrading ? 'Enabling host mode…' : 'Become a Host'}
+                  </span>
+                  <FiArrowRight className="w-4 h-4 text-[#7b7266]" />
+                </button>
+              )}
+              {isAdmin && (
+                <Link to="/admin" className="flex items-center justify-between p-3 rounded-lg hover:bg-[#efe9df]/60 dark:hover:bg-[#262421] transition-colors">
+                  <span className="flex items-center gap-2.5 text-sm font-medium text-primary-600 dark:text-primary-400">
+                    <FiShield className="w-4 h-4" /> Admin panel
+                  </span>
+                  <FiArrowRight className="w-4 h-4 text-primary-500" />
+                </Link>
+              )}
               <Link to="/profile" className="flex items-center justify-between p-3 rounded-lg hover:bg-[#efe9df]/60 dark:hover:bg-[#262421] transition-colors">
                 <span className="flex items-center gap-2.5 text-sm font-medium text-[#1f1b16] dark:text-[#efe9de]">
                   <FiUser className="w-4 h-4 text-[#7b7266]" /> Update password &amp; details

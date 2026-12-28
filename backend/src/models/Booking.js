@@ -52,13 +52,16 @@ const bookingSchema = new mongoose.Schema({
     razorpayOrderId: { type: String },
     razorpayPaymentId: { type: String },
     razorpaySignature: { type: String },
-    status: { type: String, enum: ['pending', 'paid', 'failed', 'refunded'], default: 'pending' },
+    status: { type: String, enum: ['pending', 'paid', 'failed', 'refund_pending', 'refunded'], default: 'pending' },
     method: { type: String },
     paidAt: { type: Date },
     webhookVerified: { type: Boolean, default: false },
     webhookReceivedAt: { type: Date },
     failureReason: { type: String },
     refundId: { type: String },
+    refundAmount: { type: Number, default: 0 },
+    refundedAt: { type: Date },
+    payoutStatus: { type: String, enum: ['pending', 'processing', 'paid', 'not_applicable'], default: 'pending' },
     idempotencyKey: { type: String }
   },
   specialRequests: {
