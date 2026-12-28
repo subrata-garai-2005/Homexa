@@ -807,7 +807,7 @@ export default {
         }
         const preflightHeaders = {
           'Access-Control-Allow-Methods': 'GET, POST, PUT, DELETE, PATCH, OPTIONS',
-          'Access-Control-Allow-Headers': 'Content-Type, Authorization, X-Requested-With',
+          'Access-Control-Allow-Headers': 'Content-Type, Authorization, X-Requested-With, Accept, Origin, X-Idempotency-Key',
           'Vary': 'Origin',
         };
         if (allowedOrigin) {
@@ -1233,6 +1233,7 @@ export default {
         const renderedHtml = injectSeoIntoHtml(htmlTemplate, seo, env?.GOOGLE_SITE_VERIFICATION || '');
         const headers = applyStandardSecurityHeaders(assetRes.headers, normalizedPath);
         headers.set('Content-Type', 'text/html; charset=utf-8');
+        headers.set('Cache-Control', 'public, max-age=0, must-revalidate');
         headers.delete('Content-Length');
         if (seo.robots.includes('noindex')) {
           headers.set('X-Robots-Tag', 'noindex, nofollow');

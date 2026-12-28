@@ -18,6 +18,7 @@ if (import.meta.env.PROD) {
 }
 
 // Suppress benign browser extension content script communication errors
+// and recover cleanly once if a deploy swapped hashed JS chunks while a tab was open.
 if (typeof window !== 'undefined') {
   window.addEventListener('unhandledrejection', (event) => {
     const msg = event?.reason?.message || String(event?.reason || '');
@@ -28,6 +29,16 @@ if (typeof window !== 'undefined') {
     ) {
       event.preventDefault();
       event.stopImmediatePropagation?.();
+    }
+  });
+
+  window.addEventListener('vite:preloadError', (event) => {
+    const reloadKey = 'homexa_chunk_reload_at';
+    const lastReload = Number(sessionStorage.getItem(reloadKey) || 0);
+    if (!lastReload || Date.now() - lastReload > 15000) {
+      event.preventDefault();
+      sessionStorage.setItem(reloadKey, String(Date.now()));
+      window.location.reload();
     }
   });
 }
