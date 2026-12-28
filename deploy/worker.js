@@ -726,7 +726,7 @@ const isSensitiveStaticPath = (pathname) => {
 };
 
 const fetchPropertySeoMeta = async (propertyId, url, env) => {
-  const backendBase = (env?.BACKEND_URL || '').replace(/\/+$/, '');
+  const backendBase = (env?.BACKEND_URL || '').trim().replace(/\/+$/, '');
   if (!backendBase || !/^[a-f\d]{24}$/i.test(propertyId)) {
     return { property: null, notFound: false };
   }
@@ -790,7 +790,7 @@ export default {
   async fetch(request, env) {
     const url = new URL(request.url);
     const normalizedPath = normalizePathname(url.pathname);
-    const backendBase = (env.BACKEND_URL || '').replace(/\/+$/, '');
+    const backendBase = (env?.BACKEND_URL || '').trim().replace(/\/+$/, '');
 
     // 1. Proxy /api/* to Backend API
     if (normalizedPath.startsWith('/api')) {

@@ -22,4 +22,7 @@ fs.cpSync('frontend/dist', 'dist', { recursive: true });
 console.log('⚙️  Copying _worker.js into dist for Cloudflare Pages Worker routing...');
 fs.copyFileSync('deploy/worker.js', 'dist/_worker.js');
 
+// Prevent Cloudflare Workers Static Assets (`wrangler deploy`) from uploading `_worker.js` as a public asset
+fs.writeFileSync('dist/.assetsignore', '_worker.js\n', 'utf8');
+
 console.log('✅ Build completed successfully for Cloudflare Pages / Workers!');
