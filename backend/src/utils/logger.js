@@ -11,7 +11,7 @@ const REDACTED_KEYS = new Set([
   'mongo_uri',
   'razorpay_key_secret',
   'razorpay_webhook_secret',
-  'smtp_pass',
+  'resend_api_key',
   'imagekit_private_key',
   'openai_api_key',
   'alert_webhook_url',

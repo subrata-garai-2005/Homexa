@@ -538,16 +538,13 @@ test('sendContactNotificationEmail sends escaped HTML with replyTo, strips CRLF 
     ALLOW_TEST_EMAIL: process.env.ALLOW_TEST_EMAIL,
     RESEND_API_KEY: process.env.RESEND_API_KEY,
     CONTACT_EMAIL: process.env.CONTACT_EMAIL,
-    SMTP_USER: process.env.SMTP_USER,
     EMAIL_FROM: process.env.EMAIL_FROM
   };
   const origFetch = globalThis.fetch;
   const captured = [];
 
   try {
-    // Non-email SMTP_USER (e.g. Mailtrap username) must not be used as recipient
     delete process.env.CONTACT_EMAIL;
-    process.env.SMTP_USER = 'a1b2c3mailtrapuser';
     assert.equal(getSupportRecipientEmail(), 'subratagarai050@gmail.com');
 
     process.env.CONTACT_EMAIL = 'support-desk@homexa.test';
@@ -558,8 +555,7 @@ test('sendContactNotificationEmail sends escaped HTML with replyTo, strips CRLF 
     assert.equal(getDefaultFromAddress(), 'Homexa <onboarding@resend.dev>');
 
     delete process.env.RESEND_API_KEY;
-    process.env.SMTP_USER = 'sender@gmail.com';
-    assert.equal(getDefaultFromAddress(), 'Homexa <sender@gmail.com>');
+    assert.equal(getDefaultFromAddress(), 'Homexa <noreply@homexa.com>');
 
     process.env.ALLOW_TEST_EMAIL = 'true';
     process.env.RESEND_API_KEY = 're_test_dummy_key';

@@ -1,60 +1,10 @@
-import nodemailer from 'nodemailer';
-import Mailgen from 'mailgen';
-
-let transporter = null;
-let transporterKey = '';
-
 const sanitizeHeaderValue = (value = '') =>
   String(value).replace(/[\r\n]+/g, ' ').trim();
 
 export const getDefaultFromAddress = () => {
   if (process.env.EMAIL_FROM) return sanitizeHeaderValue(process.env.EMAIL_FROM);
   if (process.env.RESEND_API_KEY) return 'Homexa <onboarding@resend.dev>';
-  if (process.env.SMTP_USER && process.env.SMTP_USER.includes('@')) {
-    return `Homexa <${sanitizeHeaderValue(process.env.SMTP_USER)}>`;
-  }
   return 'Homexa <noreply@homexa.com>';
-};
-
-export const getTransporter = () => {
-  const host = process.env.SMTP_HOST;
-  const user = process.env.SMTP_USER;
-  const pass = process.env.SMTP_PASS;
-  const port = parseInt(process.env.SMTP_PORT, 10) || 587;
-  const secure = process.env.SMTP_SECURE === 'true' || port === 465;
-
-  if (!host || !user || !pass) {
-    console.log('⚠️ SMTP not configured - emails will be logged to console');
-    return null;
-  }
-
-  const nextKey = `${host}:${port}:${secure}:${user}`;
-  if (transporter && transporterKey === nextKey) return transporter;
-
-  transporter = nodemailer.createTransport({
-    host,
-    port,
-    secure,
-    auth: { user, pass },
-    connectionTimeout: 6000,
-    greetingTimeout: 6000,
-    socketTimeout: 8000
-  });
-  transporterKey = nextKey;
-
-  return transporter;
-};
-
-export const getMailGenerator = () => {
-  return new Mailgen({
-    theme: 'default',
-    product: {
-      name: 'Homexa',
-      link: process.env.FRONTEND_URL || 'http://localhost:5173',
-      logo: 'https://img.icons8.com/fluency/96/home--v1.png',
-      copyright: '© 2026 Homexa. All rights reserved.'
-    }
-  });
 };
 
 const sendViaResend = async ({ from, to, subject, html, text, replyTo }) => {
@@ -112,38 +62,12 @@ export const sendEmail = async ({ to, subject, html, text, replyTo }) => {
     return { messageId: `test_${Date.now()}`, mocked: true };
   }
 
-  // Prefer HTTPS email API (works on Render free tier where outbound SMTP ports are blocked)
   if (process.env.RESEND_API_KEY) {
     return sendViaResend({ from, to, subject: cleanSubject, html, text, replyTo: cleanReplyTo });
   }
 
-  const mailTransporter = getTransporter();
-
-  if (!mailTransporter) {
-    console.log(`\n📧 [MOCK EMAIL] To: ${to}\nSubject: ${cleanSubject}\n${text || html?.substring(0, 500)}\n`);
-    return { messageId: `mock_${Date.now()}`, mocked: true };
-  }
-
-  try {
-    const mailOptions = {
-      from,
-      to,
-      subject: cleanSubject,
-      html,
-      text
-    };
-    if (cleanReplyTo) {
-      mailOptions.replyTo = cleanReplyTo;
-    }
-
-    const info = await mailTransporter.sendMail(mailOptions);
-    console.log(`📧 Email sent via SMTP: ${info.messageId}`);
-    return { ...info, provider: 'smtp' };
-  } catch (error) {
-    console.error('Email send error:', { code: error.code, message: error.message });
-    console.log(`📧 [FALLBACK LOG] Email to ${to}: ${cleanSubject}`);
-    return { messageId: `fallback_${Date.now()}`, error: error.message, failed: true, provider: 'smtp' };
-  }
+  console.log(`\n📧 [MOCK EMAIL] To: ${to}\nSubject: ${cleanSubject}\n${text || html?.substring(0, 500)}\n`);
+  return { messageId: `mock_${Date.now()}`, mocked: true };
 };
 
-export default { getTransporter, getMailGenerator, sendEmail };
+export default { getDefaultFromAddress, sendEmail };

@@ -172,7 +172,6 @@ const renderHomexaEmail = ({
 
 export const getSupportRecipientEmail = () => {
   if (isValidEmail(process.env.CONTACT_EMAIL)) return process.env.CONTACT_EMAIL.trim();
-  if (isValidEmail(process.env.SMTP_USER)) return process.env.SMTP_USER.trim();
   return DEFAULT_SUPPORT_EMAIL;
 };
 

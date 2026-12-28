@@ -1,7 +1,7 @@
 import jwt from 'jsonwebtoken';
 import User from '../models/User.js';
 
-export const ACCESS_TOKEN_EXPIRE = () => process.env.JWT_ACCESS_EXPIRE || process.env.JWT_EXPIRE || '15m';
+export const ACCESS_TOKEN_EXPIRE = () => process.env.JWT_ACCESS_EXPIRE || '15m';
 
 export const protect = async (req, res, next) => {
   try {
