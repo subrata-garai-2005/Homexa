@@ -22,7 +22,8 @@ fs.cpSync('frontend/dist', 'dist', { recursive: true });
 console.log('⚙️  Copying _worker.js into dist for Cloudflare Pages Worker routing...');
 fs.copyFileSync('deploy/worker.js', 'dist/_worker.js');
 
-// Prevent Cloudflare Workers Static Assets (`wrangler deploy`) from uploading `_worker.js` as a public asset
-fs.writeFileSync('dist/.assetsignore', '_worker.js\n', 'utf8');
+// Prevent Cloudflare Workers Static Assets (`wrangler deploy`) from uploading `_worker.js` or validating Pages-only `_redirects`
+// (SPA fallback & 301 redirects are handled inside `deploy/worker.js` with `run_worker_first: true`)
+fs.writeFileSync('dist/.assetsignore', '_worker.js\n_redirects\n', 'utf8');
 
 console.log('✅ Build completed successfully for Cloudflare Pages / Workers!');
