@@ -75,7 +75,7 @@ export const refreshAccessToken = async (httpClient = api) => {
 
   refreshPromise = (async () => {
     try {
-      const res = await httpClient.post('/auth/refresh', null, {
+      const res = await httpClient.post('/auth/refresh', {}, {
         _skipAuthRefresh: true,
         withCredentials: true
       });

@@ -47,7 +47,7 @@ export const restoreSession = createAsyncThunk('auth/restoreSession', async (_, 
     return { restored: false, user: null };
   }
   try {
-    const res = await api.post('/auth/refresh', null, { _skipAuthRefresh: true, withCredentials: true });
+    const res = await api.post('/auth/refresh', {}, { _skipAuthRefresh: true, withCredentials: true });
     const token = res.data?.accessToken || res.data?.token;
     if (!token || !res.data?.user) {
       throw new Error('Invalid session response');
@@ -70,7 +70,7 @@ export const restoreSession = createAsyncThunk('auth/restoreSession', async (_, 
 
 export const logoutUser = createAsyncThunk('auth/logoutUser', async () => {
   try {
-    await api.post('/auth/logout', null, { _skipAuthRefresh: true, withCredentials: true });
+    await api.post('/auth/logout', {}, { _skipAuthRefresh: true, withCredentials: true });
   } catch {
     // Always clear local session even if network fails
   } finally {
