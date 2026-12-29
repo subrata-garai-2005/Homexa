@@ -30,7 +30,7 @@ const BookingCard = ({ booking, isHost = false }) => {
       <div className="flex flex-col md:flex-row">
         <div className="md:w-48 h-48 md:h-auto relative shrink-0 bg-[#efe9df] dark:bg-[#262421] overflow-hidden">
           <img
-            src={extractImageUrl(property?.images?.[0], fallbackImg)}
+            src={extractImageUrl(property?.images?.[0], fallbackImg, { width: 600, quality: 76 })}
             onError={handleImageFallback(fallbackImg)}
             alt={getListingImageAlt(property, 0, 'booked stay')}
             loading="lazy"

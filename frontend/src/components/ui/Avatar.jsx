@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { getInitials, isSafeImageUrl } from '../../utils/media';
+import { getInitials, extractImageUrl, isSafeImageUrl } from '../../utils/media';
 
 const Avatar = ({
   src = '',
@@ -11,15 +11,18 @@ const Avatar = ({
 }) => {
   const candidate = typeof src === 'string' ? src.trim() : '';
   const isValid = Boolean(candidate) && isSafeImageUrl(candidate, { allowLocalAsset: false });
+  const optimizedSrc = isValid
+    ? extractImageUrl(candidate, '', { allowLocalAsset: false, width: 160, quality: 80 })
+    : '';
   const [failedSrc, setFailedSrc] = useState('');
 
-  if (isValid && failedSrc !== candidate) {
+  if (isValid && optimizedSrc && failedSrc !== optimizedSrc) {
     return (
       <img
-        src={candidate}
+        src={optimizedSrc}
         alt={alt || `${name} avatar`}
         referrerPolicy="no-referrer"
-        onError={() => setFailedSrc(candidate)}
+        onError={() => setFailedSrc(optimizedSrc)}
         className={className}
       />
     );

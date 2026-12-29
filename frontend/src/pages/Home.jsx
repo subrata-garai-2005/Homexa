@@ -52,7 +52,7 @@ const features = [
 
 const Home = () => {
   const dispatch = useDispatch();
-  const { properties, loading, isPreview } = useSelector(s => s.properties);
+  const { properties, loading, isPreview, hasSamplePreviews } = useSelector(s => s.properties);
   const { user } = useSelector(s => s.auth);
   const isHostOrAdmin = Boolean(user && (user.role === 'admin' || user.role === 'host' || user.isHost));
 
@@ -146,9 +146,11 @@ const Home = () => {
           </Link>
         </Reveal>
 
-        {isPreview && !loading && properties.length > 0 && (
+        {(isPreview || hasSamplePreviews) && !loading && properties.length > 0 && (
           <div className="mb-6 rounded-xl border border-amber-200 dark:border-amber-800/70 bg-amber-50 dark:bg-amber-950/35 px-4 py-3 text-sm text-amber-800 dark:text-amber-300">
-            Showing curated sample preview stays. Live host listings appear here automatically for instant booking once published.
+            {isPreview
+              ? 'Showing curated sample preview stays. Live host listings appear here automatically for instant booking once published.'
+              : 'Live host listings appear first, alongside curated sample preview stays while more homes are verified.'}
           </div>
         )}
 

@@ -46,7 +46,7 @@ const amenityIcons = {
   default: FiCheck
 };
 
-const getImageUrl = (img) => extractImageUrl(img, '');
+const getImageUrl = (img, opts = { width: 1200, quality: 80 }) => extractImageUrl(img, '', opts);
 
 const normalizeAmenity = (amenity) => {
   if (typeof amenity === 'string') {
@@ -1401,7 +1401,7 @@ const PropertyDetails = () => {
               {/* Property Preview Card */}
               <div className="flex gap-3.5 p-3 rounded-xl bg-gray-50 dark:bg-gray-800/70 border border-gray-200 dark:border-gray-700 mb-5 items-center">
                 <img
-                  src={getImageUrl(images[0]) || getFallbackImageByKey(property._id)}
+                  src={getImageUrl(images[0], { width: 240, quality: 74 }) || getFallbackImageByKey(property._id)}
                   onError={handleImageFallback(getFallbackImageByKey(property._id))}
                   alt={getListingImageAlt(property, 0, 'share preview')}
                   className="w-16 h-16 rounded-lg object-cover shrink-0"

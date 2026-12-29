@@ -118,7 +118,7 @@ const PhotoLightbox = ({ images = [], initialIndex = 0, isOpen, onClose, title =
   };
 
   const currentImage = total > 0
-    ? extractImageUrl(safeImages[activeIndex], LOCAL_MEDIA.defaultStay)
+    ? extractImageUrl(safeImages[activeIndex], LOCAL_MEDIA.defaultStay, { width: 1400, quality: 82 })
     : '';
   const safeTitle = String(title || 'Property').trim();
 
@@ -224,7 +224,7 @@ const PhotoLightbox = ({ images = [], initialIndex = 0, isOpen, onClose, title =
             >
               {safeImages.map((img, i) => {
                 const thumbRaw = img && typeof img === 'object' ? (img.thumbnailUrl || img.url) : img;
-                const thumb = extractImageUrl(thumbRaw, LOCAL_MEDIA.defaultStay);
+                const thumb = extractImageUrl(thumbRaw, LOCAL_MEDIA.defaultStay, { width: 160, quality: 70 });
                 const isActive = i === activeIndex;
                 return (
                   <button

@@ -5,6 +5,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
   isSafeImageUrl,
+  optimizeImageKitUrl,
   extractImageUrl,
   validateImageFile,
   handleImageFallback,
@@ -95,4 +96,24 @@ test('140-image catalog manifest defines 7 categories x 4 listings x 5 unique SE
     }
   }
   assert.equal(allFileNames.size, 140);
+});
+
+test('optimizeImageKitUrl appends WebP resize transform only for ik.imagekit.io URLs without existing tr', () => {
+  const rawIk = 'https://ik.imagekit.io/nbdqh0wmzu/homexa/properties/sample_0';
+  assert.equal(
+    optimizeImageKitUrl(rawIk, { width: 800, quality: 78 }),
+    'https://ik.imagekit.io/nbdqh0wmzu/homexa/properties/sample_0?tr=w-800%2Cq-78%2Cf-webp'
+  );
+  assert.equal(
+    extractImageUrl({ url: rawIk }, '/assets/stays/fallback.jpg', { width: 800, quality: 78 }),
+    'https://ik.imagekit.io/nbdqh0wmzu/homexa/properties/sample_0?tr=w-800%2Cq-78%2Cf-webp'
+  );
+  assert.equal(
+    optimizeImageKitUrl('https://ik.imagekit.io/nbdqh0wmzu/tr:n-ik_ml_thumbnail/sample_0', { width: 800 }),
+    'https://ik.imagekit.io/nbdqh0wmzu/tr:n-ik_ml_thumbnail/sample_0'
+  );
+  assert.equal(
+    optimizeImageKitUrl('/assets/stays/goa-infinity-villa.webp', { width: 800 }),
+    '/assets/stays/goa-infinity-villa.webp'
+  );
 });

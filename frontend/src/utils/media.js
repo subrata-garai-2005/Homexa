@@ -81,15 +81,41 @@ export const isSafeImageUrl = (value, { allowLocalAsset = true } = {}) => {
 };
 
 /**
+ * Append ImageKit on-the-fly resize & WebP transforms so huge 5MB+ raw host uploads
+ * load as fast ~60-200 KB WebP images without modifying stored database URLs.
+ */
+export const optimizeImageKitUrl = (url, { width, quality = 78 } = {}) => {
+  if (!url || !width) return url;
+  try {
+    const parsed = new URL(url);
+    if (parsed.protocol !== 'https:' || parsed.hostname !== 'ik.imagekit.io') {
+      return url;
+    }
+    if (parsed.pathname.includes('/tr:') || parsed.searchParams.has('tr')) {
+      return url;
+    }
+    const safeWidth = Math.min(Math.max(Math.floor(Number(width)), 80), 2000);
+    const safeQuality = Math.min(Math.max(Math.floor(Number(quality)), 40), 92);
+    parsed.searchParams.set('tr', `w-${safeWidth},q-${safeQuality},f-webp`);
+    return parsed.toString();
+  } catch {
+    return url;
+  }
+};
+
+/**
  * Safely extract a validated image URL from either a string or an { url } object.
  * Guarantees "[object Object]" and unsafe URL schemes are never returned.
+ * Optionally applies ImageKit resize/WebP transforms when `options.width` is provided.
  */
 export const extractImageUrl = (raw, fallback = LOCAL_MEDIA.defaultStay, options = undefined) => {
   const candidate = typeof raw === 'string'
     ? raw
     : (raw && typeof raw === 'object' && typeof raw.url === 'string' ? raw.url : '');
   const trimmed = candidate.trim();
-  if (isSafeImageUrl(trimmed, options)) return trimmed;
+  if (isSafeImageUrl(trimmed, options)) {
+    return options?.width ? optimizeImageKitUrl(trimmed, options) : trimmed;
+  }
   return fallback;
 };
 

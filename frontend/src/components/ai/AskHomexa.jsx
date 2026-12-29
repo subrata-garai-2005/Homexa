@@ -626,7 +626,7 @@ const AskHomexa = () => {
                                   >
                                     <div className="w-12 h-12 rounded-lg overflow-hidden shrink-0 bg-[#efe9df] dark:bg-[#262421]">
                                       <img
-                                        src={extractImageUrl(prop.image, LOCAL_MEDIA.defaultStay)}
+                                        src={extractImageUrl(prop.image, LOCAL_MEDIA.defaultStay, { width: 240, quality: 74 })}
                                         onError={handleImageFallback(LOCAL_MEDIA.defaultStay)}
                                         alt={`${prop.title || 'Stay'}${prop.city ? ` in ${prop.city}` : ''} — recommended stay`}
                                         loading="lazy"

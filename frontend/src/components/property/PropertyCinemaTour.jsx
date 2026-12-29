@@ -23,7 +23,7 @@ const CAMERA_PRESETS = [
 ];
 
 const getSlideUrl = (img, fallback) =>
-  extractImageUrl(img, fallback || LOCAL_MEDIA.defaultStay);
+  extractImageUrl(img, fallback || LOCAL_MEDIA.defaultStay, { width: 1400, quality: 80 });
 
 const prefersReducedMotion = () =>
   typeof window !== 'undefined' &&

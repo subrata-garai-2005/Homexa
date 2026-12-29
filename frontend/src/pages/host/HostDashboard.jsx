@@ -283,7 +283,7 @@ const HostDashboard = () => {
             <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
               {hostProperties.map(property => {
                 const fallbackImg = getFallbackImageByKey(property._id || property.title);
-                const coverUrl = extractImageUrl(property.images?.[0], fallbackImg);
+                const coverUrl = extractImageUrl(property.images?.[0], fallbackImg, { width: 600, quality: 76 });
                 const approval = property.approvalStatus || 'approved';
                 return (
                   <TiltCard3D key={property._id} maxTilt={3.2} glareOpacity={0.1} roundedClass="rounded-2xl" className="h-full">
@@ -366,7 +366,7 @@ const HostDashboard = () => {
                     <div className="flex gap-4">
                       <div className="w-20 h-20 rounded-lg overflow-hidden shrink-0 bg-[#efe9df] dark:bg-[#262421]">
                         <img
-                          src={extractImageUrl(booking.property?.images?.[0], fallbackImg)}
+                          src={extractImageUrl(booking.property?.images?.[0], fallbackImg, { width: 320, quality: 74 })}
                           onError={handleImageFallback(fallbackImg)}
                           alt={getListingImageAlt(booking.property, 0, 'reservation')}
                           loading="lazy"

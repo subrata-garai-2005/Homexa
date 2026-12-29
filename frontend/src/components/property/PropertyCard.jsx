@@ -25,7 +25,7 @@ const PropertyCard = ({ property, onWishlistToggle }) => {
   const fallbackImg = getFallbackImageByKey(property?._id || property?.title);
   const images = (property.images?.length ? property.images : [{ url: fallbackImg }])
     .slice(0, MAX_SLIDES)
-    .map((img) => extractImageUrl(img, fallbackImg));
+    .map((img) => extractImageUrl(img, fallbackImg, { width: 800, quality: 78 }));
 
   const [index, setIndex] = useState(0);
   const [loaded, setLoaded] = useState({});

@@ -14,7 +14,7 @@ const PropertyMap = lazy(() => import('../../components/map/PropertyMap'));
 
 const Properties = () => {
   const dispatch = useDispatch();
-  const { properties, loading, pagination, filters, isPreview } = useSelector(s => s.properties);
+  const { properties, loading, pagination, filters, isPreview, hasSamplePreviews } = useSelector(s => s.properties);
   const [searchParams, setSearchParams] = useSearchParams();
   const [viewMode, setViewMode] = useState('grid'); // grid | map
 
@@ -152,7 +152,7 @@ const Properties = () => {
         <div className="flex justify-between items-center mb-6">
           <div>
             <h1 className="font-display text-2xl font-medium text-[#1f1b16] dark:text-[#efe9de] tabular-nums">
-              {pagination?.total ? `${pagination.total} stays` : 'Stays'} {filters.city ? `in ${filters.city}` : ''}
+              {pagination?.total ? `${pagination.total} ${pagination.total === 1 ? 'stay' : 'stays'}` : 'Stays'} {filters.city ? `in ${filters.city}` : ''}
             </h1>
             <p className="text-sm text-[#5e554a] dark:text-[#aaa398] mt-1 capitalize">
               {filters.propertyType !== 'all' ? `${filters.propertyType} • ` : ''}{filters.city || 'All destinations'}
@@ -200,9 +200,11 @@ const Properties = () => {
           </div>
         </div>
 
-        {isPreview && !loading && properties.length > 0 && (
+        {(isPreview || hasSamplePreviews) && !loading && properties.length > 0 && (
           <div className="mb-6 rounded-xl border border-amber-200 dark:border-amber-800/70 bg-amber-50 dark:bg-amber-950/35 px-4 py-3 text-sm text-amber-800 dark:text-amber-300">
-            Showing curated sample preview stays. Live host listings appear here automatically for instant booking once published.
+            {isPreview
+              ? 'Showing curated sample preview stays for this view. Live host listings appear first for instant booking as soon as they are published.'
+              : 'Live host listings appear first, alongside curated sample preview stays while more homes are verified.'}
           </div>
         )}
 

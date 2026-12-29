@@ -174,7 +174,7 @@ const PropertyMap = ({ properties = [], center = [20.5937, 78.9629], zoom = 5, h
               <div className="w-[260px]">
                 <div className="group relative h-32 rounded-lg overflow-hidden mb-3 bg-[#efe9df]">
                   <img
-                    src={extractImageUrl(property.images?.[0], getFallbackImageByKey(property._id))}
+                    src={extractImageUrl(property.images?.[0], getFallbackImageByKey(property._id), { width: 600, quality: 76 })}
                     onError={handleImageFallback(getFallbackImageByKey(property._id))}
                     alt={getListingImageAlt(property, 0, 'map preview')}
                     loading="lazy"

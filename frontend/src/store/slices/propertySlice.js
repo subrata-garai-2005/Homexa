@@ -153,23 +153,67 @@ export const fetchProperties = createAsyncThunk('properties/fetchAll', async (pa
     try {
       const res = await api.get('/properties', { params });
       if (res.data && Array.isArray(res.data.properties)) {
-        const hasNoFilters =
-          !params.city &&
-          (!params.propertyType || params.propertyType === 'all') &&
-          !params.search &&
-          !params.minPrice &&
-          !params.maxPrice &&
-          !params.bedrooms &&
-          (!params.amenities || params.amenities.length === 0);
+        const page = Math.max(1, Number(params.page) || 1);
+        const limit = Math.max(1, Number(params.limit) || 12);
+        const hasSearchOrStrictFilter = Boolean(
+          params.search ||
+          params.minPrice ||
+          params.maxPrice ||
+          params.bedrooms ||
+          (params.amenities && params.amenities.length > 0)
+        );
+        const hasBrowseFilter = Boolean(
+          params.city || (params.propertyType && params.propertyType !== 'all')
+        );
+        const hasNoFilters = !hasSearchOrStrictFilter && !hasBrowseFilter;
+        const liveProps = res.data.properties;
+        const liveTotal = res.data.pagination?.total ?? liveProps.length;
 
-        if (res.data.properties.length === 0 && hasNoFilters) {
+        if (liveProps.length === 0 && hasNoFilters && page === 1) {
           return filterMockStays(params);
         }
 
-        const normalized = { ...res.data, isPreview: false };
-        if (res.data.properties.length > 0) {
+        // If a category/destination pill has zero live listings yet, show matching curated preview stays
+        if (liveProps.length === 0 && !hasSearchOrStrictFilter && hasBrowseFilter && page === 1) {
+          const previewMatches = filterMockStays(params);
+          if (previewMatches.properties.length > 0) {
+            return { ...previewMatches, hasSamplePreviews: true };
+          }
+        }
+
+        // Keep live listings first and pad sparse unfiltered catalogs with clearly labeled sample previews
+        if (hasNoFilters && page === 1 && liveProps.length > 0 && liveTotal <= liveProps.length && liveProps.length < Math.min(limit, 8)) {
+          const liveTitles = new Set(liveProps.map((p) => String(p.title || '').trim().toLowerCase()));
+          const fillerLimit = Math.min(limit, 12) - liveProps.length;
+          const fillers = RANDOM_STAYS
+            .filter((s) => !liveTitles.has(String(s.title || '').trim().toLowerCase()))
+            .slice(0, Math.max(0, fillerLimit))
+            .map((s) => ({ ...s, isPreview: true }));
+          if (fillers.length > 0) {
+            const merged = [...liveProps, ...fillers];
+            const enriched = {
+              ...res.data,
+              isPreview: false,
+              hasSamplePreviews: true,
+              properties: merged,
+              pagination: {
+                ...(res.data.pagination || {}),
+                total: merged.length,
+                page: 1,
+                pages: 1,
+                limit
+              }
+            };
+            propertiesQueryCache.set(cacheKey, { ts: Date.now(), data: enriched });
+            writeCachedPropertiesToStorage(liveProps);
+            return enriched;
+          }
+        }
+
+        const normalized = { ...res.data, isPreview: false, hasSamplePreviews: false };
+        if (liveProps.length > 0) {
           propertiesQueryCache.set(cacheKey, { ts: Date.now(), data: normalized });
-          writeCachedPropertiesToStorage(res.data.properties);
+          writeCachedPropertiesToStorage(liveProps);
         }
         return normalized;
       }
@@ -295,6 +339,7 @@ const propertySlice = createSlice({
     selectedProperty: null,
     pagination: null,
     isPreview: false,
+    hasSamplePreviews: false,
     loading: false,
     detailLoading: false,
     error: null,
@@ -340,6 +385,7 @@ const propertySlice = createSlice({
         state.properties = action.payload?.properties || [];
         state.pagination = action.payload?.pagination || null;
         state.isPreview = Boolean(action.payload?.isPreview);
+        state.hasSamplePreviews = Boolean(action.payload?.hasSamplePreviews);
       })
       .addCase(fetchProperties.rejected, (state, action) => { state.loading = false; state.error = action.payload; })
 
