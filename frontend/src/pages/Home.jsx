@@ -53,6 +53,8 @@ const features = [
 const Home = () => {
   const dispatch = useDispatch();
   const { properties, loading, isPreview } = useSelector(s => s.properties);
+  const { user } = useSelector(s => s.auth);
+  const isHostOrAdmin = Boolean(user && (user.role === 'admin' || user.role === 'host' || user.isHost));
 
   useEffect(() => {
     dispatch(fetchProperties({ limit: 8 }));
@@ -146,7 +148,7 @@ const Home = () => {
 
         {isPreview && !loading && properties.length > 0 && (
           <div className="mb-6 rounded-xl border border-amber-200 dark:border-amber-800/70 bg-amber-50 dark:bg-amber-950/35 px-4 py-3 text-sm text-amber-800 dark:text-amber-300">
-            Showing offline sample preview stays. Connect to the live backend to browse and book real listings.
+            Showing curated sample preview stays. Live host listings appear here automatically for instant booking once published.
           </div>
         )}
 
@@ -276,7 +278,7 @@ const Home = () => {
                   View pricing
                 </Link>
                 <Link
-                  to="/host/new"
+                  to={isHostOrAdmin ? '/host/new' : '/signup'}
                   id="cta-start-hosting"
                   className="bg-[#efe9de] text-[#1f1b16] hover:bg-white px-5 py-3 rounded-[10px] font-medium transition-colors inline-flex items-center gap-2 text-sm"
                 >

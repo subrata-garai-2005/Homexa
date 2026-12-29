@@ -202,7 +202,7 @@ const Properties = () => {
 
         {isPreview && !loading && properties.length > 0 && (
           <div className="mb-6 rounded-xl border border-amber-200 dark:border-amber-800/70 bg-amber-50 dark:bg-amber-950/35 px-4 py-3 text-sm text-amber-800 dark:text-amber-300">
-            Showing offline sample previews because live listings could not be loaded right now. Bookings are enabled once live stays load.
+            Showing curated sample preview stays. Live host listings appear here automatically for instant booking once published.
           </div>
         )}
 

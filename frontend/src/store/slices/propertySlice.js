@@ -153,6 +153,19 @@ export const fetchProperties = createAsyncThunk('properties/fetchAll', async (pa
     try {
       const res = await api.get('/properties', { params });
       if (res.data && Array.isArray(res.data.properties)) {
+        const hasNoFilters =
+          !params.city &&
+          (!params.propertyType || params.propertyType === 'all') &&
+          !params.search &&
+          !params.minPrice &&
+          !params.maxPrice &&
+          !params.bedrooms &&
+          (!params.amenities || params.amenities.length === 0);
+
+        if (res.data.properties.length === 0 && hasNoFilters) {
+          return filterMockStays(params);
+        }
+
         const normalized = { ...res.data, isPreview: false };
         if (res.data.properties.length > 0) {
           propertiesQueryCache.set(cacheKey, { ts: Date.now(), data: normalized });

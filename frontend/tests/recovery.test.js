@@ -389,3 +389,27 @@ test('Wake-up resilience: GET retries multiple sequential 429s and login retries
   await assert.rejects(client.post('/auth/login', { mode: 'app_limiter' }));
   assert.equal(loginAppCalls, 1);
 });
+
+test('fetchProperties shows 10 curated preview stays when unfiltered DB is empty, and keeps [] for unmatched filters', async () => {
+  const origAdapter = api.defaults.adapter;
+  api.defaults.adapter = async (config) => ({
+    status: 200,
+    data: { success: true, properties: [], pagination: { total: 0, page: 1, pages: 1, limit: 12 } },
+    headers: {},
+    config
+  });
+  try {
+    const { fetchProperties, invalidatePropertiesCache } = await import('../src/store/slices/propertySlice.js');
+    invalidatePropertiesCache();
+    const unfiltered = await fetchProperties({ limit: 12 })(() => {}, () => ({}), undefined);
+    assert.equal(unfiltered.payload.isPreview, true);
+    assert.equal(unfiltered.payload.properties.length, 10);
+    assert.ok(unfiltered.payload.properties.every(p => p.images?.[0]?.url?.startsWith('/assets/stays/')));
+
+    const filtered = await fetchProperties({ search: 'zzznomatch', limit: 12 })(() => {}, () => ({}), undefined);
+    assert.equal(filtered.payload.isPreview, false);
+    assert.equal(filtered.payload.properties.length, 0);
+  } finally {
+    api.defaults.adapter = origAdapter;
+  }
+});
