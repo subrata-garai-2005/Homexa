@@ -40,6 +40,7 @@ import {
 import { register, login, updatePayoutDetails } from '../src/controllers/authController.js';
 import { protect, authorizeRoles, authorizeHost, authorizeAdmin } from '../src/middleware/auth.js';
 import { validatePayoutDetailsPayload, validateRegisterPayload } from '../src/validators/authValidator.js';
+import { bootstrapAdmin } from '../src/utils/bootstrapAdmin.js';
 import jwt from 'jsonwebtoken';
 import propertyRoutes from '../src/routes/propertyRoutes.js';
 import bookingRoutes from '../src/routes/bookingRoutes.js';
@@ -663,5 +664,59 @@ test('Admin controls: property approval, block/unblock revokes tokens, delete gu
     User.findById = origUserFindById;
     Property.findById = origPropFindById;
     RefreshToken.updateMany = origUpdateMany;
+  }
+});
+
+test('bootstrapAdmin skips when unconfigured, creates missing admin, and syncs password only when enabled', async () => {
+  const skipped = await bootstrapAdmin({ env: {} });
+  assert.equal(skipped.status, 'skipped');
+
+  const origFindOne = User.findOne;
+  const origCreate = User.create;
+  let createdDoc = null;
+  let existingUser = null;
+
+  User.findOne = () => ({ select: async () => existingUser });
+  User.create = async (doc) => {
+    createdDoc = doc;
+    return { ...doc, _id: new mongoose.Types.ObjectId() };
+  };
+
+  try {
+    const created = await bootstrapAdmin({
+      env: { ADMIN_NAME: 'Site Owner', ADMIN_EMAIL: 'Owner@Example.com', ADMIN_PASSWORD: 'StrongPassword@123' }
+    });
+    assert.equal(created.status, 'created');
+    assert.equal(createdDoc.email, 'owner@example.com');
+    assert.equal(createdDoc.role, 'admin');
+    assert.equal(createdDoc.isHost, true);
+    assert.equal(createdDoc.isBlocked, false);
+
+    existingUser = {
+      email: 'owner@example.com',
+      name: 'Site Owner',
+      role: 'guest',
+      isHost: false,
+      isBlocked: true,
+      hostVerified: false,
+      password: 'old',
+      comparePassword: async () => false,
+      save: async function () { this._saved = true; }
+    };
+
+    const upgraded = await bootstrapAdmin({
+      env: { ADMIN_EMAIL: 'owner@example.com', ADMIN_PASSWORD: 'NewPassword@123' },
+      forcePasswordSync: true
+    });
+    assert.equal(upgraded.status, 'updated');
+    assert.equal(existingUser.role, 'admin');
+    assert.equal(existingUser.isHost, true);
+    assert.equal(existingUser.isBlocked, false);
+    assert.equal(existingUser.hostVerified, true);
+    assert.equal(existingUser.password, 'NewPassword@123');
+    assert.equal(existingUser._saved, true);
+  } finally {
+    User.findOne = origFindOne;
+    User.create = origCreate;
   }
 });

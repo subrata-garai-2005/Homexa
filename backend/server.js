@@ -37,6 +37,7 @@ import { apiLimiter } from './src/middleware/rateLimiter.js';
 import { requestContext, securityHeaders, requestTimeout, validateStartupEnv } from './src/middleware/security.js';
 import { logger } from './src/utils/logger.js';
 import { sendAlert } from './src/utils/monitor.js';
+import { bootstrapAdmin } from './src/utils/bootstrapAdmin.js';
 
 const app = express();
 const PORT = process.env.PORT || 5000;
@@ -369,6 +370,11 @@ let serverInstance = null;
 export const startServer = async () => {
   validateStartupEnv();
   await connectDB();
+  if (mongoose.connection.readyState === 1) {
+    await bootstrapAdmin().catch((err) => {
+      logger.warn('Admin bootstrap failed during startup', { errMessage: err.message });
+    });
+  }
 
   serverInstance = app.listen(PORT, '0.0.0.0', () => {
     logger.info('Homexa Backend Started', {
