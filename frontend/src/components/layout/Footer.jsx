@@ -3,7 +3,8 @@ import { useSelector } from 'react-redux';
 import { FiGithub, FiTwitter, FiInstagram } from 'react-icons/fi';
 
 const Footer = () => {
-  const { isAuthenticated } = useSelector(s => s.auth);
+  const { isAuthenticated, user } = useSelector(s => s.auth);
+  const isHost = Boolean(user && (user.isHost || user.role === 'host' || user.role === 'admin'));
   return (
     <footer className="bg-[#fdfbf7] dark:bg-[#1c1a18] border-t border-[#1f1b16]/10 dark:border-[#efe9de]/10 mt-16 transition-colors">
       <div className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 py-12">
@@ -39,9 +40,11 @@ const Footer = () => {
             </p>
             {isAuthenticated ? (
               <ul className="space-y-2 text-sm text-[#5e554a] dark:text-[#aaa398]">
-                <li><Link to="/dashboard" className="hover:text-[#1f1b16] dark:hover:text-[#efe9de]">User dashboard</Link></li>
-                <li><Link to="/bookings" className="hover:text-[#1f1b16] dark:hover:text-[#efe9de]">My trips</Link></li>
-                <li><Link to="/host" className="hover:text-[#1f1b16] dark:hover:text-[#efe9de]">Host dashboard</Link></li>
+                <li><Link to="/my-bookings" className="hover:text-[#1f1b16] dark:hover:text-[#efe9de]">My bookings</Link></li>
+                <li><Link to="/wishlist" className="hover:text-[#1f1b16] dark:hover:text-[#efe9de]">Wishlist</Link></li>
+                {isHost && (
+                  <li><Link to="/host/dashboard" className="hover:text-[#1f1b16] dark:hover:text-[#efe9de]">Host dashboard</Link></li>
+                )}
                 <li><Link to="/profile" className="hover:text-[#1f1b16] dark:hover:text-[#efe9de]">Profile &amp; settings</Link></li>
               </ul>
             ) : (

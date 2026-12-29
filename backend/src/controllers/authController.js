@@ -25,13 +25,14 @@ export { REFRESH_COOKIE_NAME, hashRefreshToken };
 
 export const register = async (req, res) => {
   try {
-    const { name, email, password, phone } = req.body || {};
+    const { name, email, password, phone, role } = req.body || {};
 
-    const validation = validateRegisterPayload({ name, email, password, phone });
+    const validation = validateRegisterPayload({ name, email, password, phone, role });
     if (!validation.valid) {
       return res.status(400).json({ success: false, message: validation.message });
     }
 
+    const assignedRole = role ? String(role).trim().toLowerCase() : 'guest';
     const trimmedEmail = email.trim().toLowerCase();
     const existing = await User.findOne({ email: trimmedEmail });
     if (existing) {
@@ -42,7 +43,10 @@ export const register = async (req, res) => {
       name: name.trim(),
       email: trimmedEmail,
       password,
-      phone: typeof phone === 'string' ? phone : ''
+      phone: typeof phone === 'string' ? phone : '',
+      role: assignedRole,
+      isHost: assignedRole === 'host',
+      isBlocked: false
     });
 
     sendWelcomeEmail(user).catch(err => logger.warn('Welcome email failed', { errMessage: err.message }));
@@ -87,6 +91,14 @@ export const login = async (req, res) => {
     const isMatch = await user.comparePassword(password);
     if (!isMatch) {
       return res.status(401).json({ success: false, message: 'Invalid credentials' });
+    }
+
+    if (user.isBlocked) {
+      return res.status(403).json({
+        success: false,
+        code: 'ACCOUNT_BLOCKED',
+        message: 'Your account has been blocked by an administrator.'
+      });
     }
 
     const session = await issueSession({ user, req, res });
@@ -181,6 +193,18 @@ export const refreshSession = async (req, res) => {
       });
     }
 
+    if (user.isBlocked) {
+      storedToken.revokedAt = new Date();
+      storedToken.revokedReason = 'user_blocked';
+      await storedToken.save();
+      clearRefreshCookie(req, res);
+      return res.status(403).json({
+        success: false,
+        code: 'ACCOUNT_BLOCKED',
+        message: 'Your account has been blocked by an administrator.'
+      });
+    }
+
     // Rotate refresh token within the same family
     const nextSession = await issueSession({ user, req, res, familyId: storedToken.familyId });
     storedToken.revokedAt = new Date();
@@ -246,6 +270,8 @@ export const getProfile = async (req, res) => {
     res.status(500).json({ success: false, message: 'Failed to fetch profile' });
   }
 };
+
+export const getMe = getProfile;
 
 export const updateProfile = async (req, res) => {
   try {

@@ -368,7 +368,7 @@ test('Cloudflare Worker strips CF-internal headers, serves stale edge cache on 4
   }
 });
 
-test('POST /api/properties allows non-host users and createProperty auto-promotes user to host', async () => {
+test('POST /api/properties enforces authorizeHost and submits host listings as pending approval', async () => {
   const postLayer = propertyRoutes.stack.find(
     (layer) => layer.route && layer.route.path === '/' && layer.route.methods.post
   );
@@ -376,31 +376,30 @@ test('POST /api/properties allows non-host users and createProperty auto-promote
   const routeMiddlewareFns = postLayer.route.stack.map((s) => s.handle);
   assert.equal(
     routeMiddlewareFns.includes(authorizeHost),
-    false,
-    'POST /api/properties must not gate first-time hosts behind authorizeHost'
+    true,
+    'POST /api/properties must enforce authorizeHost RBAC (guests get 403)'
   );
 
   const origCreate = Property.create;
-  let savedCount = 0;
+  let capturedDoc = null;
   try {
-    const fakeDoc = {
-      _id: 'prop-new-1',
-      title: 'Cozy Loft',
-      populate: async () => ({ _id: 'prop-new-1', title: 'Cozy Loft', host: { _id: 'u-1', name: 'Guest User' } })
+    Property.create = async (data) => {
+      capturedDoc = data;
+      return {
+        _id: 'prop-new-1',
+        ...data,
+        populate: async () => ({ _id: 'prop-new-1', ...data, host: { _id: 'h-1', name: 'Host User' } })
+      };
     };
-    Property.create = async () => fakeDoc;
 
     const req = {
       user: {
-        _id: 'u-1',
-        name: 'Guest User',
-        email: 'guest@example.com',
+        _id: 'h-1',
+        name: 'Host User',
+        email: 'host@example.com',
         avatar: '',
-        role: 'user',
-        isHost: false,
-        save: async () => {
-          savedCount++;
-        }
+        role: 'host',
+        isHost: true
       },
       body: {
         title: 'Cozy Loft',
@@ -429,12 +428,14 @@ test('POST /api/properties allows non-host users and createProperty auto-promote
 
     await createProperty(req, res);
     assert.equal(statusCode, 201);
-    assert.equal(req.user.isHost, true);
-    assert.equal(req.user.role, 'host');
-    assert.equal(savedCount, 1);
+    assert.equal(capturedDoc.approvalStatus, 'pending');
     assert.equal(payload.success, true);
-    assert.equal(payload.user.isHost, true);
-    assert.equal(payload.user.role, 'host');
+    assert.equal(payload.property.approvalStatus, 'pending');
+
+    // Admin listings are auto-approved
+    req.user.role = 'admin';
+    await createProperty(req, res);
+    assert.equal(capturedDoc.approvalStatus, 'approved');
   } finally {
     Property.create = origCreate;
   }
@@ -480,7 +481,7 @@ test('authorizeAdmin enforces admin role and validatePasswordChangePayload rejec
   authorizeAdmin({ user: { role: 'host' } }, res, () => { nextCalled = true; });
   assert.equal(nextCalled, false);
   assert.equal(statusCode, 403);
-  assert.match(jsonBody.message, /Administrator/i);
+  assert.match(jsonBody.message, /admin/i);
 
   authorizeAdmin({ user: { role: 'admin' } }, res, () => { nextCalled = true; });
   assert.equal(nextCalled, true);

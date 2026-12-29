@@ -3,7 +3,8 @@ import { Link } from 'react-router-dom';
 import { useSelector } from 'react-redux';
 import api from '../../api/axios';
 import { toast } from '../../utils/toast';
-import { FiDownload, FiSearch, FiShield, FiExternalLink, FiCheckCircle, FiTrash2 } from 'react-icons/fi';
+import NotFound from '../NotFound';
+import { FiDownload, FiSearch, FiExternalLink, FiCheckCircle, FiTrash2, FiSlash, FiCheck, FiX } from 'react-icons/fi';
 
 const PAYMENT_STATUS_STYLE = {
   paid: 'bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300',
@@ -21,8 +22,11 @@ const AdminDashboard = () => {
   const [users, setUsers] = useState([]);
   const [userQuery, setUserQuery] = useState('');
   const [roleFilter, setRoleFilter] = useState('all');
+  const [deletingUserId, setDeletingUserId] = useState(null);
   const [properties, setProperties] = useState([]);
   const [deletingPropId, setDeletingPropId] = useState(null);
+  const [rejectingPropId, setRejectingPropId] = useState(null);
+  const [propRejectReason, setPropRejectReason] = useState('');
   const [bookings, setBookings] = useState([]);
   const [contacts, setContacts] = useState([]);
   const [noteDrafts, setNoteDrafts] = useState({});
@@ -82,6 +86,45 @@ const AdminDashboard = () => {
     }
   };
 
+  const handleToggleBlockUser = async (userId, nextBlocked) => {
+    try {
+      const res = await api.patch(`/admin/users/${userId}/block`, { isBlocked: nextBlocked });
+      setUsers(prev => prev.map(u => (u._id === userId ? res.data.user : u)));
+      toast.success(res.data.message);
+    } catch (err) {
+      toast.error(err.response?.data?.message || 'Failed to update user status');
+    }
+  };
+
+  const handleDeleteUser = async (userId) => {
+    if (deletingUserId !== userId) {
+      setDeletingUserId(userId);
+      return;
+    }
+    setDeletingUserId(null);
+    try {
+      await api.delete(`/admin/users/${userId}`);
+      setUsers(prev => prev.filter(u => u._id !== userId));
+      toast.success('User deleted');
+    } catch (err) {
+      toast.error(err.response?.data?.message || 'Failed to delete user');
+    }
+  };
+
+  const handlePropertyApproval = async (propertyId, status, reason = '') => {
+    try {
+      const res = await api.patch(`/admin/properties/${propertyId}/approval`, { status, reason });
+      setProperties(prev =>
+        prev.map(p => (p._id === propertyId ? res.data.property : p))
+      );
+      setRejectingPropId(null);
+      setPropRejectReason('');
+      toast.success(res.data.message);
+    } catch (err) {
+      toast.error(err.response?.data?.message || 'Failed to update approval status');
+    }
+  };
+
   const handleToggleProperty = async (propertyId) => {
     try {
       const res = await api.patch(`/admin/properties/${propertyId}/toggle`);
@@ -101,7 +144,7 @@ const AdminDashboard = () => {
     }
     setDeletingPropId(null);
     try {
-      await api.delete(`/properties/${propertyId}`);
+      await api.delete(`/admin/properties/${propertyId}`);
       setProperties(prev => prev.filter(p => p._id !== propertyId));
       toast.success('Property deleted');
     } catch (err) {
@@ -147,23 +190,7 @@ const AdminDashboard = () => {
   };
 
   if (!isAdmin) {
-    return (
-      <div className="min-h-[70vh] flex items-center justify-center px-4">
-        <div className="card p-8 max-w-md text-center">
-          <div className="w-12 h-12 rounded-xl bg-[#efe9df] dark:bg-[#262421] flex items-center justify-center mx-auto mb-4 text-primary-500">
-            <FiShield className="w-6 h-6" />
-          </div>
-          <h1 className="font-display text-2xl font-medium text-[#1f1b16] dark:text-[#efe9de]">Admin access required</h1>
-          <p className="text-sm text-[#5e554a] dark:text-[#aaa398] mt-2">
-            This workspace is restricted to platform administrators.
-          </p>
-          <div className="mt-6 flex justify-center gap-3">
-            <Link to="/dashboard" className="btn-primary text-sm">Go to dashboard</Link>
-            <Link to="/" className="btn-secondary text-sm">Home</Link>
-          </div>
-        </div>
-      </div>
-    );
+    return <NotFound />;
   }
 
   const stats = overview?.stats || {};
@@ -206,12 +233,12 @@ const AdminDashboard = () => {
         {/* Stat cards */}
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
           {[
-            { label: 'Total users', value: stats.totalUsers ?? 0, meta: `${stats.hostUsers ?? 0} hosts • ${stats.verifiedHosts ?? 0} verified` },
-            { label: 'Properties', value: stats.totalProperties ?? 0, meta: `${stats.activeProperties ?? 0} active listings` },
+            { label: 'Total users', value: stats.totalUsers ?? 0, meta: `${stats.hostUsers ?? 0} hosts • ${stats.blockedUsers ?? 0} blocked` },
+            { label: 'Properties', value: stats.totalProperties ?? 0, meta: `${stats.approvedProperties ?? 0} approved • ${stats.pendingProperties ?? 0} pending` },
             { label: 'Bookings & refunds', value: stats.totalBookings ?? 0, meta: `${stats.refundPendingCount ?? 0} refunds pending` },
             { label: 'Confirmed revenue', value: `₹${(stats.totalRevenue ?? 0).toLocaleString('en-IN')}`, meta: `${stats.openContacts ?? 0} open complaints` }
           ].map(item => (
-            <div key={item.label} className="card p-5">
+            <div key={item.label} className="card p-5 bg-white/80 dark:bg-[#1c1a18]/75 backdrop-blur-md">
               <p className="text-xs text-[#7b7266] dark:text-[#8a847a]">{item.label}</p>
               <p className="text-2xl font-medium mt-2 text-[#1f1b16] dark:text-[#efe9de] tabular-nums">{item.value}</p>
               <p className="text-xs text-[#5e554a] dark:text-[#aaa398] mt-1 tabular-nums">{item.meta}</p>
@@ -349,13 +376,15 @@ const AdminDashboard = () => {
                         <th className="py-3 pr-4 font-medium">Name</th>
                         <th className="py-3 pr-4 font-medium">Email</th>
                         <th className="py-3 pr-4 font-medium">Role</th>
+                        <th className="py-3 pr-4 font-medium">Status</th>
                         <th className="py-3 pr-4 font-medium">Host verification</th>
-                        <th className="py-3 font-medium">Joined</th>
+                        <th className="py-3 font-medium">Actions</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-[#1f1b16]/10 dark:divide-[#efe9de]/10">
                       {filteredUsers.map(u => {
                         const isHostUser = u.role === 'host' || u.isHost;
+                        const isSelf = String(u._id) === String(user._id);
                         return (
                           <tr key={u._id}>
                             <td className="py-3 pr-4 font-medium text-[#1f1b16] dark:text-[#efe9de]">{u.name}</td>
@@ -364,13 +393,22 @@ const AdminDashboard = () => {
                               <select
                                 value={u.role}
                                 onChange={e => handleRoleChange(u._id, e.target.value)}
-                                disabled={String(u._id) === String(user._id)}
+                                disabled={isSelf}
                                 className="px-2.5 py-1 rounded-md border border-[#1f1b16]/15 dark:border-[#efe9de]/15 bg-[#fdfbf7] dark:bg-[#262421] text-xs font-medium cursor-pointer disabled:opacity-60"
                               >
                                 <option value="guest">guest</option>
                                 <option value="host">host</option>
                                 <option value="admin">admin</option>
                               </select>
+                            </td>
+                            <td className="py-3 pr-4">
+                              <span className={`px-2 py-0.5 rounded text-xs font-medium ${
+                                u.isBlocked
+                                  ? 'bg-red-50 dark:bg-red-950/40 text-red-700 dark:text-red-300'
+                                  : 'bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300'
+                              }`}>
+                                {u.isBlocked ? 'Blocked' : 'Active'}
+                              </span>
                             </td>
                             <td className="py-3 pr-4">
                               {isHostUser && u.role !== 'admin' ? (
@@ -398,8 +436,51 @@ const AdminDashboard = () => {
                                 </span>
                               )}
                             </td>
-                            <td className="py-3 text-xs text-[#7b7266] dark:text-[#8a847a] tabular-nums">
-                              {u.createdAt ? new Date(u.createdAt).toLocaleDateString() : '—'}
+                            <td className="py-3">
+                              {isSelf ? (
+                                <span className="text-xs text-[#7b7266] dark:text-[#8a847a]">You</span>
+                              ) : (
+                                <div className="flex items-center gap-2">
+                                  <button
+                                    type="button"
+                                    onClick={() => handleToggleBlockUser(u._id, !u.isBlocked)}
+                                    className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-xs font-medium border cursor-pointer ${
+                                      u.isBlocked
+                                        ? 'border-emerald-300 dark:border-emerald-900/60 text-emerald-700 dark:text-emerald-300 hover:bg-emerald-50 dark:hover:bg-emerald-950/30'
+                                        : 'border-amber-300 dark:border-amber-900/60 text-amber-700 dark:text-amber-300 hover:bg-amber-50 dark:hover:bg-amber-950/30'
+                                    }`}
+                                  >
+                                    <FiSlash className="w-3 h-3" /> {u.isBlocked ? 'Unblock' : 'Block'}
+                                  </button>
+                                  {deletingUserId === u._id ? (
+                                    <>
+                                      <button
+                                        type="button"
+                                        onClick={() => handleDeleteUser(u._id)}
+                                        className="px-2.5 py-1 rounded-md bg-red-600 text-white text-xs font-medium cursor-pointer"
+                                      >
+                                        Confirm
+                                      </button>
+                                      <button
+                                        type="button"
+                                        onClick={() => setDeletingUserId(null)}
+                                        className="text-xs text-[#7b7266] cursor-pointer"
+                                      >
+                                        Cancel
+                                      </button>
+                                    </>
+                                  ) : (
+                                    <button
+                                      type="button"
+                                      onClick={() => handleDeleteUser(u._id)}
+                                      className="p-1.5 rounded-md border border-red-200 dark:border-red-900/60 text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/30 cursor-pointer"
+                                      title="Delete user"
+                                    >
+                                      <FiTrash2 className="w-3.5 h-3.5" />
+                                    </button>
+                                  )}
+                                </div>
+                              )}
                             </td>
                           </tr>
                         );
@@ -421,66 +502,123 @@ const AdminDashboard = () => {
                         <th className="py-3 pr-4 font-medium">City</th>
                         <th className="py-3 pr-4 font-medium">Host</th>
                         <th className="py-3 pr-4 font-medium">Rate</th>
-                        <th className="py-3 pr-4 font-medium">Status</th>
+                        <th className="py-3 pr-4 font-medium">Approval</th>
+                        <th className="py-3 pr-4 font-medium">Availability</th>
                         <th className="py-3 font-medium">Actions</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-[#1f1b16]/10 dark:divide-[#efe9de]/10">
-                      {properties.map(p => (
-                        <tr key={p._id}>
-                          <td className="py-3 pr-4 font-medium text-[#1f1b16] dark:text-[#efe9de] max-w-xs truncate">
-                            <Link to={`/properties/${p._id}`} className="hover:underline inline-flex items-center gap-1">
-                              {p.title} <FiExternalLink className="w-3 h-3 text-[#7b7266]" />
-                            </Link>
-                          </td>
-                          <td className="py-3 pr-4 text-[#5e554a] dark:text-[#aaa398]">{p.location?.city}</td>
-                          <td className="py-3 pr-4 text-[#5e554a] dark:text-[#aaa398]">{p.host?.name || 'Host'}</td>
-                          <td className="py-3 pr-4 tabular-nums">₹{p.price?.toLocaleString('en-IN')}</td>
-                          <td className="py-3 pr-4">
-                            <span className={`px-2 py-0.5 rounded text-xs font-medium ${p.isAvailable ? 'bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300' : 'bg-[#efe9df] dark:bg-[#262421] text-[#5e554a] dark:text-[#aaa398]'}`}>
-                              {p.isAvailable ? 'Active' : 'Paused'}
-                            </span>
-                          </td>
-                          <td className="py-3">
-                            <div className="flex items-center gap-2">
-                              <button
-                                type="button"
-                                onClick={() => handleToggleProperty(p._id)}
-                                className="btn-secondary !py-1 !px-3 text-xs cursor-pointer"
-                              >
-                                {p.isAvailable ? 'Pause' : 'Activate'}
-                              </button>
-                              {deletingPropId === p._id ? (
-                                <>
+                      {properties.map(p => {
+                        const approval = p.approvalStatus || 'approved';
+                        return (
+                          <tr key={p._id}>
+                            <td className="py-3 pr-4 font-medium text-[#1f1b16] dark:text-[#efe9de] max-w-xs truncate">
+                              <Link to={`/properties/${p._id}`} className="hover:underline inline-flex items-center gap-1">
+                                {p.title} <FiExternalLink className="w-3 h-3 text-[#7b7266]" />
+                              </Link>
+                            </td>
+                            <td className="py-3 pr-4 text-[#5e554a] dark:text-[#aaa398]">{p.location?.city}</td>
+                            <td className="py-3 pr-4 text-[#5e554a] dark:text-[#aaa398]">{p.host?.name || 'Host'}</td>
+                            <td className="py-3 pr-4 tabular-nums">₹{p.price?.toLocaleString('en-IN')}</td>
+                            <td className="py-3 pr-4">
+                              <span className={`px-2 py-0.5 rounded text-xs font-medium capitalize ${
+                                approval === 'approved'
+                                  ? 'bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300'
+                                  : approval === 'rejected'
+                                    ? 'bg-red-50 dark:bg-red-950/40 text-red-700 dark:text-red-300'
+                                    : 'bg-amber-50 dark:bg-amber-950/40 text-amber-700 dark:text-amber-300'
+                              }`}>
+                                {approval}
+                              </span>
+                            </td>
+                            <td className="py-3 pr-4">
+                              <span className={`px-2 py-0.5 rounded text-xs font-medium ${p.isAvailable ? 'bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300' : 'bg-[#efe9df] dark:bg-[#262421] text-[#5e554a] dark:text-[#aaa398]'}`}>
+                                {p.isAvailable ? 'Active' : 'Paused'}
+                              </span>
+                            </td>
+                            <td className="py-3">
+                              <div className="flex flex-wrap items-center gap-2">
+                                {approval !== 'approved' && (
+                                  <button
+                                    type="button"
+                                    onClick={() => handlePropertyApproval(p._id, 'approved')}
+                                    className="px-2.5 py-1 rounded-md bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-medium inline-flex items-center gap-1 cursor-pointer"
+                                  >
+                                    <FiCheck className="w-3 h-3" /> Approve
+                                  </button>
+                                )}
+                                {rejectingPropId === p._id ? (
+                                  <div className="flex flex-wrap items-center gap-1.5">
+                                    <input
+                                      type="text"
+                                      value={propRejectReason}
+                                      onChange={e => setPropRejectReason(e.target.value)}
+                                      placeholder="Rejection reason"
+                                      className="input-field !py-1 !px-2 text-xs w-36"
+                                    />
+                                    <button
+                                      type="button"
+                                      onClick={() => handlePropertyApproval(p._id, 'rejected', propRejectReason)}
+                                      className="px-2 py-1 rounded-md bg-red-600 text-white text-xs font-medium cursor-pointer"
+                                    >
+                                      Reject
+                                    </button>
+                                    <button
+                                      type="button"
+                                      onClick={() => { setRejectingPropId(null); setPropRejectReason(''); }}
+                                      className="text-xs text-[#7b7266] cursor-pointer"
+                                    >
+                                      Cancel
+                                    </button>
+                                  </div>
+                                ) : approval !== 'rejected' ? (
+                                  <button
+                                    type="button"
+                                    onClick={() => { setRejectingPropId(p._id); setPropRejectReason(''); }}
+                                    className="px-2.5 py-1 rounded-md border border-red-300 dark:border-red-900/60 text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/30 text-xs font-medium inline-flex items-center gap-1 cursor-pointer"
+                                  >
+                                    <FiX className="w-3 h-3" /> Reject
+                                  </button>
+                                ) : null}
+                                <button
+                                  type="button"
+                                  onClick={() => handleToggleProperty(p._id)}
+                                  className="btn-secondary !py-1 !px-3 text-xs cursor-pointer"
+                                >
+                                  {p.isAvailable ? 'Pause' : 'Activate'}
+                                </button>
+                                {deletingPropId === p._id ? (
+                                  <>
+                                    <button
+                                      type="button"
+                                      onClick={() => handleDeleteProperty(p._id)}
+                                      className="px-2.5 py-1 rounded-md bg-red-600 text-white text-xs font-medium cursor-pointer"
+                                    >
+                                      Confirm
+                                    </button>
+                                    <button
+                                      type="button"
+                                      onClick={() => setDeletingPropId(null)}
+                                      className="text-xs text-[#7b7266] cursor-pointer"
+                                    >
+                                      Cancel
+                                    </button>
+                                  </>
+                                ) : (
                                   <button
                                     type="button"
                                     onClick={() => handleDeleteProperty(p._id)}
-                                    className="px-2.5 py-1 rounded-md bg-red-600 text-white text-xs font-medium cursor-pointer"
+                                    className="p-1.5 rounded-md border border-red-200 dark:border-red-900/60 text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/30 cursor-pointer"
+                                    title="Delete listing"
                                   >
-                                    Confirm
+                                    <FiTrash2 className="w-3.5 h-3.5" />
                                   </button>
-                                  <button
-                                    type="button"
-                                    onClick={() => setDeletingPropId(null)}
-                                    className="text-xs text-[#7b7266] cursor-pointer"
-                                  >
-                                    Cancel
-                                  </button>
-                                </>
-                              ) : (
-                                <button
-                                  type="button"
-                                  onClick={() => handleDeleteProperty(p._id)}
-                                  className="p-1.5 rounded-md border border-red-200 dark:border-red-900/60 text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/30 cursor-pointer"
-                                  title="Delete listing"
-                                >
-                                  <FiTrash2 className="w-3.5 h-3.5" />
-                                </button>
-                              )}
-                            </div>
-                          </td>
-                        </tr>
-                      ))}
+                                )}
+                              </div>
+                            </td>
+                          </tr>
+                        );
+                      })}
                     </tbody>
                   </table>
                 </div>

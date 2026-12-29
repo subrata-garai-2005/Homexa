@@ -1,6 +1,6 @@
-import { BrowserRouter as Router, Routes, Route, Navigate, Link, useLocation } from 'react-router-dom';
+import { BrowserRouter as Router, Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import { useSelector, useDispatch } from 'react-redux';
-import { lazy, Suspense, useEffect, useRef, useState } from 'react';
+import { lazy, Suspense, useEffect, useRef } from 'react';
 import { LazyMotion, MotionConfig, domMax, m } from 'motion/react';
 import Navbar from './components/layout/Navbar';
 import Footer from './components/layout/Footer';
@@ -8,9 +8,8 @@ import Home from './pages/Home';
 import MobileBottomNav from './components/layout/MobileBottomNav';
 import Toaster from './components/ui/Toaster';
 import NetworkBanner from './components/ui/NetworkBanner';
-import SeoHead from './components/seo/SeoHead';
-import { restoreSession, becomeHost } from './store/slices/authSlice';
-import { toast } from './utils/toast';
+import ProtectedRoute from './components/auth/ProtectedRoute';
+import { restoreSession } from './store/slices/authSlice';
 import { useTheme } from './context/ThemeContext';
 import { EASE_EDITORIAL } from './utils/motion';
 
@@ -20,10 +19,10 @@ const CommandPalette = lazy(() => import('./components/ui/CommandPalette'));
 const Properties = lazy(() => import('./pages/property/Properties'));
 const PropertyDetails = lazy(() => import('./pages/property/PropertyDetails'));
 const Login = lazy(() => import('./pages/auth/Login'));
-const Register = lazy(() => import('./pages/auth/Register'));
+const Signup = lazy(() => import('./pages/auth/Signup'));
 const HostDashboard = lazy(() => import('./pages/host/HostDashboard'));
 const PropertyForm = lazy(() => import('./pages/host/PropertyForm'));
-const Bookings = lazy(() => import('./pages/booking/Bookings'));
+const MyBookings = lazy(() => import('./pages/booking/MyBookings'));
 const BookingDetails = lazy(() => import('./pages/booking/BookingDetails'));
 const MapView = lazy(() => import('./pages/property/MapView'));
 const Profile = lazy(() => import('./pages/user/Profile'));
@@ -43,115 +42,6 @@ const RouteFallback = () => (
     <div className="w-8 h-8 border-2 border-primary-500 border-t-transparent rounded-full animate-spin" />
   </div>
 );
-
-const ProtectedRoute = ({ children }) => {
-  const { isAuthenticated, sessionChecking, sessionExpiredReason } = useSelector(s => s.auth);
-  const location = useLocation();
-  if (sessionChecking) return <RouteFallback />;
-  if (!isAuthenticated) {
-    return (
-      <Navigate
-        to="/login"
-        state={{ from: location, sessionExpired: Boolean(sessionExpiredReason) }}
-        replace
-      />
-    );
-  }
-  return (
-    <>
-      <SeoHead title="Account & Dashboard" canonicalPath={location.pathname} noindex />
-      {children}
-    </>
-  );
-};
-
-const BecomeHostGate = () => {
-  const dispatch = useDispatch();
-  const [upgrading, setUpgrading] = useState(false);
-
-  const handleUpgrade = async () => {
-    setUpgrading(true);
-    const result = await dispatch(becomeHost());
-    if (becomeHost.fulfilled.match(result)) {
-      toast.success('Host account enabled! You can now manage listings and payouts.');
-    } else {
-      toast.error(typeof result.payload === 'string' ? result.payload : 'Failed to enable host mode');
-    }
-    setUpgrading(false);
-  };
-
-  return (
-    <div className="min-h-[70vh] flex items-center justify-center px-4">
-      <div className="card p-8 max-w-md text-center space-y-4">
-        <h1 className="font-display text-2xl font-medium text-[#1f1b16] dark:text-[#efe9de]">Host access required</h1>
-        <p className="text-sm text-[#5e554a] dark:text-[#aaa398]">
-          Your account is currently a <strong>Guest</strong>. Switch to a Host account to publish listings, manage incoming bookings, and configure payouts.
-        </p>
-        <div className="flex flex-col sm:flex-row justify-center gap-3 pt-2">
-          <button
-            type="button"
-            onClick={handleUpgrade}
-            disabled={upgrading}
-            className="btn-primary text-sm cursor-pointer disabled:opacity-50"
-          >
-            {upgrading ? 'Enabling host mode…' : 'Become a Host'}
-          </button>
-          <Link to="/host/new" className="btn-secondary text-sm">List first property</Link>
-        </div>
-      </div>
-    </div>
-  );
-};
-
-const RoleRoute = ({ allowedRoles, children }) => {
-  const { user, isAuthenticated, sessionChecking, sessionExpiredReason } = useSelector(s => s.auth);
-  const location = useLocation();
-  if (sessionChecking) return <RouteFallback />;
-  if (!isAuthenticated) {
-    return (
-      <Navigate
-        to="/login"
-        state={{ from: location, sessionExpired: Boolean(sessionExpiredReason) }}
-        replace
-      />
-    );
-  }
-  const effectiveRole = user?.role === 'admin' ? 'admin' : (user?.isHost || user?.role === 'host') ? 'host' : 'guest';
-  const hasAccess = allowedRoles.includes(effectiveRole);
-
-  if (!hasAccess) {
-    if (allowedRoles.includes('host') && !allowedRoles.includes('guest')) {
-      return (
-        <>
-          <SeoHead title="Host Access Required" canonicalPath={location.pathname} noindex />
-          <BecomeHostGate />
-        </>
-      );
-    }
-    return (
-      <div className="min-h-[70vh] flex items-center justify-center px-4">
-        <SeoHead title="Access Restricted" canonicalPath={location.pathname} noindex />
-        <div className="card p-8 max-w-md text-center space-y-4">
-          <h1 className="font-display text-2xl font-medium text-[#1f1b16] dark:text-[#efe9de]">Admin access required</h1>
-          <p className="text-sm text-[#5e554a] dark:text-[#aaa398]">
-            This section is restricted to platform administrators.
-          </p>
-          <div className="flex justify-center gap-3 pt-2">
-            <Link to="/dashboard" className="btn-primary text-sm">Go to dashboard</Link>
-            <Link to="/" className="btn-secondary text-sm">Home</Link>
-          </div>
-        </div>
-      </div>
-    );
-  }
-
-  return (
-    <>
-      <SeoHead title="Account & Dashboard" canonicalPath={location.pathname} noindex />
-      {children}
-    </>
-  );
-};
 
 // Animated page wrapper: re-mounts on route change for a soft fade/slide, and scrolls to top
 const AnimatedRoutes = () => {
@@ -186,21 +76,25 @@ const AnimatedRoutes = () => {
           <Route path="/properties" element={<Properties />} />
           <Route path="/properties/:id" element={<PropertyDetails />} />
           <Route path="/login" element={<Login />} />
-          <Route path="/register" element={<Register />} />
+          <Route path="/signup" element={<Signup />} />
+          <Route path="/register" element={<Signup />} />
           <Route path="/map" element={<MapView />} />
           <Route path="/trip-planner" element={<Navigate to="/" replace />} />
 
           <Route path="/dashboard" element={<ProtectedRoute><UserDashboard /></ProtectedRoute>} />
-          <Route path="/admin" element={<RoleRoute allowedRoles={['admin']}><AdminDashboard /></RoleRoute>} />
-          <Route path="/bookings" element={<ProtectedRoute><Bookings /></ProtectedRoute>} />
+          <Route path="/admin" element={<ProtectedRoute allowedRoles={['admin']}><AdminDashboard /></ProtectedRoute>} />
+          <Route path="/admin/dashboard" element={<ProtectedRoute allowedRoles={['admin']}><AdminDashboard /></ProtectedRoute>} />
+          <Route path="/my-bookings" element={<ProtectedRoute><MyBookings /></ProtectedRoute>} />
+          <Route path="/bookings" element={<ProtectedRoute><MyBookings /></ProtectedRoute>} />
           <Route path="/bookings/:id" element={<ProtectedRoute><BookingDetails /></ProtectedRoute>} />
           <Route path="/profile" element={<ProtectedRoute><Profile /></ProtectedRoute>} />
           <Route path="/settings" element={<ProtectedRoute><Profile /></ProtectedRoute>} />
           <Route path="/wishlist" element={<ProtectedRoute><Wishlist /></ProtectedRoute>} />
-          <Route path="/host" element={<RoleRoute allowedRoles={['host', 'admin']}><HostDashboard /></RoleRoute>} />
-          <Route path="/host/bookings" element={<Navigate to="/host" replace />} />
-          <Route path="/host/new" element={<ProtectedRoute><PropertyForm /></ProtectedRoute>} />
-          <Route path="/host/edit/:id" element={<RoleRoute allowedRoles={['host', 'admin']}><PropertyForm /></RoleRoute>} />
+          <Route path="/host" element={<ProtectedRoute allowedRoles={['host', 'admin']}><HostDashboard /></ProtectedRoute>} />
+          <Route path="/host/dashboard" element={<ProtectedRoute allowedRoles={['host', 'admin']}><HostDashboard /></ProtectedRoute>} />
+          <Route path="/host/bookings" element={<Navigate to="/host/dashboard" replace />} />
+          <Route path="/host/new" element={<ProtectedRoute allowedRoles={['host', 'admin']}><PropertyForm /></ProtectedRoute>} />
+          <Route path="/host/edit/:id" element={<ProtectedRoute allowedRoles={['host', 'admin']}><PropertyForm /></ProtectedRoute>} />
 
           <Route path="*" element={<NotFound />} />
         </Routes>

@@ -113,6 +113,10 @@ export const createBooking = async (req, res) => {
       return res.status(400).json({ success: false, message: 'Property is currently unavailable for booking' });
     }
 
+    if (property.approvalStatus && property.approvalStatus !== 'approved') {
+      return res.status(400).json({ success: false, message: 'Property is not currently approved for booking' });
+    }
+
     // Clean up stale pending bookings first
     await expireStalePendingBookings(propertyId);
 
@@ -344,6 +348,105 @@ export const updateBookingStatus = async (req, res) => {
   }
 };
 
+export const respondToBooking = async (req, res) => {
+  try {
+    const { action, note } = req.body || {};
+    const normalizedAction = String(action || '').trim().toLowerCase();
+
+    if (normalizedAction !== 'accept' && normalizedAction !== 'reject') {
+      return res.status(400).json({
+        success: false,
+        message: 'Action must be either "accept" or "reject".'
+      });
+    }
+
+    const booking = await Booking.findById(req.params.id);
+    if (!booking) {
+      return res.status(404).json({ success: false, message: 'Booking not found' });
+    }
+
+    const isHost = booking.host?.toString() === req.user._id.toString();
+    const isAdmin = req.user.role === 'admin';
+    if (!isHost && !isAdmin) {
+      return res.status(403).json({
+        success: false,
+        message: 'Not authorized to respond to this booking'
+      });
+    }
+
+    if (['cancelled', 'completed', 'rejected'].includes(booking.status)) {
+      return res.status(400).json({
+        success: false,
+        message: `Cannot ${normalizedAction} a booking that is already ${booking.status}.`
+      });
+    }
+
+    const cleanNote = typeof note === 'string' ? note.trim().slice(0, 500) : '';
+    let refundResult = null;
+
+    if (normalizedAction === 'accept') {
+      booking.hostDecision = {
+        status: 'accepted',
+        decidedAt: new Date(),
+        decidedBy: req.user._id,
+        note: cleanNote
+      };
+    } else {
+      const reason = cleanNote || (isAdmin ? 'Rejected by admin' : 'Rejected by host');
+      const refundAmount = computeRefundAmount(booking, { isHost: true, isAdmin });
+      booking.status = 'rejected';
+      booking.hostDecision = {
+        status: 'rejected',
+        decidedAt: new Date(),
+        decidedBy: req.user._id,
+        note: reason
+      };
+      booking.cancellation = {
+        cancelledAt: new Date(),
+        cancelledBy: req.user._id,
+        reason,
+        refundAmount
+      };
+      if (booking.payment?.status === 'paid') {
+        refundResult = await initiateRazorpayRefund(booking, { amount: refundAmount, reason });
+      } else if (booking.payment) {
+        booking.payment.payoutStatus = 'not_applicable';
+      }
+    }
+
+    await booking.save();
+
+    const populated = await booking.populate([
+      { path: 'property', select: 'title location images price priceUnit propertyType' },
+      { path: 'guest', select: 'name email avatar notificationPrefs' },
+      { path: 'host', select: 'name email avatar notificationPrefs' }
+    ]);
+
+    if (normalizedAction === 'reject') {
+      const cancelRefund = populated.cancellation?.refundAmount || 0;
+      const tasks = [];
+      if (populated.guest && populated.guest.notificationPrefs?.emailBookings !== false) {
+        tasks.push(sendBookingCancellationEmail(populated, populated.guest, populated.property, cancelRefund));
+      }
+      if (populated.host && populated.host.notificationPrefs?.emailBookings !== false) {
+        tasks.push(sendBookingCancellationEmail(populated, populated.host, populated.property, cancelRefund));
+      }
+      if (tasks.length) {
+        await Promise.allSettled(tasks);
+      }
+    }
+
+    return res.json({
+      success: true,
+      message: normalizedAction === 'accept' ? 'Booking request accepted' : 'Booking request rejected',
+      booking: populated,
+      refund: refundResult
+    });
+  } catch (error) {
+    return res.status(500).json({ success: false, message: 'Failed to respond to booking' });
+  }
+};
+
 export const cancelBooking = async (req, res) => {
   try {
     const booking = await Booking.findById(req.params.id);
@@ -362,8 +465,8 @@ export const cancelBooking = async (req, res) => {
       return res.status(403).json({ success: false, message: 'Not authorized to cancel this booking' });
     }
 
-    if (booking.status === 'cancelled') {
-      return res.status(400).json({ success: false, message: 'Booking is already cancelled' });
+    if (booking.status === 'cancelled' || booking.status === 'rejected') {
+      return res.status(400).json({ success: false, message: `Booking is already ${booking.status}` });
     }
     if (booking.status === 'completed') {
       return res.status(400).json({ success: false, message: 'Cannot cancel a completed stay' });

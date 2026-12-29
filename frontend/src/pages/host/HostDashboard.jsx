@@ -2,7 +2,7 @@ import { useEffect, useState, useCallback } from 'react';
 import { Link } from 'react-router-dom';
 import { useDispatch, useSelector } from 'react-redux';
 import { fetchHostProperties, deleteProperty } from '../../store/slices/propertySlice';
-import { fetchHostBookings, updateBookingStatus } from '../../store/slices/bookingSlice';
+import { fetchHostBookings, updateBookingStatus, respondToBooking } from '../../store/slices/bookingSlice';
 import { setUser } from '../../store/slices/authSlice';
 import api from '../../api/axios';
 import { toast } from '../../utils/toast';
@@ -45,6 +45,9 @@ const HostDashboard = () => {
   const [activeTab, setActiveTab] = useState('properties');
   const [deletingId, setDeletingId] = useState(null);
   const [completingId, setCompletingId] = useState(null);
+  const [respondingId, setRespondingId] = useState(null);
+  const [rejectingId, setRejectingId] = useState(null);
+  const [rejectNote, setRejectNote] = useState('');
 
   const [payoutLoading, setPayoutLoading] = useState(false);
   const [payoutData, setPayoutData] = useState({ summary: {}, entries: [], hostVerified: false, payoutDetails: {} });
@@ -144,6 +147,20 @@ const HostDashboard = () => {
       toast.error(result.payload || 'Could not update booking');
     }
     setCompletingId(null);
+  };
+
+  const handleRespondBooking = async (bookingId, action, note = '') => {
+    setRespondingId(bookingId);
+    const result = await dispatch(respondToBooking({ id: bookingId, action, note }));
+    if (respondToBooking.fulfilled.match(result)) {
+      toast.success(action === 'accept' ? 'Booking accepted' : 'Booking rejected');
+      setRejectingId(null);
+      setRejectNote('');
+      loadPayouts();
+    } else if (respondToBooking.rejected.match(result)) {
+      toast.error(result.payload || 'Could not respond to booking');
+    }
+    setRespondingId(null);
   };
 
   const handleSavePayoutDetails = async (e) => {
@@ -267,9 +284,10 @@ const HostDashboard = () => {
               {hostProperties.map(property => {
                 const fallbackImg = getFallbackImageByKey(property._id || property.title);
                 const coverUrl = (typeof property.images?.[0] === 'string' ? property.images[0] : property.images?.[0]?.url) || fallbackImg;
+                const approval = property.approvalStatus || 'approved';
                 return (
                   <TiltCard3D key={property._id} maxTilt={3.2} glareOpacity={0.1} roundedClass="rounded-2xl" className="h-full">
-                    <div className="group card h-full">
+                    <div className="group card h-full bg-white/85 dark:bg-[#1c1a18]/75 backdrop-blur-md">
                       <div className="relative h-48 bg-[#efe9df] dark:bg-[#262421] overflow-hidden">
                         <img
                           src={coverUrl}
@@ -277,15 +295,31 @@ const HostDashboard = () => {
                           alt={property.title}
                           className="w-full h-full object-cover img-zoom"
                         />
-                        <span className={`absolute top-3 left-3 px-2.5 py-1 rounded-md text-xs font-medium ${property.isAvailable ? 'bg-[#161513]/90 text-[#efe9de]' : 'bg-[#efe9df]/95 text-[#5e554a]'}`}>
-                          {property.isAvailable ? 'Active' : 'Paused'}
-                        </span>
+                        <div className="absolute top-3 left-3 flex flex-wrap gap-1.5">
+                          <span className={`px-2.5 py-1 rounded-md text-xs font-medium ${property.isAvailable ? 'bg-[#161513]/90 text-[#efe9de]' : 'bg-[#efe9df]/95 text-[#5e554a]'}`}>
+                            {property.isAvailable ? 'Active' : 'Paused'}
+                          </span>
+                          <span className={`px-2.5 py-1 rounded-md text-xs font-medium ${
+                            approval === 'approved'
+                              ? 'bg-emerald-600/90 text-white'
+                              : approval === 'rejected'
+                                ? 'bg-red-600/90 text-white'
+                                : 'bg-amber-500/95 text-[#161513]'
+                          }`}>
+                            {approval === 'approved' ? 'Approved' : approval === 'rejected' ? 'Rejected' : 'Pending approval'}
+                          </span>
+                        </div>
                       </div>
                       <div className="p-5">
                         <h3 className="font-medium line-clamp-1 text-[#1f1b16] dark:text-[#efe9de]">{property.title}</h3>
                         <p className="text-sm text-[#5e554a] dark:text-[#aaa398] mt-1 tabular-nums">
                           {property.location?.city} • ₹{property.price?.toLocaleString('en-IN')}/night
                         </p>
+                        {approval === 'rejected' && property.rejectionReason && (
+                          <p className="text-xs text-red-600 dark:text-red-400 mt-2 line-clamp-2">
+                            Reason: {property.rejectionReason}
+                          </p>
+                        )}
                         <div className="flex gap-2 mt-4">
                           <Link to={`/properties/${property._id}`} className="flex-1 btn-secondary !py-2 !px-3 text-sm flex items-center justify-center gap-1.5">
                             <FiEye className="w-4 h-4" /> View
@@ -345,9 +379,24 @@ const HostDashboard = () => {
                           {new Date(booking.checkIn).toLocaleDateString()} → {new Date(booking.checkOut).toLocaleDateString()}
                         </p>
                         <div className="flex flex-wrap gap-2 mt-2">
-                          <span className="inline-flex px-2 py-0.5 rounded text-xs font-medium capitalize bg-[#efe9df] dark:bg-[#262421] text-[#5e554a] dark:text-[#aaa398]">
+                          <span className={`inline-flex px-2 py-0.5 rounded text-xs font-medium capitalize ${
+                            booking.status === 'rejected'
+                              ? 'bg-red-50 dark:bg-red-950/40 text-red-700 dark:text-red-300'
+                              : booking.status === 'confirmed'
+                                ? 'bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300'
+                                : 'bg-[#efe9df] dark:bg-[#262421] text-[#5e554a] dark:text-[#aaa398]'
+                          }`}>
                             {booking.status}
                           </span>
+                          {booking.hostDecision?.status && booking.hostDecision.status !== 'pending' && (
+                            <span className={`inline-flex px-2 py-0.5 rounded text-xs font-medium ${
+                              booking.hostDecision.status === 'accepted'
+                                ? 'bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300'
+                                : 'bg-red-50 dark:bg-red-950/40 text-red-700 dark:text-red-300'
+                            }`}>
+                              Host {booking.hostDecision.status}
+                            </span>
+                          )}
                           <span className={`inline-flex px-2 py-0.5 rounded text-xs font-medium ${
                             paymentStatus === 'paid'
                               ? 'bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300'
@@ -364,7 +413,54 @@ const HostDashboard = () => {
                       <p className="font-medium text-lg text-[#1f1b16] dark:text-[#efe9de] tabular-nums">
                         ₹{booking.pricing?.totalAmount?.toLocaleString('en-IN')}
                       </p>
-                      <div className="flex items-center gap-3">
+                      <div className="flex flex-wrap items-center justify-end gap-2">
+                        {['pending', 'confirmed'].includes(booking.status) && booking.hostDecision?.status !== 'accepted' && (
+                          rejectingId === booking._id ? (
+                            <div className="flex flex-wrap items-center gap-1.5">
+                              <input
+                                type="text"
+                                value={rejectNote}
+                                onChange={e => setRejectNote(e.target.value)}
+                                placeholder="Reason (optional)"
+                                className="input-field !py-1 !px-2 text-xs w-40"
+                              />
+                              <button
+                                type="button"
+                                onClick={() => handleRespondBooking(booking._id, 'reject', rejectNote)}
+                                disabled={respondingId === booking._id}
+                                className="px-2.5 py-1 rounded-md bg-red-600 text-white text-xs font-medium cursor-pointer disabled:opacity-50"
+                              >
+                                {respondingId === booking._id ? 'Saving…' : 'Confirm reject'}
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => { setRejectingId(null); setRejectNote(''); }}
+                                className="text-xs text-[#7b7266] cursor-pointer"
+                              >
+                                Cancel
+                              </button>
+                            </div>
+                          ) : (
+                            <>
+                              <button
+                                type="button"
+                                onClick={() => handleRespondBooking(booking._id, 'accept')}
+                                disabled={respondingId === booking._id}
+                                className="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-medium inline-flex items-center gap-1 cursor-pointer disabled:opacity-50"
+                              >
+                                <FiCheck className="w-3.5 h-3.5" /> Accept
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => { setRejectingId(booking._id); setRejectNote(''); }}
+                                disabled={respondingId === booking._id}
+                                className="px-3 py-1.5 rounded-lg border border-red-300 dark:border-red-900/60 text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/30 text-xs font-medium inline-flex items-center gap-1 cursor-pointer disabled:opacity-50"
+                              >
+                                <FiX className="w-3.5 h-3.5" /> Reject
+                              </button>
+                            </>
+                          )
+                        )}
                         {booking.status === 'confirmed' && (
                           <button
                             type="button"

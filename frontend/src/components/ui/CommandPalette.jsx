@@ -107,7 +107,7 @@ const CommandPalette = () => {
       subtitle: 'View your upcoming and completed reservations',
       icon: FiCalendar,
       category: 'Account',
-      action: () => navigate('/bookings')
+      action: () => navigate('/my-bookings')
     },
     {
       id: 'wishlist',
@@ -182,33 +182,35 @@ const CommandPalette = () => {
       action: () => navigate('/profile')
     },
     ...(user && (user.isHost || user.role === 'host' || user.role === 'admin')
-      ? [{
-          id: 'host',
-          title: 'Host Dashboard & Payouts',
-          subtitle: 'Manage your listings, incoming bookings, and payouts',
-          icon: FiHome,
-          category: 'Hosting',
-          action: () => navigate('/host')
-        }]
+      ? [
+          {
+            id: 'host',
+            title: 'Host Dashboard & Payouts',
+            subtitle: 'Manage your listings, incoming bookings, and payouts',
+            icon: FiHome,
+            category: 'Hosting',
+            action: () => navigate('/host/dashboard')
+          },
+          {
+            id: 'new-listing',
+            title: 'List a new property',
+            subtitle: 'Publish a new stay listing for review',
+            icon: FiPlusCircle,
+            category: 'Hosting',
+            action: () => navigate('/host/new')
+          }
+        ]
       : []),
     ...(user?.role === 'admin'
       ? [{
           id: 'admin',
-          title: 'Admin Dashboard',
-          subtitle: 'Manage users, host verification, listings, and complaints',
+          title: 'Admin Panel',
+          subtitle: 'Manage users, approvals, listings, and complaints',
           icon: FiUser,
           category: 'Admin',
-          action: () => navigate('/admin')
+          action: () => navigate('/admin/dashboard')
         }]
       : []),
-    {
-      id: 'new-listing',
-      title: 'List a new property',
-      subtitle: 'Become a host and start earning with Homexa',
-      icon: FiPlusCircle,
-      category: 'Hosting',
-      action: () => navigate('/host/new')
-    },
     {
       id: 'theme',
       title: `Switch to ${theme === 'dark' ? 'Light' : 'Dark'} mode`,

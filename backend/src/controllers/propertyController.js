@@ -70,7 +70,16 @@ export const getPropertyById = async (req, res) => {
       return res.status(404).json({ success: false, message: 'Property not found' });
     }
 
-    if (!req.headers.authorization) {
+    if (property.approvalStatus && property.approvalStatus !== 'approved') {
+      const ownerId = (property.host?._id || property.host)?.toString();
+      const requesterId = req.user?._id?.toString();
+      const isAllowed = Boolean(req.user && (req.user.role === 'admin' || (ownerId && ownerId === requesterId)));
+      if (!isAllowed) {
+        return res.status(404).json({ success: false, message: 'Property not found' });
+      }
+    }
+
+    if (!req.headers.authorization && (!property.approvalStatus || property.approvalStatus === 'approved')) {
       res.set('Cache-Control', 'public, max-age=30, s-maxage=120, stale-while-revalidate=600');
     }
 
@@ -120,11 +129,12 @@ export const createProperty = async (req, res) => {
     }
 
     if (images.length === 0) {
-      images = [{ url: 'https://images.unsplash.com/photo-1522708323590-d24dbb6b0267?auto=format&fit=crop&w=800' }];
+      images = [{ url: '/assets/stays/bangalore-garden-home.jpg' }];
     }
 
     const parsedLat = parseFloat(lat) || 20.5937;
     const parsedLng = parseFloat(lng) || 78.9629;
+    const approvalStatus = req.user.role === 'admin' ? 'approved' : 'pending';
 
     const property = await Property.create({
       title,
@@ -149,39 +159,18 @@ export const createProperty = async (req, res) => {
       images,
       host: req.user._id,
       houseRules: houseRules || 'No smoking, No parties, Check-in after 2PM',
-      cancellationPolicy: cancellationPolicy || 'flexible'
+      cancellationPolicy: cancellationPolicy || 'flexible',
+      approvalStatus
     });
-
-    let promotedHost = false;
-    if (!req.user.isHost) {
-      req.user.isHost = true;
-      if (req.user.role !== 'admin') {
-        req.user.role = 'host';
-      }
-      await req.user.save({ validateModifiedOnly: true });
-      promotedHost = true;
-    }
 
     const populated = await property.populate('host', 'name avatar');
     const responsePayload = {
       success: true,
-      message: 'Property created',
+      message: approvalStatus === 'pending'
+        ? 'Property submitted and awaiting admin approval'
+        : 'Property created',
       property: populated
     };
-    if (promotedHost) {
-      responsePayload.user = {
-        _id: req.user._id,
-        name: req.user.name,
-        email: req.user.email,
-        avatar: req.user.avatar,
-        role: req.user.role,
-        isHost: req.user.isHost,
-        hostVerified: Boolean(req.user.hostVerified),
-        phone: req.user.phone,
-        bio: req.user.bio,
-        wishlist: req.user.wishlist
-      };
-    }
     res.status(201).json(responsePayload);
   } catch (error) {
     console.error('Create property error:', error);
@@ -258,6 +247,11 @@ export const updateProperty = async (req, res) => {
       });
       const newImages = await Promise.all(uploadPromises);
       property.images = [...property.images, ...newImages];
+    }
+
+    if (req.user.role !== 'admin' && property.approvalStatus === 'rejected') {
+      property.approvalStatus = 'pending';
+      property.rejectionReason = '';
     }
 
     await property.save();
@@ -360,6 +354,11 @@ export const createPropertyReview = async (req, res) => {
       count: totalReviews
     };
 
+    if (req.user.role !== 'admin' && property.approvalStatus === 'rejected') {
+      property.approvalStatus = 'pending';
+      property.rejectionReason = '';
+    }
+
     await property.save();
 
     const updated = await Property.findById(propertyId)
@@ -412,6 +411,11 @@ export const deletePropertyReview = async (req, res) => {
       count: totalReviews
     };
 
+    if (req.user.role !== 'admin' && property.approvalStatus === 'rejected') {
+      property.approvalStatus = 'pending';
+      property.rejectionReason = '';
+    }
+
     await property.save();
 
     const updated = await Property.findById(propertyId)
@@ -454,6 +458,11 @@ export const toggleReviewHelpful = async (req, res) => {
       review.likes.splice(existingIndex, 1);
     } else {
       review.likes.push(req.user._id);
+    }
+
+    if (req.user.role !== 'admin' && property.approvalStatus === 'rejected') {
+      property.approvalStatus = 'pending';
+      property.rejectionReason = '';
     }
 
     await property.save();

@@ -19,6 +19,7 @@ const Bookings = () => {
     { id: 'all', label: 'All' },
     { id: 'pending', label: 'Pending' },
     { id: 'confirmed', label: 'Confirmed' },
+    { id: 'rejected', label: 'Rejected' },
     { id: 'cancelled', label: 'Cancelled' }
   ];
 

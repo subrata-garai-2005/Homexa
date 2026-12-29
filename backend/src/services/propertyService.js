@@ -16,16 +16,23 @@ export const buildPropertyQuery = ({
   lng,
   radius = 50
 } = {}) => {
-  const query = { isAvailable: true };
+  const query = {
+    isAvailable: true,
+    $and: [
+      { $or: [{ approvalStatus: 'approved' }, { approvalStatus: { $exists: false } }] }
+    ]
+  };
 
   if (search && search.trim()) {
     const escaped = escapeRegex(search.trim());
-    query.$or = [
-      { title: { $regex: escaped, $options: 'i' } },
-      { description: { $regex: escaped, $options: 'i' } },
-      { 'location.city': { $regex: escaped, $options: 'i' } },
-      { 'location.address': { $regex: escaped, $options: 'i' } }
-    ];
+    query.$and.push({
+      $or: [
+        { title: { $regex: escaped, $options: 'i' } },
+        { description: { $regex: escaped, $options: 'i' } },
+        { 'location.city': { $regex: escaped, $options: 'i' } },
+        { 'location.address': { $regex: escaped, $options: 'i' } }
+      ]
+    });
   }
 
   if (city && city.trim()) {

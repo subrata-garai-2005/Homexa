@@ -55,6 +55,15 @@ export const updateBookingStatus = createAsyncThunk('bookings/updateStatus', asy
   }
 });
 
+export const respondToBooking = createAsyncThunk('bookings/respond', async ({ id, action, note }, { rejectWithValue }) => {
+  try {
+    const res = await api.patch(`/bookings/${id}/respond`, { action, note });
+    return res.data.booking;
+  } catch (err) {
+    return rejectWithValue(err.response?.data?.message || 'Failed to respond to booking');
+  }
+});
+
 const bookingSlice = createSlice({
   name: 'bookings',
   initialState: {
@@ -116,7 +125,16 @@ const bookingSlice = createSlice({
         state.hostBookings = updateList(state.hostBookings);
         if (state.selectedBooking?._id === action.payload._id) state.selectedBooking = action.payload;
       })
-      .addCase(updateBookingStatus.rejected, (state, action) => { state.loading = false; state.error = action.payload; });
+      .addCase(updateBookingStatus.rejected, (state, action) => { state.loading = false; state.error = action.payload; })
+
+      .addCase(respondToBooking.pending, (state) => { state.error = null; })
+      .addCase(respondToBooking.fulfilled, (state, action) => {
+        const updateList = (list) => list.map(b => b._id === action.payload._id ? action.payload : b);
+        state.myBookings = updateList(state.myBookings);
+        state.hostBookings = updateList(state.hostBookings);
+        if (state.selectedBooking?._id === action.payload._id) state.selectedBooking = action.payload;
+      })
+      .addCase(respondToBooking.rejected, (state, action) => { state.error = action.payload; });
   }
 });
 

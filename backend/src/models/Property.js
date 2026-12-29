@@ -99,6 +99,16 @@ const propertySchema = new mongoose.Schema({
     type: Boolean,
     default: true
   },
+  approvalStatus: {
+    type: String,
+    enum: ['pending', 'approved', 'rejected'],
+    default: 'approved'
+  },
+  rejectionReason: {
+    type: String,
+    maxlength: 500,
+    default: ''
+  },
   instantBook: {
     type: Boolean,
     default: true

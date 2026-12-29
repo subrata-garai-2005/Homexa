@@ -7,6 +7,21 @@ import { LOCAL_MEDIA, handleImageFallback } from '../../utils/media';
 import SeoHead from '../../components/seo/SeoHead';
 import { FiEye, FiEyeOff, FiArrowRight } from 'react-icons/fi';
 
+const getPostLoginPath = (user, fromPath) => {
+  const role = user?.role === 'admin' ? 'admin' : (user?.role === 'host' || user?.isHost) ? 'host' : 'guest';
+  if (role === 'admin') return '/admin/dashboard';
+  if (role === 'host') {
+    if (fromPath && !fromPath.startsWith('/admin') && fromPath !== '/login' && fromPath !== '/signup' && fromPath !== '/register') {
+      return fromPath;
+    }
+    return '/host/dashboard';
+  }
+  if (fromPath && !fromPath.startsWith('/admin') && !fromPath.startsWith('/host') && fromPath !== '/login' && fromPath !== '/signup' && fromPath !== '/register') {
+    return fromPath;
+  }
+  return '/';
+};
+
 const Login = () => {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -14,13 +29,15 @@ const Login = () => {
   const dispatch = useDispatch();
   const navigate = useNavigate();
   const location = useLocation();
-  const from = location.state?.from?.pathname || '/dashboard';
-  const { loading, error, isAuthenticated, sessionExpiredReason } = useSelector(s => s.auth);
+  const fromPath = location.state?.from?.pathname;
+  const { loading, error, isAuthenticated, user, sessionExpiredReason } = useSelector(s => s.auth);
   const expiredNotice = sessionExpiredReason || (location.state?.sessionExpired ? 'Your session expired after inactivity. Please sign in again.' : null);
 
   useEffect(() => {
-    if (isAuthenticated) navigate(from, { replace: true });
-  }, [isAuthenticated, navigate, from]);
+    if (isAuthenticated && user) {
+      navigate(getPostLoginPath(user, fromPath), { replace: true });
+    }
+  }, [isAuthenticated, user, navigate, fromPath]);
 
   useEffect(() => {
     dispatch(clearError());
@@ -32,7 +49,7 @@ const Login = () => {
     if (loginUser.fulfilled.match(result)) {
       dispatch(clearSessionExpiredReason());
       toast.success('Signed in to Homexa');
-      navigate(from, { replace: true });
+      navigate(getPostLoginPath(result.payload?.user, fromPath), { replace: true });
     } else if (result.payload) {
       toast.error(result.payload);
     }
@@ -42,15 +59,15 @@ const Login = () => {
     <div className="min-h-[calc(100vh-4rem)] flex transition-colors">
       <SeoHead
         title="Sign In"
-        description="Sign in to access your Homexa bookings, wishlist, and host dashboard."
+        description="Sign in to access your Homexa bookings, wishlist, and account."
         canonicalPath="/login"
         noindex
       />
       <div className="flex-1 flex items-center justify-center p-4 sm:p-8">
-        <div className="w-full max-w-[400px]">
+        <div className="w-full max-w-[420px] p-7 sm:p-8 rounded-2xl bg-white/80 dark:bg-[#1c1a18]/75 backdrop-blur-md border border-[#1f1b16]/10 dark:border-[#efe9de]/10 shadow-large">
           <div className="mb-8">
             <h1 className="font-display text-3xl font-medium text-[#1f1b16] dark:text-[#efe9de]">Sign in</h1>
-            <p className="text-[#5e554a] dark:text-[#aaa398] mt-1.5 text-sm">Access your bookings, saved stays, and host dashboard</p>
+            <p className="text-[#5e554a] dark:text-[#aaa398] mt-1.5 text-sm">Access your bookings, saved stays, and account</p>
           </div>
 
           <form onSubmit={handleSubmit} className="space-y-5">
@@ -111,7 +128,7 @@ const Login = () => {
             </button>
 
             <p className="text-center text-sm text-[#5e554a] dark:text-[#aaa398]">
-              New to Homexa? <Link to="/register" className="font-medium text-[#1f1b16] dark:text-[#efe9de] underline hover:text-primary-600">Create an account</Link>
+              New to Homexa? <Link to="/signup" className="font-medium text-[#1f1b16] dark:text-[#efe9de] underline hover:text-primary-600">Create an account</Link>
             </p>
           </form>
         </div>

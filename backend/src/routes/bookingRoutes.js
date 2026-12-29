@@ -5,6 +5,7 @@ import {
   getHostBookings,
   getBookingById,
   updateBookingStatus,
+  respondToBooking,
   cancelBooking,
   checkAvailability,
   getBookedDates
@@ -20,6 +21,7 @@ router.post('/', protect, createBooking);
 router.get('/my-bookings', protect, getMyBookings);
 router.get('/host-bookings', protect, authorizeHost, getHostBookings);
 router.get('/:id', protect, validateObjectId('id'), getBookingById);
+router.patch('/:id/respond', protect, authorizeHost, validateObjectId('id'), respondToBooking);
 router.put('/:id/status', protect, validateObjectId('id'), updateBookingStatus);
 router.put('/:id/cancel', protect, validateObjectId('id'), cancelBooking);
 

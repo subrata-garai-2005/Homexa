@@ -5,6 +5,7 @@ import {
   refreshSession,
   logout,
   logoutAll,
+  getMe,
   getProfile,
   updateProfile,
   changePassword,
@@ -28,7 +29,8 @@ router.post('/refresh', refreshSession);
 router.post('/logout', logout);
 router.post('/logout-all', protect, logoutAll);
 
-// Profile and Wishlist routes
+// Current authenticated user + Profile and Wishlist routes
+router.get('/me', protect, getMe);
 router.get('/profile', protect, getProfile);
 router.put('/profile', protect, updateProfile);
 router.put('/password', protect, changePassword);

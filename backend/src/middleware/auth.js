@@ -33,6 +33,14 @@ export const protect = async (req, res, next) => {
         });
       }
 
+      if (user.isBlocked) {
+        return res.status(403).json({
+          success: false,
+          code: 'ACCOUNT_BLOCKED',
+          message: 'Your account has been blocked by an administrator.'
+        });
+      }
+
       req.user = user;
       next();
     } catch (err) {
@@ -67,25 +75,34 @@ export const optionalAuth = async (req, res, next) => {
   }
 };
 
-export const authorizeHost = (req, res, next) => {
-  if (req.user && (req.user.isHost || req.user.role === 'host' || req.user.role === 'admin')) {
+export const authorizeRoles = (...roles) => {
+  return (req, res, next) => {
+    if (!req.user) {
+      return res.status(401).json({
+        success: false,
+        code: 'NO_TOKEN',
+        message: 'Not authorized, please log in.'
+      });
+    }
+    const effectiveRole = req.user.role === 'admin'
+      ? 'admin'
+      : (req.user.role === 'host' || req.user.isHost)
+        ? 'host'
+        : 'guest';
+    if (!roles.includes(req.user.role) && !roles.includes(effectiveRole)) {
+      return res.status(403).json({
+        success: false,
+        code: 'FORBIDDEN',
+        message: `Access denied. Required role: ${roles.join(' or ')}.`
+      });
+    }
     return next();
-  }
-  return res.status(403).json({
-    success: false,
-    message: 'Access denied. You must be a host to perform this action. Please become a host first.'
-  });
+  };
 };
 
-export const authorizeAdmin = (req, res, next) => {
-  if (req.user && req.user.role === 'admin') {
-    return next();
-  }
-  return res.status(403).json({
-    success: false,
-    message: 'Access denied. Administrator privileges required.'
-  });
-};
+export const authorizeHost = authorizeRoles('host', 'admin');
+
+export const authorizeAdmin = authorizeRoles('admin');
 
 export const generateAccessToken = (id) => {
   return jwt.sign({ id, type: 'access' }, process.env.JWT_SECRET, {

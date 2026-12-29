@@ -243,9 +243,13 @@ test('Browser restart & 1-year inactivity session restore behavior', async () =>
 });
 
 test('Fallback stays amenities normalize safely without TypeError (e.replace regression check)', () => {
-  const munnar = RANDOM_STAYS.find(s => s._id === 'stay-munnar-06');
-  assert.ok(munnar);
+  assert.equal(RANDOM_STAYS.length, 10);
+  const kerala = RANDOM_STAYS.find(s => s._id === 'stay-kerala-07');
+  assert.ok(kerala);
+  const uniqueCovers = new Set(RANDOM_STAYS.map(s => s.images?.[0]?.url));
+  assert.equal(uniqueCovers.size, 10);
   for (const stay of RANDOM_STAYS) {
+    assert.ok(stay.images?.[0]?.url?.startsWith('/assets/stays/'));
     for (const amenity of stay.amenities) {
       const label = typeof amenity === 'string'
         ? amenity.replace(/_/g, ' ')

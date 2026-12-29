@@ -2,6 +2,7 @@ import User from '../models/User.js';
 import Property from '../models/Property.js';
 import Booking from '../models/Booking.js';
 import ContactMessage from '../models/ContactMessage.js';
+import RefreshToken from '../models/RefreshToken.js';
 import { escapeRegex } from '../services/propertyService.js';
 import { logger } from '../utils/logger.js';
 
@@ -20,11 +21,15 @@ export const getAdminOverview = async (req, res) => {
   try {
     const [
       totalUsers,
+      blockedUsers,
       hostUsers,
       verifiedHosts,
       pendingVerifications,
       totalProperties,
       activeProperties,
+      pendingProperties,
+      approvedProperties,
+      rejectedProperties,
       totalBookings,
       refundPendingCount,
       openContacts,
@@ -34,11 +39,17 @@ export const getAdminOverview = async (req, res) => {
       propertyTypes
     ] = await Promise.all([
       User.countDocuments(),
+      User.countDocuments({ isBlocked: true }),
       User.countDocuments({ role: 'host' }),
       User.countDocuments({ role: 'host', hostVerified: true }),
       User.countDocuments({ role: 'host', hostVerified: { $ne: true } }),
       Property.countDocuments(),
       Property.countDocuments({ isAvailable: true }),
+      Property.countDocuments({ approvalStatus: 'pending' }),
+      Property.countDocuments({
+        $or: [{ approvalStatus: 'approved' }, { approvalStatus: { $exists: false } }]
+      }),
+      Property.countDocuments({ approvalStatus: 'rejected' }),
       Booking.countDocuments(),
       Booking.countDocuments({ 'payment.status': 'refund_pending' }),
       ContactMessage.countDocuments({ status: { $in: ['new', 'in_progress'] } }),
@@ -85,11 +96,15 @@ export const getAdminOverview = async (req, res) => {
       success: true,
       stats: {
         totalUsers,
+        blockedUsers,
         hostUsers,
         verifiedHosts,
         pendingVerifications,
         totalProperties,
         activeProperties,
+        pendingProperties,
+        approvedProperties,
+        rejectedProperties,
         totalBookings,
         refundPendingCount,
         openContacts,
@@ -203,6 +218,71 @@ export const verifyHost = async (req, res) => {
   }
 };
 
+export const toggleBlockUser = async (req, res) => {
+  try {
+    const { id } = req.params;
+    const { isBlocked } = req.body || {};
+
+    if (typeof isBlocked !== 'boolean') {
+      return res.status(400).json({ success: false, message: 'isBlocked must be a boolean' });
+    }
+
+    if (String(id) === String(req.user._id)) {
+      return res.status(400).json({ success: false, message: 'You cannot block your own account' });
+    }
+
+    const user = await User.findById(id).select('-password');
+    if (!user) {
+      return res.status(404).json({ success: false, message: 'User not found' });
+    }
+
+    user.isBlocked = isBlocked;
+    await user.save();
+
+    if (isBlocked) {
+      await RefreshToken.updateMany(
+        { user: user._id, revokedAt: null },
+        { $set: { revokedAt: new Date(), revokedReason: 'user_blocked' } }
+      );
+    }
+
+    res.json({
+      success: true,
+      message: isBlocked ? 'User blocked successfully' : 'User unblocked successfully',
+      user
+    });
+  } catch (error) {
+    logger.error('Admin toggleBlockUser failed', { errMessage: error.message });
+    res.status(500).json({ success: false, message: 'Failed to update user status' });
+  }
+};
+
+export const deleteUser = async (req, res) => {
+  try {
+    const { id } = req.params;
+
+    if (String(id) === String(req.user._id)) {
+      return res.status(400).json({ success: false, message: 'You cannot delete your own account' });
+    }
+
+    const user = await User.findById(id);
+    if (!user) {
+      return res.status(404).json({ success: false, message: 'User not found' });
+    }
+
+    await RefreshToken.updateMany(
+      { user: user._id, revokedAt: null },
+      { $set: { revokedAt: new Date(), revokedReason: 'account_deleted' } }
+    );
+    await user.deleteOne();
+
+    res.json({ success: true, message: 'User deleted successfully', deletedUserId: id });
+  } catch (error) {
+    logger.error('Admin deleteUser failed', { errMessage: error.message });
+    res.status(500).json({ success: false, message: 'Failed to delete user' });
+  }
+};
+
 export const updateBookingPayoutStatus = async (req, res) => {
   try {
     const { id } = req.params;
@@ -285,6 +365,80 @@ export const togglePropertyAvailability = async (req, res) => {
   } catch (error) {
     logger.error('Admin toggleProperty failed', { errMessage: error.message });
     res.status(500).json({ success: false, message: 'Failed to update property' });
+  }
+};
+
+export const updatePropertyApproval = async (req, res) => {
+  try {
+    const { id } = req.params;
+    const { status, reason } = req.body || {};
+
+    if (!['approved', 'rejected', 'pending'].includes(status)) {
+      return res.status(400).json({
+        success: false,
+        message: 'Status must be approved, rejected, or pending'
+      });
+    }
+
+    const property = await Property.findById(id).populate('host', 'name email');
+    if (!property) {
+      return res.status(404).json({ success: false, message: 'Property not found' });
+    }
+
+    property.approvalStatus = status;
+    if (status === 'approved') {
+      property.rejectionReason = '';
+      property.isAvailable = true;
+    } else if (status === 'rejected') {
+      property.rejectionReason = typeof reason === 'string' ? reason.trim().slice(0, 500) : '';
+      property.isAvailable = false;
+    } else {
+      property.rejectionReason = '';
+    }
+
+    await property.save();
+
+    res.json({
+      success: true,
+      message: status === 'approved'
+        ? 'Property approved'
+        : status === 'rejected'
+          ? 'Property rejected'
+          : 'Property moved to pending review',
+      property
+    });
+  } catch (error) {
+    logger.error('Admin updatePropertyApproval failed', { errMessage: error.message });
+    res.status(500).json({ success: false, message: 'Failed to update property approval status' });
+  }
+};
+
+export const deleteAdminProperty = async (req, res) => {
+  try {
+    const { id } = req.params;
+    const property = await Property.findById(id);
+    if (!property) {
+      return res.status(404).json({ success: false, message: 'Property not found' });
+    }
+
+    const activeBookings = await Booking.find({
+      property: property._id,
+      status: { $in: ['confirmed', 'pending'] },
+      checkOut: { $gt: new Date() }
+    });
+
+    if (activeBookings.length > 0) {
+      return res.status(409).json({
+        success: false,
+        message: 'Cannot delete property with active or upcoming bookings'
+      });
+    }
+
+    await property.deleteOne();
+    res.json({ success: true, message: 'Property deleted', deletedPropertyId: id });
+  } catch (error) {
+    logger.error('Admin deleteProperty failed', { errMessage: error.message });
+    res.status(500).json({ success: false, message: 'Failed to delete property' });
   }
 };
 

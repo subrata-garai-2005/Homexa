@@ -4,8 +4,12 @@ import {
   listUsers,
   updateUserRole,
   verifyHost,
+  toggleBlockUser,
+  deleteUser,
   listAdminProperties,
   togglePropertyAvailability,
+  updatePropertyApproval,
+  deleteAdminProperty,
   listAdminBookings,
   updateBookingPayoutStatus,
   listContactMessages,
@@ -23,8 +27,12 @@ router.get('/overview', getAdminOverview);
 router.get('/users', listUsers);
 router.put('/users/:id/role', validateObjectId('id'), updateUserRole);
 router.patch('/users/:id/verify-host', validateObjectId('id'), verifyHost);
+router.patch('/users/:id/block', validateObjectId('id'), toggleBlockUser);
+router.delete('/users/:id', validateObjectId('id'), deleteUser);
 router.get('/properties', listAdminProperties);
 router.patch('/properties/:id/toggle', validateObjectId('id'), togglePropertyAvailability);
+router.patch('/properties/:id/approval', validateObjectId('id'), updatePropertyApproval);
+router.delete('/properties/:id', validateObjectId('id'), deleteAdminProperty);
 router.get('/bookings', listAdminBookings);
 router.patch('/bookings/:id/payout', validateObjectId('id'), updateBookingPayoutStatus);
 router.get('/contacts', listContactMessages);

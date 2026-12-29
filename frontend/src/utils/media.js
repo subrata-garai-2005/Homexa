@@ -1,21 +1,28 @@
+export const STAY_IMAGES = [
+  '/assets/stays/goa-infinity-villa.webp',
+  '/assets/stays/manali-cedar-cabin.webp',
+  '/assets/stays/mumbai-sea-penthouse.jpg',
+  '/assets/stays/jaipur-heritage-haveli.jpg',
+  '/assets/stays/srinagar-dal-houseboat.jpg',
+  '/assets/stays/udaipur-lake-villa.jpg',
+  '/assets/stays/kerala-backwater-villa.webp',
+  '/assets/stays/wayanad-bamboo-treehouse.jpg',
+  '/assets/stays/bangalore-garden-home.jpg',
+  '/assets/stays/jodhpur-sandstone-courtyard.webp'
+];
+
 export const LOCAL_MEDIA = {
-  heroGoa: '/assets/hero-goa-villa.webp',
-  aboutJaipur: '/assets/about-jaipur-courtyard.webp',
-  servicesManali: '/assets/services-manali-chalet.webp',
-  keralaBackwater: '/assets/kerala-backwater-villa.webp',
+  heroGoa: '/assets/stays/goa-infinity-villa.webp',
+  aboutJaipur: '/assets/stays/jaipur-heritage-haveli.jpg',
+  servicesManali: '/assets/stays/manali-cedar-cabin.webp',
+  keralaBackwater: '/assets/stays/kerala-backwater-villa.webp',
   notFoundCabin: '/assets/notfound-cabin.webp',
-  defaultStay: '/assets/property2.webp',
+  defaultStay: '/assets/stays/bangalore-garden-home.jpg',
   logo: '/assets/logo.png',
   ogCover: '/assets/og-cover.jpg'
 };
 
-const FALLBACK_POOL = [
-  LOCAL_MEDIA.heroGoa,
-  LOCAL_MEDIA.aboutJaipur,
-  LOCAL_MEDIA.servicesManali,
-  LOCAL_MEDIA.keralaBackwater,
-  LOCAL_MEDIA.defaultStay
-];
+const FALLBACK_POOL = STAY_IMAGES;
 
 export const getFallbackImageByKey = (key = '') => {
   const str = String(key || '');

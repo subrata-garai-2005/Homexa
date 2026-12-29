@@ -45,8 +45,14 @@ const bookingSchema = new mongoose.Schema({
   },
   status: {
     type: String,
-    enum: ['pending', 'confirmed', 'cancelled', 'completed'],
+    enum: ['pending', 'confirmed', 'rejected', 'cancelled', 'completed'],
     default: 'pending'
+  },
+  hostDecision: {
+    status: { type: String, enum: ['pending', 'accepted', 'rejected'], default: 'pending' },
+    decidedAt: { type: Date },
+    decidedBy: { type: mongoose.Schema.Types.ObjectId, ref: 'User' },
+    note: { type: String, maxlength: 500, default: '' }
   },
   payment: {
     razorpayOrderId: { type: String },

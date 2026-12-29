@@ -13,23 +13,34 @@ process.env.RAZORPAY_WEBHOOK_SECRET = 'test_webhook_secret_key';
 process.env.RAZORPAY_KEY_SECRET = 'test_razorpay_key_secret';
 
 import Booking from '../src/models/Booking.js';
+import Property from '../src/models/Property.js';
 import User from '../src/models/User.js';
+import RefreshToken from '../src/models/RefreshToken.js';
 import PaymentWebhookLog from '../src/models/PaymentWebhookLog.js';
 import {
   buildRazorpayReceipt,
   confirmBookingPayment,
   getPaymentErrorMessage
 } from '../src/services/paymentService.js';
+import { buildPropertyQuery } from '../src/services/propertyService.js';
 import {
   createRazorpayOrder,
   verifyPayment,
   handleRazorpayWebhook
 } from '../src/controllers/paymentController.js';
-import { updateBookingStatus, cancelBooking } from '../src/controllers/bookingController.js';
-import { updateUserRole, verifyHost, updateBookingPayoutStatus } from '../src/controllers/adminController.js';
-import { updatePayoutDetails } from '../src/controllers/authController.js';
-import { authorizeHost, authorizeAdmin } from '../src/middleware/auth.js';
-import { validatePayoutDetailsPayload } from '../src/validators/authValidator.js';
+import { updateBookingStatus, respondToBooking, cancelBooking } from '../src/controllers/bookingController.js';
+import {
+  updateUserRole,
+  verifyHost,
+  toggleBlockUser,
+  deleteUser,
+  updatePropertyApproval,
+  updateBookingPayoutStatus
+} from '../src/controllers/adminController.js';
+import { register, login, updatePayoutDetails } from '../src/controllers/authController.js';
+import { protect, authorizeRoles, authorizeHost, authorizeAdmin } from '../src/middleware/auth.js';
+import { validatePayoutDetailsPayload, validateRegisterPayload } from '../src/validators/authValidator.js';
+import jwt from 'jsonwebtoken';
 import propertyRoutes from '../src/routes/propertyRoutes.js';
 import bookingRoutes from '../src/routes/bookingRoutes.js';
 import paymentRoutes from '../src/routes/paymentRoutes.js';
@@ -470,5 +481,187 @@ test('updateBookingPayoutStatus marks confirmed booking paid out and refund_pend
     assert.equal(bk.payment.payoutStatus, 'not_applicable');
   } finally {
     Booking.findById = origFindById;
+  }
+});
+
+test('seedAdmin.js uses env vars with no hardcoded credentials and seed.js uses 10 local stay images', () => {
+  const seedAdminPath = path.join(__dirname, '..', 'seedAdmin.js');
+  const seedAdminContent = fs.readFileSync(seedAdminPath, 'utf8');
+  assert.ok(seedAdminContent.includes('ADMIN_EMAIL'));
+  assert.ok(seedAdminContent.includes('ADMIN_PASSWORD'));
+  assert.equal(seedAdminContent.includes('admin@demo.com'), false);
+
+  const seedContent = fs.readFileSync(path.join(__dirname, '..', 'seed.js'), 'utf8');
+  const matches = seedContent.match(/\/assets\/stays\/[a-z0-9-]+\.(jpg|webp|png)/g) || [];
+  assert.equal(new Set(matches).size, 10);
+});
+
+test('RBAC: signup rejects admin role, GET /me exists, blocked users get 403 in protect and login', async () => {
+  assert.equal(validateRegisterPayload({ name: 'Test', email: 't@example.com', password: 'password123', role: 'guest' }).valid, true);
+  assert.equal(validateRegisterPayload({ name: 'Test', email: 't@example.com', password: 'password123', role: 'host' }).valid, true);
+  assert.equal(validateRegisterPayload({ name: 'Test', email: 't@example.com', password: 'password123', role: 'admin' }).valid, false);
+
+  const badRoleRes = createMockRes();
+  await register({ body: { name: 'Hacker', email: 'h@example.com', password: 'password123', role: 'admin' } }, badRoleRes);
+  assert.equal(badRoleRes.statusCode, 400);
+
+  const meLayer = authRoutes.stack.find((l) => l.route && l.route.path === '/me' && l.route.methods.get);
+  assert.ok(meLayer);
+  assert.equal(meLayer.route.stack.some((s) => s.handle === protect), true);
+
+  const blockedUser = {
+    _id: new mongoose.Types.ObjectId(),
+    email: 'blocked@example.com',
+    role: 'guest',
+    isHost: false,
+    isBlocked: true,
+    comparePassword: async () => true
+  };
+  const origFindOne = User.findOne;
+  const origFindById = User.findById;
+  User.findOne = () => ({ select: async () => blockedUser });
+  User.findById = () => ({ select: async () => blockedUser });
+
+  try {
+    const loginRes = createMockRes();
+    await login({ body: { email: 'blocked@example.com', password: 'password123' } }, loginRes);
+    assert.equal(loginRes.statusCode, 403);
+    assert.equal(loginRes.body.code, 'ACCOUNT_BLOCKED');
+
+    const token = jwt.sign({ id: blockedUser._id, type: 'access' }, process.env.JWT_SECRET, { expiresIn: '5m' });
+    const protectRes = createMockRes();
+    let called = false;
+    await protect({ headers: { authorization: `Bearer ${token}` } }, protectRes, () => { called = true; });
+    assert.equal(called, false);
+    assert.equal(protectRes.statusCode, 403);
+    assert.equal(protectRes.body.code, 'ACCOUNT_BLOCKED');
+  } finally {
+    User.findOne = origFindOne;
+    User.findById = origFindById;
+  }
+});
+
+test('respondToBooking enforces host ownership and handles accept/reject', async () => {
+  const hostId = new mongoose.Types.ObjectId();
+  const otherHostId = new mongoose.Types.ObjectId();
+  const booking = {
+    _id: new mongoose.Types.ObjectId(),
+    host: hostId,
+    guest: new mongoose.Types.ObjectId(),
+    status: 'pending',
+    pricing: { totalAmount: 2500 },
+    payment: { status: 'pending', payoutStatus: 'pending' },
+    hostDecision: { status: 'pending' },
+    save: async function () { return this; },
+    populate: async function () { return this; }
+  };
+
+  const origFindById = Booking.findById;
+  Booking.findById = async () => booking;
+  try {
+    const unauthRes = createMockRes();
+    await respondToBooking(
+      { params: { id: booking._id.toString() }, body: { action: 'accept' }, user: { _id: otherHostId, role: 'host', isHost: true } },
+      unauthRes
+    );
+    assert.equal(unauthRes.statusCode, 403);
+
+    const acceptRes = createMockRes();
+    await respondToBooking(
+      { params: { id: booking._id.toString() }, body: { action: 'accept', note: 'Welcome!' }, user: { _id: hostId, role: 'host', isHost: true } },
+      acceptRes
+    );
+    assert.equal(acceptRes.statusCode, 200);
+    assert.equal(booking.hostDecision.status, 'accepted');
+
+    const rejectRes = createMockRes();
+    await respondToBooking(
+      { params: { id: booking._id.toString() }, body: { action: 'reject', note: 'Maintenance' }, user: { _id: hostId, role: 'host', isHost: true } },
+      rejectRes
+    );
+    assert.equal(rejectRes.statusCode, 200);
+    assert.equal(booking.status, 'rejected');
+    assert.equal(booking.hostDecision.status, 'rejected');
+    assert.equal(booking.payment.payoutStatus, 'not_applicable');
+  } finally {
+    Booking.findById = origFindById;
+  }
+});
+
+test('Admin controls: property approval, block/unblock revokes tokens, delete guards self, and query filters approved stays', async () => {
+  const adminId = new mongoose.Types.ObjectId();
+  const userId = new mongoose.Types.ObjectId();
+  const targetUser = {
+    _id: userId,
+    isBlocked: false,
+    save: async function () { return this; },
+    deleteOne: async function () { this._deleted = true; }
+  };
+  const targetProp = {
+    _id: new mongoose.Types.ObjectId(),
+    approvalStatus: 'pending',
+    rejectionReason: '',
+    isAvailable: true,
+    save: async function () { return this; }
+  };
+
+  let revokedTokensCount = 0;
+  const origUserFindById = User.findById;
+  const origPropFindById = Property.findById;
+  const origUpdateMany = RefreshToken.updateMany;
+  User.findById = (id) => ({
+    select: async () => (String(id) === String(userId) ? targetUser : null),
+    then: (res, rej) => Promise.resolve(String(id) === String(userId) ? targetUser : null).then(res, rej)
+  });
+  Property.findById = () => ({ populate: async () => targetProp });
+  RefreshToken.updateMany = async () => { revokedTokensCount++; return { modifiedCount: 1 }; };
+
+  try {
+    const selfBlock = createMockRes();
+    await toggleBlockUser({ params: { id: adminId.toString() }, body: { isBlocked: true }, user: { _id: adminId } }, selfBlock);
+    assert.equal(selfBlock.statusCode, 400);
+
+    const blockRes = createMockRes();
+    await toggleBlockUser({ params: { id: userId.toString() }, body: { isBlocked: true }, user: { _id: adminId } }, blockRes);
+    assert.equal(blockRes.statusCode, 200);
+    assert.equal(targetUser.isBlocked, true);
+    assert.equal(revokedTokensCount, 1);
+
+    const selfDel = createMockRes();
+    await deleteUser({ params: { id: adminId.toString() }, user: { _id: adminId } }, selfDel);
+    assert.equal(selfDel.statusCode, 400);
+
+    const delRes = createMockRes();
+    await deleteUser({ params: { id: userId.toString() }, user: { _id: adminId } }, delRes);
+    assert.equal(delRes.statusCode, 200);
+    assert.equal(targetUser._deleted, true);
+
+    const rejProp = createMockRes();
+    await updatePropertyApproval({ params: { id: targetProp._id.toString() }, body: { status: 'rejected', reason: 'Blurry photos' } }, rejProp);
+    assert.equal(rejProp.statusCode, 200);
+    assert.equal(targetProp.approvalStatus, 'rejected');
+    assert.equal(targetProp.isAvailable, false);
+    assert.equal(targetProp.rejectionReason, 'Blurry photos');
+
+    const appProp = createMockRes();
+    await updatePropertyApproval({ params: { id: targetProp._id.toString() }, body: { status: 'approved' } }, appProp);
+    assert.equal(appProp.statusCode, 200);
+    assert.equal(targetProp.approvalStatus, 'approved');
+    assert.equal(targetProp.isAvailable, true);
+    assert.equal(targetProp.rejectionReason, '');
+
+    const q = buildPropertyQuery({ search: 'Goa' });
+    assert.ok(Array.isArray(q.$and));
+    assert.equal(q.$and.length, 2);
+
+    let rolePass = false;
+    const roleDenied = createMockRes();
+    authorizeRoles('admin')({ user: { role: 'guest', isHost: false } }, roleDenied, () => { rolePass = true; });
+    assert.equal(rolePass, false);
+    assert.equal(roleDenied.statusCode, 403);
+  } finally {
+    User.findById = origUserFindById;
+    Property.findById = origPropFindById;
+    RefreshToken.updateMany = origUpdateMany;
   }
 });

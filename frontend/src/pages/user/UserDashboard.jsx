@@ -3,14 +3,12 @@ import { Link } from 'react-router-dom';
 import { useDispatch, useSelector } from 'react-redux';
 import { m } from 'motion/react';
 import { fetchMyBookings } from '../../store/slices/bookingSlice';
-import { becomeHost } from '../../store/slices/authSlice';
-import { toast } from '../../utils/toast';
 import api from '../../api/axios';
 import BookingCard from '../../components/booking/BookingCard';
 import PropertyCard from '../../components/property/PropertyCard';
 import { getAvatarDataUri, handleImageFallback } from '../../utils/media';
 import { EASE_EDITORIAL, VIEWPORT_ONCE } from '../../utils/motion';
-import { FiCalendar, FiHeart, FiHome, FiUser, FiArrowRight, FiShield, FiCheckCircle, FiPlusCircle } from 'react-icons/fi';
+import { FiCalendar, FiHeart, FiHome, FiUser, FiArrowRight, FiShield, FiCheckCircle } from 'react-icons/fi';
 
 const UserDashboard = () => {
   const dispatch = useDispatch();
@@ -18,22 +16,10 @@ const UserDashboard = () => {
   const { myBookings, loading } = useSelector(s => s.bookings);
   const [wishlist, setWishlist] = useState([]);
   const [wishlistLoading, setWishlistLoading] = useState(true);
-  const [upgrading, setUpgrading] = useState(false);
 
   const isAdmin = user?.role === 'admin';
   const isHost = Boolean(user?.isHost || user?.role === 'host' || isAdmin);
   const roleLabel = isAdmin ? 'Admin' : isHost ? (user?.hostVerified ? 'Verified Host' : 'Host') : 'Guest';
-
-  const handleBecomeHost = async () => {
-    setUpgrading(true);
-    const result = await dispatch(becomeHost());
-    if (becomeHost.fulfilled.match(result)) {
-      toast.success('Host mode enabled! You can now list properties and manage payouts.');
-    } else {
-      toast.error(typeof result.payload === 'string' ? result.payload : 'Failed to enable host mode');
-    }
-    setUpgrading(false);
-  };
 
   useEffect(() => {
     dispatch(fetchMyBookings());
@@ -93,8 +79,8 @@ const UserDashboard = () => {
               <FiUser className="w-4 h-4" /> Profile &amp; settings
             </Link>
             {user?.role === 'admin' && (
-              <Link to="/admin" className="btn-secondary text-sm inline-flex items-center gap-1.5">
-                <FiShield className="w-4 h-4 text-primary-500" /> Admin
+              <Link to="/admin/dashboard" className="btn-secondary text-sm inline-flex items-center gap-1.5">
+                <FiShield className="w-4 h-4 text-primary-500" /> Admin Panel
               </Link>
             )}
           </div>
@@ -158,7 +144,7 @@ const UserDashboard = () => {
               Quick actions
             </h2>
             <div className="card p-5 space-y-2">
-              <Link to="/bookings" className="flex items-center justify-between p-3 rounded-lg hover:bg-[#efe9df]/60 dark:hover:bg-[#262421] transition-colors">
+              <Link to="/my-bookings" className="flex items-center justify-between p-3 rounded-lg hover:bg-[#efe9df]/60 dark:hover:bg-[#262421] transition-colors">
                 <span className="flex items-center gap-2.5 text-sm font-medium text-[#1f1b16] dark:text-[#efe9de]">
                   <FiCalendar className="w-4 h-4 text-[#7b7266]" /> Manage reservations
                 </span>
@@ -170,28 +156,16 @@ const UserDashboard = () => {
                 </span>
                 <FiArrowRight className="w-4 h-4 text-[#7b7266]" />
               </Link>
-              {isHost ? (
-                <Link to="/host" className="flex items-center justify-between p-3 rounded-lg hover:bg-[#efe9df]/60 dark:hover:bg-[#262421] transition-colors">
+              {isHost && (
+                <Link to="/host/dashboard" className="flex items-center justify-between p-3 rounded-lg hover:bg-[#efe9df]/60 dark:hover:bg-[#262421] transition-colors">
                   <span className="flex items-center gap-2.5 text-sm font-medium text-[#1f1b16] dark:text-[#efe9de]">
                     <FiHome className="w-4 h-4 text-[#7b7266]" /> Host dashboard &amp; payouts
                   </span>
                   <FiArrowRight className="w-4 h-4 text-[#7b7266]" />
                 </Link>
-              ) : (
-                <button
-                  type="button"
-                  onClick={handleBecomeHost}
-                  disabled={upgrading}
-                  className="w-full flex items-center justify-between p-3 rounded-lg hover:bg-[#efe9df]/60 dark:hover:bg-[#262421] transition-colors text-left cursor-pointer disabled:opacity-50"
-                >
-                  <span className="flex items-center gap-2.5 text-sm font-medium text-[#1f1b16] dark:text-[#efe9de]">
-                    <FiPlusCircle className="w-4 h-4 text-primary-500" /> {upgrading ? 'Enabling host mode…' : 'Become a Host'}
-                  </span>
-                  <FiArrowRight className="w-4 h-4 text-[#7b7266]" />
-                </button>
               )}
               {isAdmin && (
-                <Link to="/admin" className="flex items-center justify-between p-3 rounded-lg hover:bg-[#efe9df]/60 dark:hover:bg-[#262421] transition-colors">
+                <Link to="/admin/dashboard" className="flex items-center justify-between p-3 rounded-lg hover:bg-[#efe9df]/60 dark:hover:bg-[#262421] transition-colors">
                   <span className="flex items-center gap-2.5 text-sm font-medium text-primary-600 dark:text-primary-400">
                     <FiShield className="w-4 h-4" /> Admin panel
                   </span>

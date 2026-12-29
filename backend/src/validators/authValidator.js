@@ -53,7 +53,7 @@ export const validateAvatarUrl = (value) => {
   }
 };
 
-export const validateRegisterPayload = ({ name, email, password, phone } = {}) => {
+export const validateRegisterPayload = ({ name, email, password, phone, role } = {}) => {
   if (!name || !email || !password) {
     return { valid: false, message: 'Name, email and password are required' };
   }
@@ -82,6 +82,13 @@ export const validateRegisterPayload = ({ name, email, password, phone } = {}) =
   if (phone !== undefined && phone !== null && phone !== '') {
     const phoneCheck = validatePhone(phone, { required: false });
     if (!phoneCheck.valid) return phoneCheck;
+  }
+
+  if (role !== undefined && role !== null && role !== '') {
+    const normalizedRole = String(role).trim().toLowerCase();
+    if (normalizedRole !== 'guest' && normalizedRole !== 'host') {
+      return { valid: false, message: 'Signup role must be either guest or host.' };
+    }
   }
 
   return { valid: true };
