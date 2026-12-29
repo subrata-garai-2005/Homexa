@@ -26,9 +26,10 @@ const SearchFilters = ({ onSearch }) => {
   const [prevSearch, setPrevSearch] = useState(filters.search || '');
 
   // Keep local search input in sync when filters change from outside (URL or Clear All)
-  if (filters.search !== prevSearch) {
-    setPrevSearch(filters.search || '');
-    setLocalSearch(filters.search || '');
+  const normalizedSearch = filters.search || '';
+  if (normalizedSearch !== prevSearch) {
+    setPrevSearch(normalizedSearch);
+    setLocalSearch(normalizedSearch);
   }
 
   const handleSearch = () => {
@@ -167,6 +168,16 @@ const SearchFilters = ({ onSearch }) => {
                 onClick={() => {
                   dispatch(clearFilters());
                   setLocalSearch('');
+                  onSearch?.({
+                    search: '',
+                    city: '',
+                    propertyType: 'all',
+                    minPrice: '',
+                    maxPrice: '',
+                    bedrooms: '',
+                    amenities: [],
+                    sort: 'newest'
+                  });
                 }}
                 className="text-sm text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white underline cursor-pointer"
               >

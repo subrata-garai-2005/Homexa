@@ -24,12 +24,16 @@ const Properties = () => {
   // Sync URL query params into Redux filters whenever the URL changes (clears removed URL params)
   useEffect(() => {
     const params = new URLSearchParams(searchKey);
+    const amenitiesRaw = params.get('amenities') || '';
     dispatch(setFilters({
       city: params.get('city') || '',
       propertyType: params.get('propertyType') || 'all',
       search: params.get('search') || '',
       maxPrice: params.get('maxPrice') || '',
-      minPrice: params.get('minPrice') || ''
+      minPrice: params.get('minPrice') || '',
+      bedrooms: params.get('bedrooms') || '',
+      amenities: amenitiesRaw ? amenitiesRaw.split(',').map(s => s.trim()).filter(Boolean) : [],
+      sort: params.get('sort') || 'newest'
     }));
   }, [searchKey, dispatch]);
 
@@ -54,12 +58,18 @@ const Properties = () => {
     if (searchKey) setSearchParams({});
   };
 
-  const handleSearch = () => {
-    if (searchParams.has('page')) {
-      const next = new URLSearchParams(searchParams);
-      next.delete('page');
-      setSearchParams(next);
-    }
+  const handleSearch = (nextFilters) => {
+    const f = nextFilters || filters;
+    const next = new URLSearchParams();
+    if (f.search && String(f.search).trim()) next.set('search', String(f.search).trim());
+    if (f.city && String(f.city).trim()) next.set('city', String(f.city).trim());
+    if (f.propertyType && f.propertyType !== 'all') next.set('propertyType', f.propertyType);
+    if (f.minPrice) next.set('minPrice', String(f.minPrice));
+    if (f.maxPrice) next.set('maxPrice', String(f.maxPrice));
+    if (f.bedrooms) next.set('bedrooms', String(f.bedrooms));
+    if (Array.isArray(f.amenities) && f.amenities.length > 0) next.set('amenities', f.amenities.join(','));
+    if (f.sort && f.sort !== 'newest') next.set('sort', f.sort);
+    setSearchParams(next);
   };
 
   const handlePageClick = () => {

@@ -1,4 +1,4 @@
-import { parseAmenitiesParam } from '../validators/propertyValidator.js';
+import { parseAmenitiesParam, ALLOWED_PROPERTY_TYPES } from '../validators/propertyValidator.js';
 
 export const escapeRegex = (str) => String(str || '').replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
@@ -40,7 +40,16 @@ export const buildPropertyQuery = ({
   }
 
   if (propertyType && propertyType !== 'all') {
-    query.propertyType = propertyType;
+    if (typeof propertyType === 'string') {
+      const normalizedType = propertyType.trim().toLowerCase();
+      if (ALLOWED_PROPERTY_TYPES.has(normalizedType)) {
+        query.propertyType = normalizedType;
+      } else {
+        query.propertyType = '__invalid__';
+      }
+    } else {
+      query.propertyType = '__invalid__';
+    }
   }
 
   if (minPrice || maxPrice) {

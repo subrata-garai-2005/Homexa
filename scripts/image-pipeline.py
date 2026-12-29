@@ -142,47 +142,59 @@ def download_bytes(url: str) -> bytes:
         return data
 
 
-def search_pexels(query: str, api_key: str, index: int) -> Optional[Tuple[str, str]]:
-    params = urllib.parse.urlencode({"query": query, "per_page": 10, "orientation": "landscape"})
+def load_env_file(env_path: Path) -> None:
+    """Load simple KEY=VALUE entries from backend/.env without overriding process env."""
+    if not env_path.is_file():
+        return
+    for raw_line in env_path.read_text(encoding="utf-8", errors="ignore").splitlines():
+        line = raw_line.strip()
+        if not line or line.startswith("#") or "=" not in line:
+            continue
+        key, val = line.split("=", 1)
+        key = key.strip()
+        val = val.strip().strip('"').strip("'")
+        if key and key not in os.environ:
+            os.environ[key] = val
+
+
+def search_pexels(query: str, api_key: str, used_urls: set) -> Optional[Tuple[str, str]]:
+    params = urllib.parse.urlencode({"query": query, "per_page": 25, "orientation": "landscape"})
     data = fetch_json(
         f"https://api.pexels.com/v1/search?{params}",
         headers={"Authorization": api_key, "User-Agent": "HomexaImagePipeline/1.0"},
     )
-    photos = data.get("photos") or []
-    if not photos:
-        return None
-    pick = photos[index % len(photos)]
-    url = (pick.get("src") or {}).get("large2x") or (pick.get("src") or {}).get("large")
-    return (url, f"Pexels / {pick.get('photographer', 'Unknown')} ({pick.get('url', '')})") if url else None
+    for pick in data.get("photos") or []:
+        url = (pick.get("src") or {}).get("large2x") or (pick.get("src") or {}).get("large")
+        if url and url not in used_urls:
+            return url, f"Pexels / {pick.get('photographer', 'Unknown')} ({pick.get('url', '')})"
+    return None
 
 
-def search_unsplash(query: str, access_key: str, index: int) -> Optional[Tuple[str, str]]:
-    params = urllib.parse.urlencode({"query": query, "per_page": 10, "orientation": "landscape"})
+def search_unsplash(query: str, access_key: str, used_urls: set) -> Optional[Tuple[str, str]]:
+    params = urllib.parse.urlencode({"query": query, "per_page": 25, "orientation": "landscape"})
     data = fetch_json(
         f"https://api.unsplash.com/search/photos?{params}",
         headers={"Authorization": f"Client-ID {access_key}", "User-Agent": "HomexaImagePipeline/1.0"},
     )
-    results = data.get("results") or []
-    if not results:
-        return None
-    pick = results[index % len(results)]
-    url = (pick.get("urls") or {}).get("regular")
-    photographer = (pick.get("user") or {}).get("name", "Unknown")
-    link = (pick.get("links") or {}).get("html", "")
-    return (url, f"Unsplash / {photographer} ({link})") if url else None
+    for pick in data.get("results") or []:
+        url = (pick.get("urls") or {}).get("regular")
+        if url and url not in used_urls:
+            photographer = (pick.get("user") or {}).get("name", "Unknown")
+            link = (pick.get("links") or {}).get("html", "")
+            return url, f"Unsplash / {photographer} ({link})"
+    return None
 
 
-def search_pixabay(query: str, api_key: str, index: int) -> Optional[Tuple[str, str]]:
+def search_pixabay(query: str, api_key: str, used_urls: set) -> Optional[Tuple[str, str]]:
     params = urllib.parse.urlencode(
-        {"key": api_key, "q": query, "image_type": "photo", "orientation": "horizontal", "per_page": 10}
+        {"key": api_key, "q": query, "image_type": "photo", "orientation": "horizontal", "per_page": 25}
     )
     data = fetch_json(f"https://pixabay.com/api/?{params}")
-    hits = data.get("hits") or []
-    if not hits:
-        return None
-    pick = hits[index % len(hits)]
-    url = pick.get("largeImageURL")
-    return (url, f"Pixabay / {pick.get('user', 'Unknown')} ({pick.get('pageURL', '')})") if url else None
+    for pick in data.get("hits") or []:
+        url = pick.get("largeImageURL")
+        if url and url not in used_urls:
+            return url, f"Pixabay / {pick.get('user', 'Unknown')} ({pick.get('pageURL', '')})"
+    return None
 
 
 def process_local_dir(input_dir: Path, out_dir: Path, listings: List[dict]) -> None:
@@ -220,26 +232,39 @@ def process_local_dir(input_dir: Path, out_dir: Path, listings: List[dict]) -> N
 
 
 def fetch_from_apis(out_dir: Path, listings: List[dict]) -> None:
+    load_env_file(ROOT / "backend" / ".env")
     pexels_key = os.environ.get("PEXELS_API_KEY", "").strip()
     unsplash_key = os.environ.get("UNSPLASH_ACCESS_KEY", "").strip()
     pixabay_key = os.environ.get("PIXABAY_API_KEY", "").strip()
 
     if not any((pexels_key, unsplash_key, pixabay_key)):
         print(
-            "Error: set at least one official API key: PEXELS_API_KEY, UNSPLASH_ACCESS_KEY, or PIXABAY_API_KEY.\n"
+            "Error: set at least one official API key in backend/.env or environment:\n"
+            "  PEXELS_API_KEY, UNSPLASH_ACCESS_KEY, or PIXABAY_API_KEY.\n"
             "For StockSnap.io or Kaboompics photos, download them manually and run --process-local <dir>.",
             file=sys.stderr,
         )
         sys.exit(1)
 
+    attr_path = out_dir / "attributions.json"
     attributions: List[dict] = []
+    used_urls = set()
+    if attr_path.is_file():
+        try:
+            attributions = json.loads(attr_path.read_text(encoding="utf-8"))
+            for row in attributions:
+                if row.get("sourceUrl"):
+                    used_urls.add(row["sourceUrl"])
+        except Exception:
+            attributions = []
+
     downloaded = 0
     skipped = 0
 
     for listing in listings:
         category = listing["category"]
         slug = listing["slug"]
-        for idx, photo in enumerate(listing["photos"]):
+        for photo in listing["photos"]:
             dest = out_dir / category / slug / photo["fileName"]
             if dest.is_file() and dest.stat().st_size > 1024:
                 skipped += 1
@@ -253,28 +278,30 @@ def fetch_from_apis(out_dir: Path, listings: List[dict]) -> None:
             for provider in order:
                 try:
                     if provider == "pexels" and pexels_key:
-                        hit = search_pexels(query, pexels_key, idx)
+                        hit = search_pexels(query, pexels_key, used_urls)
                     elif provider == "unsplash" and unsplash_key:
-                        hit = search_unsplash(query, unsplash_key, idx)
+                        hit = search_unsplash(query, unsplash_key, used_urls)
                     elif provider == "pixabay" and pixabay_key:
-                        hit = search_pixabay(query, pixabay_key, idx)
+                        hit = search_pixabay(query, pixabay_key, used_urls)
                 except Exception as exc:
                     print(f"[WARN] {provider} query failed for {photo['fileName']}: {exc}")
                 if hit:
                     break
 
             if not hit:
-                print(f"[MISS] No API match for {photo['fileName']} (query={query!r})")
+                print(f"[MISS] No unique API match for {photo['fileName']} (query={query!r})")
                 continue
 
             url, credit = hit
             try:
                 raw = download_bytes(url)
                 size_bytes, quality = encode_webp_target_size(raw, dest)
+                used_urls.add(url)
                 attributions.append(
                     {
                         "file": str(dest.relative_to(out_dir)).replace("\\", "/"),
                         "listingSlug": slug,
+                        "sourceUrl": url,
                         "credit": credit,
                         "sizeKB": round(size_bytes / 1024, 1),
                     }
@@ -285,7 +312,6 @@ def fetch_from_apis(out_dir: Path, listings: List[dict]) -> None:
             except Exception as exc:
                 print(f"[ERR] Failed {photo['fileName']}: {exc}")
 
-    attr_path = out_dir / "attributions.json"
     out_dir.mkdir(parents=True, exist_ok=True)
     attr_path.write_text(json.dumps(attributions, indent=2), encoding="utf-8")
     print(f"\nDownloaded & converted: {downloaded} | Skipped existing: {skipped} | Credits: {attr_path}")
