@@ -1,99 +1,5 @@
 import { createSlice, createAsyncThunk } from '@reduxjs/toolkit';
 import api from '../../api/axios.js';
-import { RANDOM_STAYS } from '../../data/mockStays.js';
-
-const isMockId = (id) => {
-  const str = String(id || '');
-  return str.startsWith('stay-') || str.startsWith('mock');
-};
-
-const normalizeTypeForFallback = (type) => {
-  const t = String(type || '').toLowerCase();
-  const aliases = {
-    flat: 'apartment',
-    'guest-house': 'unique',
-    hotel: 'luxury',
-  };
-  return aliases[t] || t;
-};
-
-const extractAmenityTokens = (amenities = []) =>
-  amenities.map(a => (typeof a === 'string' ? a : `${a?.icon || ''} ${a?.name || ''}`).toLowerCase());
-
-const filterMockStays = (params = {}) => {
-  let filtered = [...RANDOM_STAYS];
-  if (params.city) {
-    const qCity = params.city.toLowerCase().trim();
-    filtered = filtered.filter(p =>
-      p.location?.city?.toLowerCase().includes(qCity) ||
-      p.location?.state?.toLowerCase().includes(qCity) ||
-      p.title?.toLowerCase().includes(qCity)
-    );
-  }
-  if (params.propertyType && params.propertyType !== 'all') {
-    const targetType = params.propertyType.toLowerCase();
-    filtered = filtered.filter(p => {
-      const rawType = p.propertyType?.toLowerCase();
-      return rawType === targetType || normalizeTypeForFallback(rawType) === targetType;
-    });
-  }
-  if (params.search) {
-    const q = params.search.toLowerCase().trim();
-    filtered = filtered.filter(p =>
-      p.title?.toLowerCase().includes(q) ||
-      p.description?.toLowerCase().includes(q) ||
-      p.location?.city?.toLowerCase().includes(q) ||
-      p.location?.state?.toLowerCase().includes(q)
-    );
-  }
-  if (params.minPrice) {
-    const min = Number(params.minPrice);
-    if (!isNaN(min)) filtered = filtered.filter(p => Number(p.price) >= min);
-  }
-  if (params.maxPrice) {
-    const max = Number(params.maxPrice);
-    if (!isNaN(max)) filtered = filtered.filter(p => Number(p.price) <= max);
-  }
-  if (params.bedrooms) {
-    const beds = Number(params.bedrooms);
-    if (!isNaN(beds)) filtered = filtered.filter(p => Number(p.bedrooms) >= beds);
-  }
-  if (params.amenities && params.amenities.length > 0) {
-    const required = Array.isArray(params.amenities)
-      ? params.amenities
-      : String(params.amenities).split(',').map(s => s.trim()).filter(Boolean);
-    if (required.length > 0) {
-      filtered = filtered.filter(p => {
-        const tokens = extractAmenityTokens(p.amenities).join(' ');
-        return required.every(req => tokens.includes(req.toLowerCase()));
-      });
-    }
-  }
-  if (params.sort === 'price_low') {
-    filtered.sort((a, b) => (a.price || 0) - (b.price || 0));
-  } else if (params.sort === 'price_high') {
-    filtered.sort((a, b) => (b.price || 0) - (a.price || 0));
-  } else if (params.sort === 'rating') {
-    filtered.sort((a, b) => (b.rating?.average || 0) - (a.rating?.average || 0));
-  }
-
-  const page = Math.max(1, Number(params.page) || 1);
-  const limit = Math.max(1, Number(params.limit) || 12);
-  const startIndex = (page - 1) * limit;
-  const paginated = filtered.slice(startIndex, startIndex + limit);
-
-  return {
-    success: true,
-    isPreview: true,
-    properties: paginated.map(p => ({ ...p, isPreview: true })),
-    pagination: {
-      total: filtered.length,
-      page,
-      pages: Math.ceil(filtered.length / limit) || 1,
-      limit
-    }
-  };
-};
 
 const propertiesQueryCache = new Map();
 const inFlightPropertiesRequests = new Map();
@@ -138,7 +44,7 @@ export const invalidatePropertiesCache = () => {
   inFlightPropertyDetailRequests.clear();
 };
 
-export const fetchProperties = createAsyncThunk('properties/fetchAll', async (params = {}) => {
+export const fetchProperties = createAsyncThunk('properties/fetchAll', async (params = {}, { rejectWithValue }) => {
   const cacheKey = JSON.stringify(params || {});
   const cachedEntry = propertiesQueryCache.get(cacheKey);
   if (cachedEntry && Date.now() - cachedEntry.ts < PROPERTIES_CACHE_TTL_MS) {
@@ -153,78 +59,26 @@ export const fetchProperties = createAsyncThunk('properties/fetchAll', async (pa
     try {
       const res = await api.get('/properties', { params });
       if (res.data && Array.isArray(res.data.properties)) {
-        const page = Math.max(1, Number(params.page) || 1);
-        const limit = Math.max(1, Number(params.limit) || 12);
-        const hasSearchOrStrictFilter = Boolean(
-          params.search ||
-          params.minPrice ||
-          params.maxPrice ||
-          params.bedrooms ||
-          (params.amenities && params.amenities.length > 0)
-        );
-        const hasBrowseFilter = Boolean(
-          params.city || (params.propertyType && params.propertyType !== 'all')
-        );
-        const hasNoFilters = !hasSearchOrStrictFilter && !hasBrowseFilter;
-        const liveProps = res.data.properties;
-        const liveTotal = res.data.pagination?.total ?? liveProps.length;
-
-        if (liveProps.length === 0 && hasNoFilters && page === 1) {
-          return filterMockStays(params);
-        }
-
-        // If a category/destination pill has zero live listings yet, show matching curated preview stays
-        if (liveProps.length === 0 && !hasSearchOrStrictFilter && hasBrowseFilter && page === 1) {
-          const previewMatches = filterMockStays(params);
-          if (previewMatches.properties.length > 0) {
-            return { ...previewMatches, hasSamplePreviews: true };
-          }
-        }
-
-        // Keep live listings first and pad sparse unfiltered catalogs with clearly labeled sample previews
-        if (hasNoFilters && page === 1 && liveProps.length > 0 && liveTotal <= liveProps.length && liveProps.length < Math.min(limit, 8)) {
-          const liveTitles = new Set(liveProps.map((p) => String(p.title || '').trim().toLowerCase()));
-          const fillerLimit = Math.min(limit, 12) - liveProps.length;
-          const fillers = RANDOM_STAYS
-            .filter((s) => !liveTitles.has(String(s.title || '').trim().toLowerCase()))
-            .slice(0, Math.max(0, fillerLimit))
-            .map((s) => ({ ...s, isPreview: true }));
-          if (fillers.length > 0) {
-            const merged = [...liveProps, ...fillers];
-            const enriched = {
-              ...res.data,
-              isPreview: false,
-              hasSamplePreviews: true,
-              properties: merged,
-              pagination: {
-                ...(res.data.pagination || {}),
-                total: merged.length,
-                page: 1,
-                pages: 1,
-                limit
-              }
-            };
-            propertiesQueryCache.set(cacheKey, { ts: Date.now(), data: enriched });
-            writeCachedPropertiesToStorage(liveProps);
-            return enriched;
-          }
-        }
-
         const normalized = { ...res.data, isPreview: false, hasSamplePreviews: false };
-        if (liveProps.length > 0) {
+        if (res.data.properties.length > 0) {
           propertiesQueryCache.set(cacheKey, { ts: Date.now(), data: normalized });
-          writeCachedPropertiesToStorage(liveProps);
+          writeCachedPropertiesToStorage(res.data.properties);
         }
         return normalized;
       }
       return {
         success: true,
         isPreview: false,
+        hasSamplePreviews: false,
         properties: [],
-        pagination: { total: 0, page: Math.max(1, Number(params.page) || 1), pages: 1, limit: Math.max(1, Number(params.limit) || 12) }
+        pagination: {
+          total: 0,
+          page: Math.max(1, Number(params.page) || 1),
+          pages: 1,
+          limit: Math.max(1, Number(params.limit) || 12)
+        }
       };
     } catch (err) {
-      console.warn('Backend unavailable, using fallback stays:', err.message);
       const stored = readCachedPropertiesFromStorage();
       const hasNoFilters =
         !params.city &&
@@ -239,11 +93,12 @@ export const fetchProperties = createAsyncThunk('properties/fetchAll', async (pa
         return {
           success: true,
           isPreview: false,
+          hasSamplePreviews: false,
           properties: stored.slice(0, limit),
           pagination: { total: stored.length, page: 1, pages: Math.ceil(stored.length / limit) || 1, limit }
         };
       }
-      return filterMockStays(params);
+      return rejectWithValue(err.response?.data?.message || 'Unable to load properties right now');
     } finally {
       inFlightPropertiesRequests.delete(cacheKey);
     }
@@ -254,12 +109,6 @@ export const fetchProperties = createAsyncThunk('properties/fetchAll', async (pa
 });
 
 export const fetchPropertyById = createAsyncThunk('properties/fetchById', async (id, { getState, rejectWithValue }) => {
-  if (isMockId(id)) {
-    const fallback = RANDOM_STAYS.find(p => p._id === id);
-    if (fallback) return fallback;
-    return rejectWithValue('Property not found');
-  }
-
   const cachedDetail = propertyDetailCache.get(id);
   if (cachedDetail && Date.now() - cachedDetail.ts < PROPERTIES_CACHE_TTL_MS) {
     return cachedDetail.data;
@@ -285,12 +134,14 @@ export const fetchPropertyById = createAsyncThunk('properties/fetchById', async 
   try {
     return await requestPromise;
   } catch (err) {
+    const status = err?.response?.status;
+    if (status === 404 || status === 403 || status === 410) {
+      return rejectWithValue(err.response?.data?.message || 'Property not found');
+    }
     const stateMatch = getState?.()?.properties?.properties?.find((p) => p._id === id);
     if (stateMatch) return stateMatch;
     const storedMatch = readCachedPropertiesFromStorage().find((p) => p._id === id);
     if (storedMatch) return storedMatch;
-    const fallback = RANDOM_STAYS.find(p => p._id === id);
-    if (fallback) return fallback;
     return rejectWithValue(err.response?.data?.message || 'Property not found');
   }
 });
@@ -384,13 +235,18 @@ const propertySlice = createSlice({
         state.loading = false;
         state.properties = action.payload?.properties || [];
         state.pagination = action.payload?.pagination || null;
-        state.isPreview = Boolean(action.payload?.isPreview);
-        state.hasSamplePreviews = Boolean(action.payload?.hasSamplePreviews);
+        state.isPreview = false;
+        state.hasSamplePreviews = false;
       })
-      .addCase(fetchProperties.rejected, (state, action) => { state.loading = false; state.error = action.payload; })
+      .addCase(fetchProperties.rejected, (state, action) => {
+        state.loading = false;
+        state.error = action.payload;
+        state.isPreview = false;
+        state.hasSamplePreviews = false;
+      })
 
-      .addCase(fetchPropertyById.pending, (state) => { 
-        state.detailLoading = true; 
+      .addCase(fetchPropertyById.pending, (state) => {
+        state.detailLoading = true;
         state.error = null;
         state.selectedProperty = null;
       })
@@ -398,10 +254,10 @@ const propertySlice = createSlice({
         state.detailLoading = false;
         state.selectedProperty = action.payload;
       })
-      .addCase(fetchPropertyById.rejected, (state, action) => { 
-        state.detailLoading = false; 
+      .addCase(fetchPropertyById.rejected, (state, action) => {
+        state.detailLoading = false;
         state.selectedProperty = null;
-        state.error = action.payload; 
+        state.error = action.payload;
       })
 
       .addCase(fetchHostProperties.fulfilled, (state, action) => {
@@ -410,10 +266,11 @@ const propertySlice = createSlice({
 
       .addCase(createProperty.fulfilled, (state, action) => {
         invalidatePropertiesCache();
-        state.hostProperties.unshift(action.payload);
+        if (action.payload?._id) state.hostProperties.unshift(action.payload);
       })
       .addCase(updateProperty.fulfilled, (state, action) => {
         invalidatePropertiesCache();
+        if (!action.payload?._id) return;
         const idx = state.hostProperties.findIndex(p => p._id === action.payload._id);
         if (idx !== -1) state.hostProperties[idx] = action.payload;
         if (state.selectedProperty?._id === action.payload._id) state.selectedProperty = action.payload;

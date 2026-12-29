@@ -390,7 +390,7 @@ test('Wake-up resilience: GET retries multiple sequential 429s and login retries
   assert.equal(loginAppCalls, 1);
 });
 
-test('fetchProperties shows 10 curated preview stays when unfiltered DB is empty, and keeps [] for unmatched filters', async () => {
+test('fetchProperties returns real backend results only with zero preview-stay fillers', async () => {
   const origAdapter = api.defaults.adapter;
   api.defaults.adapter = async (config) => ({
     status: 200,
@@ -402,9 +402,8 @@ test('fetchProperties shows 10 curated preview stays when unfiltered DB is empty
     const { fetchProperties, invalidatePropertiesCache } = await import('../src/store/slices/propertySlice.js');
     invalidatePropertiesCache();
     const unfiltered = await fetchProperties({ limit: 12 })(() => {}, () => ({}), undefined);
-    assert.equal(unfiltered.payload.isPreview, true);
-    assert.equal(unfiltered.payload.properties.length, 10);
-    assert.ok(unfiltered.payload.properties.every(p => p.images?.[0]?.url?.startsWith('/assets/stays/')));
+    assert.equal(unfiltered.payload.isPreview, false);
+    assert.equal(unfiltered.payload.properties.length, 0);
 
     const filtered = await fetchProperties({ search: 'zzznomatch', limit: 12 })(() => {}, () => ({}), undefined);
     assert.equal(filtered.payload.isPreview, false);

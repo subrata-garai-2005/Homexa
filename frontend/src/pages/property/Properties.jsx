@@ -14,7 +14,7 @@ const PropertyMap = lazy(() => import('../../components/map/PropertyMap'));
 
 const Properties = () => {
   const dispatch = useDispatch();
-  const { properties, loading, pagination, filters, isPreview, hasSamplePreviews } = useSelector(s => s.properties);
+  const { properties, loading, pagination, filters } = useSelector(s => s.properties);
   const [searchParams, setSearchParams] = useSearchParams();
   const [viewMode, setViewMode] = useState('grid'); // grid | map
 
@@ -209,14 +209,6 @@ const Properties = () => {
             </button>
           </div>
         </div>
-
-        {(isPreview || hasSamplePreviews) && !loading && properties.length > 0 && (
-          <div className="mb-6 rounded-xl border border-amber-200 dark:border-amber-800/70 bg-amber-50 dark:bg-amber-950/35 px-4 py-3 text-sm text-amber-800 dark:text-amber-300">
-            {isPreview
-              ? 'Showing curated sample preview stays for this view. Live host listings appear first for instant booking as soon as they are published.'
-              : 'Live host listings appear first, alongside curated sample preview stays while more homes are verified.'}
-          </div>
-        )}
 
         {loading ? (
           <div className="flex flex-col items-center justify-center py-20">

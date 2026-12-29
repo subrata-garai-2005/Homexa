@@ -137,10 +137,6 @@ const PropertyDetails = () => {
       toast.warning('Hosts cannot review their own property');
       return;
     }
-    if (isMockProperty) {
-      toast.info('Reviews are only available on live listed properties');
-      return;
-    }
     if (!reviewComment.trim()) {
       toast.warning('Please enter your review comment');
       return;
@@ -270,16 +266,11 @@ const PropertyDetails = () => {
   };
 
   const isSaved = Boolean(user?.wishlist?.some(item => (item?._id || item)?.toString() === property?._id?.toString()));
-  const isMockProperty = Boolean(property?._id && (String(property._id).startsWith('stay-') || String(property._id).startsWith('mock')));
 
   const handleToggleSave = async () => {
     if (!isAuthenticated) {
       toast.info('Please log in to save stays to your wishlist');
       navigate('/login');
-      return;
-    }
-    if (isMockProperty) {
-      toast.info('Sample preview stays cannot be added to your account wishlist');
       return;
     }
     if (property?._id) {
@@ -320,12 +311,12 @@ const PropertyDetails = () => {
 
   // Fetch booked dates for visual calendar blocking
   useEffect(() => {
-    if (property?._id && !isMockProperty) {
+    if (property?._id) {
       api.get(`/bookings/booked-dates/${property._id}`)
         .then(res => setBookedRanges(res.data.ranges || []))
         .catch(() => setBookedRanges([]));
     }
-  }, [property?._id, isMockProperty]);
+  }, [property?._id]);
 
   const pricing = useMemo(() => {
     if (!checkIn || !checkOut || !property) return null;
@@ -343,23 +334,13 @@ const PropertyDetails = () => {
     let active = true;
     const validNights = checkIn && checkOut && differenceInDays(new Date(checkOut), new Date(checkIn)) > 0;
     if (validNights && property?._id) {
-      if (!isMockProperty) {
-        api.get(`/bookings/availability?propertyId=${property._id}&checkIn=${checkIn}&checkOut=${checkOut}`)
-          .then(res => {
-            if (active) setAvailability(res.data);
-          })
-          .catch(() => {
-            if (active) setAvailability(null);
-          });
-      } else {
-        const timer = setTimeout(() => {
-          if (active) setAvailability({ success: true, available: true });
-        }, 0);
-        return () => {
-          active = false;
-          clearTimeout(timer);
-        };
-      }
+      api.get(`/bookings/availability?propertyId=${property._id}&checkIn=${checkIn}&checkOut=${checkOut}`)
+        .then(res => {
+          if (active) setAvailability(res.data);
+        })
+        .catch(() => {
+          if (active) setAvailability(null);
+        });
     } else {
       const timer = setTimeout(() => {
         if (active) setAvailability(null);
@@ -372,13 +353,9 @@ const PropertyDetails = () => {
     return () => {
       active = false;
     };
-  }, [checkIn, checkOut, property?._id, isMockProperty]);
+  }, [checkIn, checkOut, property?._id]);
 
   const handleBooking = async () => {
-    if (isMockProperty) {
-      toast.info('This is a sample preview stay. Please select a live property listing to complete a booking.');
-      return;
-    }
     if (!isAuthenticated) {
       toast.info('Please log in to reserve this stay');
       navigate('/login');
@@ -1284,17 +1261,6 @@ const PropertyDetails = () => {
                 </div>
               </div>
 
-              {isMockProperty && (
-                <div className="mt-3 p-3 bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800 rounded-xl text-xs text-amber-800 dark:text-amber-300 space-y-2">
-                  <p className="font-medium">Offline sample preview</p>
-                  <p>This preview stay cannot be booked directly. Select a live listing or publish your own property to enable Razorpay checkout.</p>
-                  <div className="flex gap-3 pt-0.5">
-                    <Link to="/properties" className="font-medium underline">Browse live stays</Link>
-                    <Link to="/host/new" className="font-medium underline">List a property</Link>
-                  </div>
-                </div>
-              )}
-
               {availability && !availability.available && (
                 <div className="mt-3 p-3 bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-800 rounded-xl text-sm text-red-700 dark:text-red-300">
                   Not available for selected dates
@@ -1303,10 +1269,10 @@ const PropertyDetails = () => {
 
               <button
                 onClick={handleBooking}
-                disabled={isMockProperty || bookingLoading || (availability && !availability.available)}
+                disabled={bookingLoading || (availability && !availability.available)}
                 className="w-full btn-primary mt-4 !py-3.5 !rounded-xl text-[16px] disabled:opacity-50"
               >
-                {isMockProperty ? 'Preview only — unavailable' : bookingLoading ? 'Processing...' : pricing ? 'Reserve' : 'Check availability'}
+                {bookingLoading ? 'Processing...' : pricing ? 'Reserve' : 'Check availability'}
               </button>
 
               {pricing && (
