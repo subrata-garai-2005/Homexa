@@ -5,7 +5,12 @@ import { useSelector, useDispatch } from 'react-redux';
 import { m } from 'motion/react';
 import { toggleWishlist } from '../../store/slices/authSlice';
 import { toast } from '../../utils/toast';
-import { getFallbackImageByKey, handleImageFallback } from '../../utils/media';
+import {
+  extractImageUrl,
+  getFallbackImageByKey,
+  getListingImageAlt,
+  handleImageFallback
+} from '../../utils/media';
 import { formatPropertyLocation } from '../../utils/seo';
 import { SPRING_TACTILE } from '../../utils/motion';
 import TiltCard3D from '../ui/TiltCard3D';
@@ -20,7 +25,7 @@ const PropertyCard = ({ property, onWishlistToggle }) => {
   const fallbackImg = getFallbackImageByKey(property?._id || property?.title);
   const images = (property.images?.length ? property.images : [{ url: fallbackImg }])
     .slice(0, MAX_SLIDES)
-    .map(img => (typeof img === 'string' ? img : img?.url || '') || fallbackImg);
+    .map((img) => extractImageUrl(img, fallbackImg));
 
   const [index, setIndex] = useState(0);
   const [loaded, setLoaded] = useState({});
@@ -104,15 +109,18 @@ const PropertyCard = ({ property, onWishlistToggle }) => {
           {images.map((src, i) => {
             const shouldMountImage = i === index || Boolean(visitedSlides[i]);
             return (
-              <div key={i} className="relative w-full h-full shrink-0">
-                {!loaded[i] && <div className="absolute inset-0 shimmer" />}
+              <div key={`${src}-${i}`} className="relative w-full h-full shrink-0">
+                {!loaded[src] && <div className="absolute inset-0 shimmer" />}
                 {shouldMountImage && (
                   <img
                     src={src}
-                    alt={`${property.title} photo ${i + 1}`}
-                    className={`w-full h-full object-cover img-zoom transition-opacity duration-300 ${i === 0 || loaded[i] ? 'opacity-100' : 'opacity-0'}`}
-                    onLoad={() => setLoaded(l => ({ ...l, [i]: true }))}
-                    onError={handleImageFallback(fallbackImg)}
+                    alt={getListingImageAlt(property, i)}
+                    className={`w-full h-full object-cover img-zoom transition-opacity duration-300 ${i === 0 || loaded[src] ? 'opacity-100' : 'opacity-0'}`}
+                    onLoad={() => setLoaded((l) => ({ ...l, [src]: true }))}
+                    onError={(e) => {
+                      handleImageFallback(fallbackImg)(e);
+                      setLoaded((l) => ({ ...l, [src]: true }));
+                    }}
                     loading={i === 0 ? 'eager' : 'lazy'}
                     decoding={i === 0 ? 'sync' : 'async'}
                     draggable={false}

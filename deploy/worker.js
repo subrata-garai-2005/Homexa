@@ -552,15 +552,60 @@ const injectSeoIntoHtml = (html, seo, googleSiteVerification = '') => {
   return output.replace('</head>', `  ${metaTags.join('\n  ')}\n</head>`);
 };
 
-const applyStandardSecurityHeaders = (headers, pathname) => {
+const DEFAULT_IMAGEKIT_ORIGIN = 'https://ik.imagekit.io';
+const HASHED_ASSET_RE = /^\/assets\/[^/]+-[A-Za-z0-9_-]{8,}\.(js|css|mjs|woff2?|png|jpe?g|webp|avif|gif)$/i;
+
+const resolveImageKitOrigin = (env) => {
+  const raw = String(env?.IMAGEKIT_URL_ENDPOINT || '').trim();
+  if (!raw) return DEFAULT_IMAGEKIT_ORIGIN;
+  try {
+    const parsed = new URL(raw);
+    if (parsed.protocol === 'https:' && parsed.hostname) {
+      return parsed.origin;
+    }
+  } catch {
+    // Fall back to default ImageKit origin
+  }
+  return DEFAULT_IMAGEKIT_ORIGIN;
+};
+
+const buildContentSecurityPolicy = (env) => {
+  const imageKitOrigin = resolveImageKitOrigin(env);
+  return [
+    "default-src 'self'",
+    "script-src 'self' https://checkout.razorpay.com",
+    "style-src 'self' 'unsafe-inline'",
+    "font-src 'self'",
+    `img-src 'self' ${imageKitOrigin} blob: https://*.tile.openstreetmap.org https://*.razorpay.com`,
+    "connect-src 'self' https://api.razorpay.com https://checkout.razorpay.com https://lumberjack.razorpay.com https://*.tile.openstreetmap.org",
+    "frame-src https://api.razorpay.com https://checkout.razorpay.com",
+    "object-src 'none'",
+    "base-uri 'self'",
+    "form-action 'self'",
+    "frame-ancestors 'none'",
+    'upgrade-insecure-requests',
+  ].join('; ');
+};
+
+const applyStandardSecurityHeaders = (headers, pathname, env) => {
   const out = new Headers(headers);
   out.set('X-Frame-Options', 'DENY');
   out.set('X-Content-Type-Options', 'nosniff');
   out.set('Referrer-Policy', 'strict-origin-when-cross-origin');
   out.set('Permissions-Policy', 'camera=(), microphone=(), geolocation=(self)');
   out.set('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');
-  if (pathname.startsWith('/assets/') || pathname.startsWith('/fonts/')) {
-    out.set('Cache-Control', 'public, max-age=31536000, immutable');
+  out.set('Cross-Origin-Opener-Policy', 'same-origin-allow-popups');
+  out.set('Cross-Origin-Resource-Policy', 'same-origin');
+  out.set('Content-Security-Policy', buildContentSecurityPolicy(env));
+  if (pathname.startsWith('/fonts/')) {
+    out.set('Cache-Control', 'public, max-age=604800, stale-while-revalidate=86400');
+  } else if (pathname.startsWith('/assets/')) {
+    // Only content-hashed Vite bundles may receive a 1-year immutable cache header
+    if (HASHED_ASSET_RE.test(pathname)) {
+      out.set('Cache-Control', 'public, max-age=31536000, immutable');
+    } else {
+      out.set('Cache-Control', 'public, max-age=86400, must-revalidate');
+    }
   }
   if (isNoindexPath(pathname)) {
     out.set('X-Robots-Tag', 'noindex, nofollow');
@@ -1202,7 +1247,8 @@ export default {
     ) {
       const notFoundHeaders = applyStandardSecurityHeaders(
         new Headers({ 'Content-Type': 'text/plain; charset=utf-8' }),
-        normalizedPath
+        normalizedPath,
+        env
       );
       notFoundHeaders.set('X-Robots-Tag', 'noindex, nofollow');
       return new Response(request.method === 'HEAD' ? null : 'Not Found', {
@@ -1231,7 +1277,7 @@ export default {
 
         const seo = resolveRouteSeo(normalizedPath, url.searchParams, url.origin, property, notFound);
         const renderedHtml = injectSeoIntoHtml(htmlTemplate, seo, env?.GOOGLE_SITE_VERIFICATION || '');
-        const headers = applyStandardSecurityHeaders(assetRes.headers, normalizedPath);
+        const headers = applyStandardSecurityHeaders(assetRes.headers, normalizedPath, env);
         headers.set('Content-Type', 'text/html; charset=utf-8');
         headers.set('Cache-Control', 'public, max-age=0, must-revalidate');
         headers.delete('Content-Length');
@@ -1245,7 +1291,7 @@ export default {
       }
     }
 
-    const headers = applyStandardSecurityHeaders(assetRes.headers, normalizedPath);
+    const headers = applyStandardSecurityHeaders(assetRes.headers, normalizedPath, env);
     return new Response(request.method === 'HEAD' ? null : assetRes.body, {
       status: assetRes.status,
       statusText: assetRes.statusText,

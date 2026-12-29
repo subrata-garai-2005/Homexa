@@ -1,3 +1,20 @@
+export const ALLOWED_IMAGE_TYPES = Object.freeze([
+  'image/jpeg',
+  'image/png',
+  'image/webp',
+  'image/gif'
+]);
+
+export const ALLOWED_IMAGE_ACCEPT = ALLOWED_IMAGE_TYPES.join(',');
+export const MAX_IMAGE_FILE_BYTES = 5 * 1024 * 1024; // 5MB
+export const MAX_PROPERTY_IMAGES = 10;
+
+const BLOCKED_UPLOAD_EXT_RE = /\.(svgz?|xml|x?html?|js|mjs|cjs|php|asp|aspx|jsp)$/i;
+const DISALLOWED_URL_SCHEME_RE = /^(javascript|vbscript|data|blob|file|ftp):/i;
+const CONTROL_OR_WS_RE = /[\u0000-\u001f\u007f\s]/;
+const SAFE_LOCAL_ASSET_RE = /^\/assets\/[a-zA-Z0-9/_\-.]+$/;
+const BLOCKED_SVG_PATH_RE = /\.svgz?$/i;
+
 export const STAY_IMAGES = [
   '/assets/stays/goa-infinity-villa.webp',
   '/assets/stays/manali-cedar-cabin.webp',
@@ -34,24 +51,110 @@ export const getFallbackImageByKey = (key = '') => {
   return FALLBACK_POOL[hash % FALLBACK_POOL.length];
 };
 
-export const getPropertyImageUrl = (property, index = 0) => {
-  const raw = property?.images?.[index]?.url || property?.images?.[index];
-  if (typeof raw === 'string' && raw.trim()) return raw;
-  return getFallbackImageByKey(property?._id || property?.title || index);
+/**
+ * Validate whether an image URL is safe to render in <img src>.
+ * Allows only https:// URLs (no credentials, no SVG) or safe single-slash /assets/... paths.
+ * Rejects javascript:, data:, blob:, http://, and protocol-relative (//) URLs.
+ */
+export const isSafeImageUrl = (value, { allowLocalAsset = true } = {}) => {
+  if (typeof value !== 'string') return false;
+  const trimmed = value.trim();
+  if (!trimmed || trimmed.length > 2048) return false;
+  if (CONTROL_OR_WS_RE.test(trimmed) || trimmed.includes('\\')) return false;
+  if (DISALLOWED_URL_SCHEME_RE.test(trimmed)) return false;
+  if (trimmed.startsWith('//')) return false;
+
+  if (trimmed.startsWith('/')) {
+    if (!allowLocalAsset) return false;
+    return SAFE_LOCAL_ASSET_RE.test(trimmed) && !trimmed.includes('..') && !BLOCKED_SVG_PATH_RE.test(trimmed);
+  }
+
+  try {
+    const parsed = new URL(trimmed);
+    if (parsed.protocol !== 'https:' || !parsed.hostname) return false;
+    if (parsed.username || parsed.password) return false;
+    if (BLOCKED_SVG_PATH_RE.test(parsed.pathname)) return false;
+    return true;
+  } catch {
+    return false;
+  }
 };
 
+/**
+ * Safely extract a validated image URL from either a string or an { url } object.
+ * Guarantees "[object Object]" and unsafe URL schemes are never returned.
+ */
+export const extractImageUrl = (raw, fallback = LOCAL_MEDIA.defaultStay, options = undefined) => {
+  const candidate = typeof raw === 'string'
+    ? raw
+    : (raw && typeof raw === 'object' && typeof raw.url === 'string' ? raw.url : '');
+  const trimmed = candidate.trim();
+  if (isSafeImageUrl(trimmed, options)) return trimmed;
+  return fallback;
+};
+
+export const getPropertyImageUrl = (property, index = 0) => {
+  const fallback = getFallbackImageByKey(property?._id || property?.title || index);
+  const raw = property?.images?.[index];
+  return extractImageUrl(raw, fallback);
+};
+
+export const getListingImageAlt = (property, index = 0, label = '') => {
+  const title = String(property?.title || 'Verified stay').trim();
+  const city = String(property?.location?.city || '').trim();
+  const type = String(property?.propertyType || '').trim();
+  const locPart = city ? ` in ${city}` : '';
+  const typePart = type && !title.toLowerCase().includes(type.toLowerCase()) ? ` (${type})` : '';
+  const suffix = label ? ` — ${label}` : ` — photo ${index + 1}`;
+  return `${title}${typePart}${locPart}${suffix}`;
+};
+
+export const validateImageFile = (file) => {
+  if (!file || typeof file.name !== 'string') {
+    return { valid: false, reason: 'Invalid file selected.' };
+  }
+  const type = String(file.type || '').trim().toLowerCase();
+  const normalizedType = type === 'image/jpg' ? 'image/jpeg' : type;
+
+  if (normalizedType === 'image/svg+xml' || /\.svgz?$/i.test(file.name)) {
+    return { valid: false, reason: 'SVG files are not allowed. Use JPEG, PNG, WebP, or GIF.' };
+  }
+  if (BLOCKED_UPLOAD_EXT_RE.test(file.name) || !ALLOWED_IMAGE_TYPES.includes(normalizedType)) {
+    return { valid: false, reason: 'Only JPEG, PNG, WebP, and GIF images are allowed.' };
+  }
+  if (!file.size || file.size <= 0) {
+    return { valid: false, reason: 'Selected image file is empty.' };
+  }
+  if (file.size > MAX_IMAGE_FILE_BYTES) {
+    return { valid: false, reason: 'Each photo must be 5MB or smaller.' };
+  }
+  return { valid: true };
+};
+
+/**
+ * Fallback error handler that tracks the exact failed src URL instead of a permanent boolean flag.
+ * Reused <img> nodes (carousels, lightboxes, cinema tours) keep working on subsequent URLs.
+ */
 export const handleImageFallback = (fallbackSrc = LOCAL_MEDIA.defaultStay) => (e) => {
   const img = e.currentTarget;
-  if (img.dataset.fallbackApplied === '1') return;
-  img.dataset.fallbackApplied = '1';
+  const currentAttr = img.getAttribute('src') || '';
+  const currentSrc = currentAttr || img.currentSrc || img.src || '';
+  if (!fallbackSrc || currentSrc === fallbackSrc || img.dataset.failedSrc === currentSrc) {
+    return;
+  }
+  img.dataset.failedSrc = currentSrc;
   img.src = fallbackSrc;
 };
 
-export const getAvatarDataUri = (name = 'User') => {
+export const getInitials = (name = 'User') => {
   const cleaned = String(name || 'User').trim();
   const parts = cleaned.split(/\s+/).filter(Boolean);
   const rawInitials = ((parts[0]?.[0] || '') + (parts[1]?.[0] || '')).toUpperCase();
-  const initials = rawInitials.replace(/[^A-Z0-9]/g, '') || 'U';
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="96" height="96" viewBox="0 0 96 96"><rect width="96" height="96" rx="48" fill="#1f1b16"/><text x="50%" y="53%" dominant-baseline="middle" text-anchor="middle" fill="#efe9de" font-family="system-ui,-apple-system,sans-serif" font-size="34" font-weight="500">${initials}</text></svg>`;
-  return `data:image/svg+xml;utf8,${encodeURIComponent(svg)}`;
+  return rawInitials.replace(/[^A-Z0-9]/g, '') || 'U';
 };
+
+/**
+ * Deprecated SVG data URI helper retained as an empty string so CSP can block data:image/svg+xml.
+ * Use the <Avatar /> component (CSS initials fallback) instead.
+ */
+export const getAvatarDataUri = () => '';

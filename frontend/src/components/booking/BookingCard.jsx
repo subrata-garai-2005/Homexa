@@ -1,7 +1,8 @@
 import { FiCalendar, FiMapPin, FiUsers } from 'react-icons/fi';
 import { format } from 'date-fns';
 import { Link } from 'react-router-dom';
-import { getAvatarDataUri, getFallbackImageByKey, handleImageFallback } from '../../utils/media';
+import { extractImageUrl, getFallbackImageByKey, getListingImageAlt, handleImageFallback } from '../../utils/media';
+import Avatar from '../ui/Avatar';
 
 const formatSafeDate = (dateVal, pattern) => {
   const d = new Date(dateVal);
@@ -23,16 +24,17 @@ const BookingCard = ({ booking, isHost = false }) => {
 
   const counterpartyName = isHost ? (booking.guest?.name || 'Guest') : (booking.host?.name || 'Host');
   const counterpartyAvatar = isHost ? booking.guest?.avatar : booking.host?.avatar;
-  const fallbackAvatar = getAvatarDataUri(counterpartyName);
 
   return (
     <div className="group card card-3d-lift hover:border-[#1f1b16]/20 dark:hover:border-[#efe9de]/20 transition-colors">
       <div className="flex flex-col md:flex-row">
         <div className="md:w-48 h-48 md:h-auto relative shrink-0 bg-[#efe9df] dark:bg-[#262421] overflow-hidden">
           <img
-            src={(typeof property?.images?.[0] === 'string' ? property.images[0] : property?.images?.[0]?.url) || fallbackImg}
+            src={extractImageUrl(property?.images?.[0], fallbackImg)}
             onError={handleImageFallback(fallbackImg)}
-            alt={property?.title || 'Booked stay'}
+            alt={getListingImageAlt(property, 0, 'booked stay')}
+            loading="lazy"
+            decoding="async"
             className="w-full h-full object-cover img-3d-hover"
           />
           <span className={`absolute top-3 left-3 px-2.5 py-1 rounded-md text-xs font-medium capitalize border ${statusColors[status] || statusColors.pending}`}>
@@ -88,11 +90,12 @@ const BookingCard = ({ booking, isHost = false }) => {
 
           <div className="flex justify-between items-center mt-4 pt-4 border-t border-[#1f1b16]/10 dark:border-[#efe9de]/10">
             <div className="flex items-center gap-2 text-sm text-[#5e554a] dark:text-[#aaa398]">
-              <img
-                src={counterpartyAvatar || fallbackAvatar}
-                onError={handleImageFallback(fallbackAvatar)}
+              <Avatar
+                src={counterpartyAvatar}
+                name={counterpartyName}
                 alt={counterpartyName}
                 className="w-7 h-7 rounded-full object-cover"
+                textClassName="text-[11px] font-medium"
               />
               <span>
                 {isHost ? 'Guest' : 'Host'}: <span className="font-medium text-[#1f1b16] dark:text-[#efe9de]">{counterpartyName}</span>

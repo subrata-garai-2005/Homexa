@@ -6,7 +6,7 @@ import { fetchHostBookings, updateBookingStatus, respondToBooking } from '../../
 import { setUser } from '../../store/slices/authSlice';
 import api from '../../api/axios';
 import { toast } from '../../utils/toast';
-import { getFallbackImageByKey, handleImageFallback } from '../../utils/media';
+import { extractImageUrl, getFallbackImageByKey, getListingImageAlt, handleImageFallback } from '../../utils/media';
 import TiltCard3D from '../../components/ui/TiltCard3D';
 import {
   FiPlus,
@@ -283,7 +283,7 @@ const HostDashboard = () => {
             <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
               {hostProperties.map(property => {
                 const fallbackImg = getFallbackImageByKey(property._id || property.title);
-                const coverUrl = (typeof property.images?.[0] === 'string' ? property.images[0] : property.images?.[0]?.url) || fallbackImg;
+                const coverUrl = extractImageUrl(property.images?.[0], fallbackImg);
                 const approval = property.approvalStatus || 'approved';
                 return (
                   <TiltCard3D key={property._id} maxTilt={3.2} glareOpacity={0.1} roundedClass="rounded-2xl" className="h-full">
@@ -292,7 +292,9 @@ const HostDashboard = () => {
                         <img
                           src={coverUrl}
                           onError={handleImageFallback(fallbackImg)}
-                          alt={property.title}
+                          alt={getListingImageAlt(property, 0, 'host listing')}
+                          loading="lazy"
+                          decoding="async"
                           className="w-full h-full object-cover img-zoom"
                         />
                         <div className="absolute top-3 left-3 flex flex-wrap gap-1.5">
@@ -364,9 +366,11 @@ const HostDashboard = () => {
                     <div className="flex gap-4">
                       <div className="w-20 h-20 rounded-lg overflow-hidden shrink-0 bg-[#efe9df] dark:bg-[#262421]">
                         <img
-                          src={(typeof booking.property?.images?.[0] === 'string' ? booking.property.images[0] : booking.property?.images?.[0]?.url) || fallbackImg}
+                          src={extractImageUrl(booking.property?.images?.[0], fallbackImg)}
                           onError={handleImageFallback(fallbackImg)}
-                          alt={booking.property?.title || 'Property'}
+                          alt={getListingImageAlt(booking.property, 0, 'reservation')}
+                          loading="lazy"
+                          decoding="async"
                           className="w-full h-full object-cover img-3d-hover"
                         />
                       </div>

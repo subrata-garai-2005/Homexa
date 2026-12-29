@@ -14,7 +14,13 @@ import SeoHead from '../../components/seo/SeoHead';
 import { buildPropertyJsonLd, formatPropertyLocation, truncateMetaDescription } from '../../utils/seo';
 import { loadRazorpayCheckout } from '../../utils/loadRazorpay';
 import { toast } from '../../utils/toast';
-import { getAvatarDataUri, getFallbackImageByKey, handleImageFallback } from '../../utils/media';
+import {
+  extractImageUrl,
+  getFallbackImageByKey,
+  getListingImageAlt,
+  handleImageFallback
+} from '../../utils/media';
+import Avatar from '../../components/ui/Avatar';
 import { EASE_EDITORIAL } from '../../utils/motion';
 import {
   FiHeart, FiShare2, FiStar, FiMapPin, FiHome, FiUsers, FiCalendar, FiCheck,
@@ -40,7 +46,7 @@ const amenityIcons = {
   default: FiCheck
 };
 
-const getImageUrl = (img) => (typeof img === 'string' ? img : img?.url || '');
+const getImageUrl = (img) => extractImageUrl(img, '');
 
 const normalizeAmenity = (amenity) => {
   if (typeof amenity === 'string') {
@@ -631,7 +637,7 @@ const PropertyDetails = () => {
             <img
               src={getImageUrl(images[0]) || getFallbackImageByKey(property._id)}
               onError={handleImageFallback(getFallbackImageByKey(property._id))}
-              alt={property.title}
+              alt={getListingImageAlt(property, 0, 'featured view')}
               className="w-full h-full object-cover img-zoom group-hover:brightness-95 transition-[filter] duration-200"
             />
             <div className="absolute inset-0 bg-gradient-to-t from-black/35 via-transparent to-black/15 pointer-events-none" />
@@ -643,7 +649,9 @@ const PropertyDetails = () => {
             <img
               src={getImageUrl(images[1]) || getImageUrl(images[0]) || getFallbackImageByKey(property._id)}
               onError={handleImageFallback(getFallbackImageByKey(property._id))}
-              alt={`${property.title} — photo 2`}
+              alt={getListingImageAlt(property, images[1] ? 1 : 0, 'interior view')}
+              loading="lazy"
+              decoding="async"
               className="w-full h-full object-cover img-zoom group-hover:brightness-95 transition-[filter] duration-200"
             />
           </div>
@@ -654,7 +662,9 @@ const PropertyDetails = () => {
             <img
               src={getImageUrl(images[2]) || getImageUrl(images[0]) || getFallbackImageByKey(property._id)}
               onError={handleImageFallback(getFallbackImageByKey(property._id))}
-              alt={`${property.title} — photo 3`}
+              alt={getListingImageAlt(property, images[2] ? 2 : 0, 'amenities & surroundings')}
+              loading="lazy"
+              decoding="async"
               className="w-full h-full object-cover img-zoom group-hover:brightness-95 transition-[filter] duration-200"
             />
           </div>
@@ -693,11 +703,12 @@ const PropertyDetails = () => {
                 </h2>
                 <p className="text-gray-600 dark:text-gray-400 text-sm mt-1">{property.maxGuests} guests • {property.bedrooms} bedrooms • {property.beds} beds • {property.bathrooms} bathrooms</p>
               </div>
-              <img
-                src={property.host?.avatar || getAvatarDataUri(property.host?.name || 'Host')}
-                onError={handleImageFallback(getAvatarDataUri(property.host?.name || 'Host'))}
-                alt={property.host?.name || 'Host'}
+              <Avatar
+                src={property.host?.avatar}
+                name={property.host?.name || 'Host'}
+                alt={`${property.host?.name || 'Host'} profile photo`}
                 className="w-12 h-12 rounded-full object-cover"
+                textClassName="text-sm font-medium"
               />
             </div>
 
@@ -1073,11 +1084,12 @@ const PropertyDetails = () => {
                           {/* Reviewer Header */}
                           <div className="flex items-start justify-between gap-3 mb-3">
                             <div className="flex items-center gap-3">
-                              <img
-                                src={rev.user?.avatar || getAvatarDataUri(rev.user?.name || 'Guest')}
-                                onError={handleImageFallback(getAvatarDataUri(rev.user?.name || 'Guest'))}
-                                alt={rev.user?.name || 'User'}
+                              <Avatar
+                                src={rev.user?.avatar}
+                                name={rev.user?.name || 'Guest'}
+                                alt={`${rev.user?.name || 'Guest'} profile photo`}
                                 className="w-10 h-10 rounded-full object-cover border border-gray-200 dark:border-gray-700"
+                                textClassName="text-xs font-medium"
                               />
                               <div>
                                 <div className="flex items-center gap-1.5 flex-wrap">
@@ -1389,9 +1401,9 @@ const PropertyDetails = () => {
               {/* Property Preview Card */}
               <div className="flex gap-3.5 p-3 rounded-xl bg-gray-50 dark:bg-gray-800/70 border border-gray-200 dark:border-gray-700 mb-5 items-center">
                 <img
-                  src={images[0]?.url || images[0] || getFallbackImageByKey(property._id)}
+                  src={getImageUrl(images[0]) || getFallbackImageByKey(property._id)}
                   onError={handleImageFallback(getFallbackImageByKey(property._id))}
-                  alt={property.title}
+                  alt={getListingImageAlt(property, 0, 'share preview')}
                   className="w-16 h-16 rounded-lg object-cover shrink-0"
                 />
                 <div className="min-w-0 flex-1">

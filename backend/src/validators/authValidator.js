@@ -1,3 +1,5 @@
+import { validateImageUrl } from './mediaValidator.js';
+
 export const PHONE_REGEX = /^\d{10}$/;
 export const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 export const NAME_MIN_LENGTH = 2;
@@ -6,8 +8,6 @@ export const BIO_MAX_LENGTH = 500;
 export const PASSWORD_MIN_LENGTH = 6;
 export const PASSWORD_MAX_LENGTH = 128;
 export const AVATAR_URL_MAX_LENGTH = 2048;
-export const AVATAR_DATA_URL_MAX_LENGTH = 1_400_000;
-const SAFE_DATA_IMAGE_RE = /^data:image\/(png|jpe?g|webp|gif);base64,[A-Za-z0-9+/=]+$/i;
 const ALLOWED_THEMES = new Set(['dark', 'light']);
 
 export const validatePhone = (value, { required = true } = {}) => {
@@ -27,30 +27,23 @@ export const validatePhone = (value, { required = true } = {}) => {
 
 export const validateAvatarUrl = (value) => {
   if (typeof value !== 'string') {
-    return { valid: false, message: 'Avatar URL must be a valid web URL.' };
+    return { valid: false, message: 'Avatar URL must be a valid https:// web URL.' };
   }
   const trimmed = value.trim();
   if (trimmed === '') {
     return { valid: true, value: '' };
   }
-  if (SAFE_DATA_IMAGE_RE.test(trimmed)) {
-    if (trimmed.length > AVATAR_DATA_URL_MAX_LENGTH) {
-      return { valid: false, message: 'Avatar image data is too large.' };
-    }
-    return { valid: true, value: trimmed };
+  if (/^data:/i.test(trimmed)) {
+    return {
+      valid: false,
+      message: 'Base64 data URLs are not stored directly. Please upload your avatar photo or paste an https:// URL.'
+    };
   }
-  if (trimmed.length > AVATAR_URL_MAX_LENGTH) {
-    return { valid: false, message: `Avatar URL cannot exceed ${AVATAR_URL_MAX_LENGTH} characters.` };
+  const check = validateImageUrl(trimmed, { allowLocalAsset: false });
+  if (!check.valid) {
+    return { valid: false, message: check.message };
   }
-  try {
-    const parsed = new URL(trimmed);
-    if ((parsed.protocol !== 'http:' && parsed.protocol !== 'https:') || !parsed.hostname) {
-      return { valid: false, message: 'Avatar URL must start with http:// or https://.' };
-    }
-    return { valid: true, value: trimmed };
-  } catch {
-    return { valid: false, message: 'Please enter a valid image URL starting with http:// or https://.' };
-  }
+  return { valid: true, value: check.value };
 };
 
 export const validateRegisterPayload = ({ name, email, password, phone, role } = {}) => {

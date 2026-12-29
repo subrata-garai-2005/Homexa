@@ -26,6 +26,11 @@ const userSchema = new mongoose.Schema({
     type: String,
     default: ''
   },
+  avatarFileId: {
+    type: String,
+    default: '',
+    select: false
+  },
   role: {
     type: String,
     enum: ['guest', 'host', 'admin'],

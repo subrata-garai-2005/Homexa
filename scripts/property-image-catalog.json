@@ -1,0 +1,611 @@
+{
+  "version": 1,
+  "targetSpec": {
+    "format": "webp",
+    "width": 1200,
+    "height": 800,
+    "targetSizeKB": "100-200",
+    "categories": 7,
+    "listingsPerCategory": 4,
+    "photosPerListing": 5,
+    "totalListings": 28,
+    "totalImages": 140
+  },
+  "trustedSources": [
+    "pexels",
+    "unsplash",
+    "pixabay",
+    "stocksnap",
+    "kaboompics"
+  ],
+  "listings": [
+    {
+      "slug": "bandra-sea-view-penthouse-mumbai",
+      "category": "apartment",
+      "title": "Bandra Sea-View Sunset Penthouse",
+      "description": "Minimalist high-floor penthouse overlooking the Arabian Sea along Carter Road with floor-to-ceiling glazing, warm oak accents, and dedicated workspace.",
+      "location": { "address": "Carter Road, Bandra West", "city": "Mumbai", "state": "Maharashtra", "country": "India", "zipCode": "400050", "coordinates": { "lat": 19.0596, "lng": 72.8295 } },
+      "price": 11200,
+      "priceUnit": "night",
+      "amenities": ["wifi", "gym", "elevator", "ac", "tv", "workspace", "parking"],
+      "bedrooms": 2,
+      "beds": 2,
+      "bathrooms": 2,
+      "maxGuests": 4,
+      "photos": [
+        { "fileName": "bandra-sea-view-penthouse-mumbai-01-living.webp", "alt": "Sunlit living room of Bandra sea-view penthouse apartment in Mumbai", "searchQuery": "modern penthouse living room ocean view", "preferredSource": "pexels" },
+        { "fileName": "bandra-sea-view-penthouse-mumbai-02-bedroom.webp", "alt": "Minimalist master bedroom suite in Bandra Mumbai apartment", "searchQuery": "luxury minimalist apartment bedroom", "preferredSource": "unsplash" },
+        { "fileName": "bandra-sea-view-penthouse-mumbai-03-kitchen.webp", "alt": "Sleek open kitchen and dining counter in Bandra penthouse", "searchQuery": "modern apartment open kitchen dining", "preferredSource": "kaboompics" },
+        { "fileName": "bandra-sea-view-penthouse-mumbai-04-balcony.webp", "alt": "Sunset balcony overlooking the Arabian Sea from Bandra apartment", "searchQuery": "apartment balcony sea view sunset", "preferredSource": "pixabay" },
+        { "fileName": "bandra-sea-view-penthouse-mumbai-05-bath.webp", "alt": "Walk-in rain shower marble bathroom inside Mumbai penthouse", "searchQuery": "modern marble apartment bathroom", "preferredSource": "stocksnap" }
+      ]
+    },
+    {
+      "slug": "koramangala-loft-studio-bengaluru",
+      "category": "apartment",
+      "title": "Koramangala Sunlit Design Loft",
+      "description": "Airy double-height apartment in Bengaluru with indoor plants, high-speed fiber Wi-Fi, acoustic work desk, and quiet tree-lined balcony.",
+      "location": { "address": "4th Block, Koramangala", "city": "Bangalore", "state": "Karnataka", "country": "India", "zipCode": "560034", "coordinates": { "lat": 12.9352, "lng": 77.6245 } },
+      "price": 4600,
+      "priceUnit": "night",
+      "amenities": ["wifi", "kitchen", "ac", "washer", "elevator", "workspace", "tv"],
+      "bedrooms": 1,
+      "beds": 1,
+      "bathrooms": 1,
+      "maxGuests": 2,
+      "photos": [
+        { "fileName": "koramangala-loft-studio-bengaluru-01-living.webp", "alt": "Open-plan sunlit loft apartment living area in Koramangala Bengaluru", "searchQuery": "bright modern loft apartment plants", "preferredSource": "unsplash" },
+        { "fileName": "koramangala-loft-studio-bengaluru-02-workspace.webp", "alt": "Ergonomic remote-work corner inside Bengaluru design loft", "searchQuery": "minimalist home office apartment desk", "preferredSource": "kaboompics" },
+        { "fileName": "koramangala-loft-studio-bengaluru-03-bedroom.webp", "alt": "Warm linen loft bedroom in Koramangala apartment", "searchQuery": "cozy modern studio bedroom linen", "preferredSource": "pexels" },
+        { "fileName": "koramangala-loft-studio-bengaluru-04-kitchen.webp", "alt": "Compact espresso bar and kitchenette in Bengaluru loft", "searchQuery": "modern studio kitchenette coffee bar", "preferredSource": "stocksnap" },
+        { "fileName": "koramangala-loft-studio-bengaluru-05-balcony.webp", "alt": "Green sit-out balcony facing quiet trees in Koramangala", "searchQuery": "cozy apartment balcony plants coffee", "preferredSource": "pixabay" }
+      ]
+    },
+    {
+      "slug": "south-delhi-terrace-residence",
+      "category": "apartment",
+      "title": "Hauz Khas Terrace Residence",
+      "description": "Curated 2-bedroom apartment overlooking Hauz Khas greens with terrazzo floors, private rooftop deck, and effortless access to art cafes.",
+      "location": { "address": "Hauz Khas Enclave", "city": "New Delhi", "state": "Delhi", "country": "India", "zipCode": "110016", "coordinates": { "lat": 28.5494, "lng": 77.2001 } },
+      "price": 6400,
+      "priceUnit": "night",
+      "amenities": ["wifi", "kitchen", "ac", "heating", "tv", "workspace", "parking"],
+      "bedrooms": 2,
+      "beds": 2,
+      "bathrooms": 2,
+      "maxGuests": 4,
+      "photos": [
+        { "fileName": "south-delhi-terrace-residence-01-living.webp", "alt": "Contemporary living room of Hauz Khas terrace apartment in New Delhi", "searchQuery": "stylish apartment living room warm wood", "preferredSource": "kaboompics" },
+        { "fileName": "south-delhi-terrace-residence-02-dining.webp", "alt": "Sunlit dining table area inside South Delhi apartment", "searchQuery": "bright modern dining room apartment", "preferredSource": "pexels" },
+        { "fileName": "south-delhi-terrace-residence-03-bedroom.webp", "alt": "Neutral-toned bedroom in Hauz Khas New Delhi residence", "searchQuery": "boutique apartment bedroom beige", "preferredSource": "unsplash" },
+        { "fileName": "south-delhi-terrace-residence-04-terrace.webp", "alt": "Private rooftop terrace lounge in South Delhi apartment", "searchQuery": "rooftop terrace seating plants evening", "preferredSource": "pixabay" },
+        { "fileName": "south-delhi-terrace-residence-05-bath.webp", "alt": "Clean terrazzo bathroom in Hauz Khas apartment", "searchQuery": "modern minimalist bathroom vanity", "preferredSource": "stocksnap" }
+      ]
+    },
+    {
+      "slug": "park-street-heritage-flat-kolkata",
+      "category": "apartment",
+      "title": "Park Street Verandah Flat",
+      "description": "High-ceilinged heritage flat with louvered timber shutters, mosaic flooring, reading alcove, and modern kitchen steps from Park Street cafes.",
+      "location": { "address": "Off Park Street", "city": "Kolkata", "state": "West Bengal", "country": "India", "zipCode": "700016", "coordinates": { "lat": 22.5535, "lng": 88.3526 } },
+      "price": 4900,
+      "priceUnit": "night",
+      "amenities": ["wifi", "kitchen", "ac", "washer", "tv", "breakfast", "workspace"],
+      "bedrooms": 2,
+      "beds": 3,
+      "bathrooms": 2,
+      "maxGuests": 5,
+      "photos": [
+        { "fileName": "park-street-heritage-flat-kolkata-01-living.webp", "alt": "High-ceiling living room of Park Street heritage flat in Kolkata", "searchQuery": "vintage modern apartment high ceiling", "preferredSource": "unsplash" },
+        { "fileName": "park-street-heritage-flat-kolkata-02-bedroom.webp", "alt": "Calm heritage bedroom with timber windows in Kolkata flat", "searchQuery": "classic boutique bedroom wooden shutters", "preferredSource": "pexels" },
+        { "fileName": "park-street-heritage-flat-kolkata-03-reading.webp", "alt": "Armchair reading nook inside Park Street Kolkata apartment", "searchQuery": "cozy reading nook armchair window", "preferredSource": "kaboompics" },
+        { "fileName": "park-street-heritage-flat-kolkata-04-kitchen.webp", "alt": "Warm tiled kitchen inside heritage Kolkata residence", "searchQuery": "classic modern apartment kitchen tiles", "preferredSource": "stocksnap" },
+        { "fileName": "park-street-heritage-flat-kolkata-05-verandah.webp", "alt": "Shaded colonial verandah seating at Park Street flat", "searchQuery": "covered balcony plants vintage chairs", "preferredSource": "pixabay" }
+      ]
+    },
+    {
+      "slug": "indiranagar-garden-house-bengaluru",
+      "category": "house",
+      "title": "Indiranagar Architectural Garden Residence",
+      "description": "Contemporary 4BHK residence featuring black-framed glass doors opening onto a shaded courtyard lawn and slatted timber ceilings.",
+      "location": { "address": "100 Feet Road, Indiranagar", "city": "Bangalore", "state": "Karnataka", "country": "India", "zipCode": "560038", "coordinates": { "lat": 12.9716, "lng": 77.6412 } },
+      "price": 7400,
+      "priceUnit": "night",
+      "amenities": ["wifi", "kitchen", "washer", "dryer", "ac", "tv", "parking", "pets"],
+      "bedrooms": 4,
+      "beds": 4,
+      "bathrooms": 4,
+      "maxGuests": 8,
+      "photos": [
+        { "fileName": "indiranagar-garden-house-bengaluru-01-exterior.webp", "alt": "Modern courtyard garden house exterior in Indiranagar Bengaluru", "searchQuery": "modern architectural house garden courtyard", "preferredSource": "unsplash" },
+        { "fileName": "indiranagar-garden-house-bengaluru-02-living.webp", "alt": "Double-height living room opening to lawn in Bengaluru house", "searchQuery": "modern glass house living room garden", "preferredSource": "pexels" },
+        { "fileName": "indiranagar-garden-house-bengaluru-03-bedroom.webp", "alt": "Primary garden-facing bedroom inside Indiranagar residence", "searchQuery": "modern house bedroom garden window", "preferredSource": "kaboompics" },
+        { "fileName": "indiranagar-garden-house-bengaluru-04-kitchen.webp", "alt": "Spacious island kitchen inside Bengaluru family house", "searchQuery": "spacious modern house kitchen island", "preferredSource": "pixabay" },
+        { "fileName": "indiranagar-garden-house-bengaluru-05-patio.webp", "alt": "Shaded outdoor patio seating in Indiranagar garden home", "searchQuery": "shaded backyard patio dining modern", "preferredSource": "stocksnap" }
+      ]
+    },
+    {
+      "slug": "pondicherry-white-town-courtyard-house",
+      "category": "house",
+      "title": "White Town French Courtyard House",
+      "description": "Sun-washed ochre and white townhouse in Pondicherry's French Quarter with a central open-sky courtyard, wrought-iron balcony, and airy suites.",
+      "location": { "address": "Rue Romain Rolland, White Town", "city": "Pondicherry", "state": "Puducherry", "country": "India", "zipCode": "605001", "coordinates": { "lat": 11.9338, "lng": 79.8358 } },
+      "price": 6200,
+      "priceUnit": "night",
+      "amenities": ["wifi", "kitchen", "ac", "breakfast", "parking", "tv"],
+      "bedrooms": 3,
+      "beds": 3,
+      "bathrooms": 3,
+      "maxGuests": 6,
+      "photos": [
+        { "fileName": "pondicherry-white-town-courtyard-house-01-facade.webp", "alt": "French colonial facade of White Town house in Pondicherry", "searchQuery": "colonial yellow courtyard house bougainvillea", "preferredSource": "pexels" },
+        { "fileName": "pondicherry-white-town-courtyard-house-02-courtyard.webp", "alt": "Open-sky sunlit inner courtyard in Pondicherry townhouse", "searchQuery": "mediterranean home inner courtyard plants", "preferredSource": "unsplash" },
+        { "fileName": "pondicherry-white-town-courtyard-house-03-bedroom.webp", "alt": "Four-poster cotton bedroom in White Town courtyard house", "searchQuery": "airy white coastal bedroom wood", "preferredSource": "kaboompics" },
+        { "fileName": "pondicherry-white-town-courtyard-house-04-dining.webp", "alt": "Teak breakfast dining table inside Pondicherry house", "searchQuery": "minimalist white dining room wood table", "preferredSource": "stocksnap" },
+        { "fileName": "pondicherry-white-town-courtyard-house-05-terrace.webp", "alt": "Morning coffee terrace overlooking White Town rooftops", "searchQuery": "whitewashed rooftop terrace morning light", "preferredSource": "pixabay" }
+      ]
+    },
+    {
+      "slug": "coimbatore-courtyard-family-home",
+      "category": "house",
+      "title": "Siruvani Foothills Family Home",
+      "description": "Calm 3-bedroom brick and lime-plaster house at the edge of the Western Ghats with a wraparound verandah, herb garden, and mountain breeze.",
+      "location": { "address": "Siruvani Road", "city": "Coimbatore", "state": "Tamil Nadu", "country": "India", "zipCode": "641114", "coordinates": { "lat": 10.9718, "lng": 76.7824 } },
+      "price": 5300,
+      "priceUnit": "night",
+      "amenities": ["wifi", "kitchen", "ac", "washer", "parking", "pets", "breakfast"],
+      "bedrooms": 3,
+      "beds": 4,
+      "bathrooms": 3,
+      "maxGuests": 6,
+      "photos": [
+        { "fileName": "coimbatore-courtyard-family-home-01-exterior.webp", "alt": "Brick family house surrounded by greenery near Coimbatore foothills", "searchQuery": "modern brick house tropical garden", "preferredSource": "pixabay" },
+        { "fileName": "coimbatore-courtyard-family-home-02-living.webp", "alt": "Warm family lounge with cane seating inside Coimbatore home", "searchQuery": "warm earthy house living room cane", "preferredSource": "kaboompics" },
+        { "fileName": "coimbatore-courtyard-family-home-03-bedroom.webp", "alt": "Guest bedroom overlooking trees at Siruvani family house", "searchQuery": "calm minimalist home bedroom window", "preferredSource": "unsplash" },
+        { "fileName": "coimbatore-courtyard-family-home-04-kitchen.webp", "alt": "Home-cooked breakfast kitchen in Coimbatore courtyard house", "searchQuery": "warm wood family kitchen sunlight", "preferredSource": "pexels" },
+        { "fileName": "coimbatore-courtyard-family-home-05-verandah.webp", "alt": "Wraparound shaded verandah and lawn at Siruvani foothills home", "searchQuery": "house porch hammock tropical garden", "preferredSource": "stocksnap" }
+      ]
+    },
+    {
+      "slug": "dehradun-orchard-stone-house",
+      "category": "house",
+      "title": "Rajpur Orchard Stone House",
+      "description": "Inviting stone-and-timber home nestled beside lychee orchards in Rajpur, offering a garden sunroom, fireplace lounge, and mountain trail access.",
+      "location": { "address": "Old Mussoorie Road, Rajpur", "city": "Dehradun", "state": "Uttarakhand", "country": "India", "zipCode": "248009", "coordinates": { "lat": 30.3917, "lng": 78.0972 } },
+      "price": 5800,
+      "priceUnit": "night",
+      "amenities": ["wifi", "kitchen", "heating", "fireplace", "parking", "pets", "bbq"],
+      "bedrooms": 3,
+      "beds": 3,
+      "bathrooms": 3,
+      "maxGuests": 6,
+      "photos": [
+        { "fileName": "dehradun-orchard-stone-house-01-exterior.webp", "alt": "Stone and timber orchard house exterior in Rajpur Dehradun", "searchQuery": "stone country house lawn garden", "preferredSource": "pexels" },
+        { "fileName": "dehradun-orchard-stone-house-02-sunroom.webp", "alt": "Glass garden sunroom inside Dehradun orchard house", "searchQuery": "sunroom conservatory chairs plants", "preferredSource": "unsplash" },
+        { "fileName": "dehradun-orchard-stone-house-03-living.webp", "alt": "Cozy hearth living room in Rajpur stone house", "searchQuery": "country house fireplace living room", "preferredSource": "kaboompics" },
+        { "fileName": "dehradun-orchard-stone-house-04-bedroom.webp", "alt": "Quiet upper-floor bedroom with garden views in Dehradun", "searchQuery": "serene wooden bedroom sunlight window", "preferredSource": "stocksnap" },
+        { "fileName": "dehradun-orchard-stone-house-05-garden.webp", "alt": "Evening lawn and orchard dining table in Dehradun", "searchQuery": "backyard orchard outdoor dinner table", "preferredSource": "pixabay" }
+      ]
+    },
+    {
+      "slug": "candolim-infinity-pool-villa-goa",
+      "category": "villa",
+      "title": "Candolim Infinity Pool Beach Villa",
+      "description": "Sunlit 3-bedroom coastal villa in North Goa with a private infinity pool, shaded teak verandah, sun loungers, and chef kitchen.",
+      "location": { "address": "Candolim Beach Road", "city": "Goa", "state": "Goa", "country": "India", "zipCode": "403515", "coordinates": { "lat": 15.5175, "lng": 73.7628 } },
+      "price": 8500,
+      "priceUnit": "night",
+      "amenities": ["wifi", "pool", "kitchen", "ac", "parking", "beach_access", "bbq"],
+      "bedrooms": 3,
+      "beds": 4,
+      "bathrooms": 3,
+      "maxGuests": 8,
+      "photos": [
+        { "fileName": "candolim-infinity-pool-villa-goa-01-pool.webp", "alt": "Private infinity pool deck at Candolim beach villa in Goa", "searchQuery": "tropical villa infinity pool sunset", "preferredSource": "unsplash" },
+        { "fileName": "candolim-infinity-pool-villa-goa-02-living.webp", "alt": "Open teak living pavilion in Candolim Goa villa", "searchQuery": "modern tropical villa living room pool", "preferredSource": "pexels" },
+        { "fileName": "candolim-infinity-pool-villa-goa-03-bedroom.webp", "alt": "Canopy master suite overlooking pool in Goa villa", "searchQuery": "luxury tropical villa bedroom linen", "preferredSource": "kaboompics" },
+        { "fileName": "candolim-infinity-pool-villa-goa-04-dining.webp", "alt": "Poolside shaded dining verandah in Candolim villa", "searchQuery": "outdoor villa terrace dining palm trees", "preferredSource": "pixabay" },
+        { "fileName": "candolim-infinity-pool-villa-goa-05-bath.webp", "alt": "Open-air garden soaking tub bathroom at Goa villa", "searchQuery": "outdoor spa bathroom tropical villa", "preferredSource": "stocksnap" }
+      ]
+    },
+    {
+      "slug": "jodhpur-sandstone-courtyard-villa",
+      "category": "villa",
+      "title": "Jodhpur Sandstone Courtyard Villa",
+      "description": "Carved sandstone courtyard villa lined with potted palms, artisanal linen loungers, and a tranquil central water basin in the Blue City.",
+      "location": { "address": "Old City, Near Stepwell Square", "city": "Jodhpur", "state": "Rajasthan", "country": "India", "zipCode": "342001", "coordinates": { "lat": 26.2918, "lng": 73.0168 } },
+      "price": 6900,
+      "priceUnit": "night",
+      "amenities": ["wifi", "ac", "breakfast", "tv", "parking", "pool"],
+      "bedrooms": 3,
+      "beds": 3,
+      "bathrooms": 3,
+      "maxGuests": 6,
+      "photos": [
+        { "fileName": "jodhpur-sandstone-courtyard-villa-01-courtyard.webp", "alt": "Sandstone courtyard water pool at Jodhpur villa", "searchQuery": "desert sandstone villa courtyard pool", "preferredSource": "pexels" },
+        { "fileName": "jodhpur-sandstone-courtyard-villa-02-suite.webp", "alt": "Arched sandstone bedroom suite in Jodhpur courtyard villa", "searchQuery": "luxury desert villa bedroom arches", "preferredSource": "unsplash" },
+        { "fileName": "jodhpur-sandstone-courtyard-villa-03-lounge.webp", "alt": "Shaded linen lounge under carved arches in Jodhpur villa", "searchQuery": "minimalist terracotta lounge interior", "preferredSource": "kaboompics" },
+        { "fileName": "jodhpur-sandstone-courtyard-villa-04-rooftop.webp", "alt": "Lantern-lit rooftop seating overlooking Jodhpur skyline", "searchQuery": "rooftop lounge lanterns sunset desert", "preferredSource": "pixabay" },
+        { "fileName": "jodhpur-sandstone-courtyard-villa-05-bath.webp", "alt": "Stone soaking bath inside Jodhpur heritage villa", "searchQuery": "minimalist stone bathroom warm light", "preferredSource": "stocksnap" }
+      ]
+    },
+    {
+      "slug": "alibaug-mango-grove-villa",
+      "category": "villa",
+      "title": "Alibaug Mango Grove Pool Villa",
+      "description": "Private 4-bedroom weekend villa tucked inside a lush mango orchard 10 minutes from Mandwa jetty with lap pool and BBQ pavilion.",
+      "location": { "address": "Kihim Road, Alibaug", "city": "Alibaug", "state": "Maharashtra", "country": "India", "zipCode": "402201", "coordinates": { "lat": 18.6414, "lng": 72.8722 } },
+      "price": 13500,
+      "priceUnit": "night",
+      "amenities": ["wifi", "pool", "kitchen", "ac", "parking", "bbq", "pets", "breakfast"],
+      "bedrooms": 4,
+      "beds": 5,
+      "bathrooms": 4,
+      "maxGuests": 10,
+      "photos": [
+        { "fileName": "alibaug-mango-grove-villa-01-pool.webp", "alt": "Lap pool framed by tropical palms at Alibaug mango grove villa", "searchQuery": "private villa pool lush garden lawn", "preferredSource": "unsplash" },
+        { "fileName": "alibaug-mango-grove-villa-02-living.webp", "alt": "Breezy indoor-outdoor living hall at Alibaug villa", "searchQuery": "open plan modern villa living room", "preferredSource": "pexels" },
+        { "fileName": "alibaug-mango-grove-villa-03-bedroom.webp", "alt": "Spacious timber bedroom suite inside Alibaug pool villa", "searchQuery": "luxury modern villa bedroom bright", "preferredSource": "kaboompics" },
+        { "fileName": "alibaug-mango-grove-villa-04-bbq.webp", "alt": "Garden BBQ pavilion and long dining table at Alibaug villa", "searchQuery": "villa outdoor bbq dining pavilion", "preferredSource": "pixabay" },
+        { "fileName": "alibaug-mango-grove-villa-05-garden.webp", "alt": "Evening lawn lighting across Alibaug orchard villa", "searchQuery": "luxury villa twilight garden pool", "preferredSource": "stocksnap" }
+      ]
+    },
+    {
+      "slug": "coonoor-tea-estate-villa",
+      "category": "villa",
+      "title": "Coonoor Tea Estate Verandah Villa",
+      "description": "Restored Nilgiris hillside villa overlooking rolling tea gardens with a stone hearth, bay windows, and sunlit breakfast conservatory.",
+      "location": { "address": "Upper Coonoor Ridge", "city": "Coonoor", "state": "Tamil Nadu", "country": "India", "zipCode": "643101", "coordinates": { "lat": 11.353, "lng": 76.7959 } },
+      "price": 9800,
+      "priceUnit": "night",
+      "amenities": ["wifi", "kitchen", "heating", "fireplace", "parking", "breakfast", "tv"],
+      "bedrooms": 3,
+      "beds": 4,
+      "bathrooms": 3,
+      "maxGuests": 7,
+      "photos": [
+        { "fileName": "coonoor-tea-estate-villa-01-exterior.webp", "alt": "Hillside estate villa overlooking misty tea slopes in Coonoor", "searchQuery": "hillside villa misty green tea garden", "preferredSource": "pexels" },
+        { "fileName": "coonoor-tea-estate-villa-02-living.webp", "alt": "Fireplace drawing room inside Coonoor estate villa", "searchQuery": "classic hill villa fireplace living room", "preferredSource": "unsplash" },
+        { "fileName": "coonoor-tea-estate-villa-03-bedroom.webp", "alt": "Bay-window suite facing Nilgiri hills in Coonoor", "searchQuery": "luxury estate bedroom mountain view", "preferredSource": "kaboompics" },
+        { "fileName": "coonoor-tea-estate-villa-04-conservatory.webp", "alt": "Sunlit breakfast conservatory at Coonoor tea villa", "searchQuery": "glass conservatory breakfast table garden", "preferredSource": "stocksnap" },
+        { "fileName": "coonoor-tea-estate-villa-05-lawn.webp", "alt": "Tea-garden lawn seating at dusk in Coonoor", "searchQuery": "garden terrace hills sunset chairs", "preferredSource": "pixabay" }
+      ]
+    },
+    {
+      "slug": "manali-cedar-pine-cabin",
+      "category": "cabin",
+      "title": "Himalayan Cedar Pine Chalet",
+      "description": "Warm cedar-wood cabin framed by floor-to-ceiling windows facing misty pine ridges in Old Manali with crackling fireplace and heated floors.",
+      "location": { "address": "Old Manali Road", "city": "Manali", "state": "Himachal Pradesh", "country": "India", "zipCode": "175131", "coordinates": { "lat": 32.2396, "lng": 77.1887 } },
+      "price": 5400,
+      "priceUnit": "night",
+      "amenities": ["fireplace", "kitchen", "heating", "wifi", "parking"],
+      "bedrooms": 2,
+      "beds": 2,
+      "bathrooms": 2,
+      "maxGuests": 4,
+      "photos": [
+        { "fileName": "manali-cedar-pine-cabin-01-exterior.webp", "alt": "Timber A-frame cabin nestled in pine forest in Manali", "searchQuery": "wooden cabin pine forest mountains", "preferredSource": "unsplash" },
+        { "fileName": "manali-cedar-pine-cabin-02-living.webp", "alt": "Cedar living room with fireplace and mountain window in Manali", "searchQuery": "cozy wood cabin fireplace mountain view", "preferredSource": "pexels" },
+        { "fileName": "manali-cedar-pine-cabin-03-bedroom.webp", "alt": "Loft pine-wood bedroom inside Manali chalet cabin", "searchQuery": "cozy wooden cabin bedroom warm light", "preferredSource": "kaboompics" },
+        { "fileName": "manali-cedar-pine-cabin-04-deck.webp", "alt": "Morning coffee balcony looking over misty Himalayan valleys", "searchQuery": "wooden cabin balcony misty mountains", "preferredSource": "pixabay" },
+        { "fileName": "manali-cedar-pine-cabin-05-kitchen.webp", "alt": "Timber kitchenette stocked for mountain stays in Manali", "searchQuery": "rustic modern cabin wood kitchen", "preferredSource": "stocksnap" }
+      ]
+    },
+    {
+      "slug": "jibhi-river-aframe-cabin",
+      "category": "cabin",
+      "title": "Jibhi Tirthan Riverside A-Frame",
+      "description": "Handcrafted deodar A-frame cabin suspended above a clear mountain stream in Jibhi with glass gable views and stargazing deck.",
+      "location": { "address": "Tirthan Valley Trail", "city": "Jibhi", "state": "Himachal Pradesh", "country": "India", "zipCode": "175123", "coordinates": { "lat": 31.6352, "lng": 77.3458 } },
+      "price": 4200,
+      "priceUnit": "night",
+      "amenities": ["wifi", "heating", "fireplace", "kitchen", "breakfast", "parking"],
+      "bedrooms": 1,
+      "beds": 2,
+      "bathrooms": 1,
+      "maxGuests": 3,
+      "photos": [
+        { "fileName": "jibhi-river-aframe-cabin-01-exterior.webp", "alt": "Deodar A-frame cabin glowing at twilight in Jibhi valley", "searchQuery": "a frame cabin twilight forest glow", "preferredSource": "pexels" },
+        { "fileName": "jibhi-river-aframe-cabin-02-living.webp", "alt": "Glass-wall lounge overlooking forest inside Jibhi A-frame", "searchQuery": "a frame cabin interior glass wall forest", "preferredSource": "unsplash" },
+        { "fileName": "jibhi-river-aframe-cabin-03-loft.webp", "alt": "Mezzanine wooden bed under peaked cedar roof in Jibhi", "searchQuery": "a frame cabin loft bed cozy", "preferredSource": "kaboompics" },
+        { "fileName": "jibhi-river-aframe-cabin-04-deck.webp", "alt": "Timber deck beside rushing Himalayan stream in Jibhi", "searchQuery": "cabin wooden deck river forest", "preferredSource": "pixabay" },
+        { "fileName": "jibhi-river-aframe-cabin-05-bath.webp", "alt": "Slate and timber rain shower cabin bath in Jibhi", "searchQuery": "rustic wood stone cabin bathroom", "preferredSource": "stocksnap" }
+      ]
+    },
+    {
+      "slug": "mukteshwar-deodar-log-cabin",
+      "category": "cabin",
+      "title": "Mukteshwar Ridge Timber Cabin",
+      "description": "Quiet Kumaon ridge cabin wrapped in apple trees and deodar woods with panoramic snow-peak sunrises, library nook, and outdoor firepit.",
+      "location": { "address": "Sitla Orchard Ridge", "city": "Mukteshwar", "state": "Uttarakhand", "country": "India", "zipCode": "263138", "coordinates": { "lat": 29.4722, "lng": 79.6479 } },
+      "price": 4800,
+      "priceUnit": "night",
+      "amenities": ["wifi", "heating", "fireplace", "kitchen", "parking", "bbq", "pets"],
+      "bedrooms": 2,
+      "beds": 2,
+      "bathrooms": 2,
+      "maxGuests": 4,
+      "photos": [
+        { "fileName": "mukteshwar-deodar-log-cabin-01-exterior.webp", "alt": "Ridge timber cabin facing Himalayan peaks in Mukteshwar", "searchQuery": "mountain timber cabin sunrise view", "preferredSource": "unsplash" },
+        { "fileName": "mukteshwar-deodar-log-cabin-02-living.webp", "alt": "Timber living room with mountain view windows in Mukteshwar", "searchQuery": "cozy mountain cabin living room sofa", "preferredSource": "pexels" },
+        { "fileName": "mukteshwar-deodar-log-cabin-03-bedroom.webp", "alt": "Wool-layered cabin bedroom in Mukteshwar Uttarakhand", "searchQuery": "minimalist mountain cabin bedroom blankets", "preferredSource": "kaboompics" },
+        { "fileName": "mukteshwar-deodar-log-cabin-04-firepit.webp", "alt": "Stone firepit overlooking misty mountain valley at dusk", "searchQuery": "outdoor firepit cabin mountains sunset", "preferredSource": "pixabay" },
+        { "fileName": "mukteshwar-deodar-log-cabin-05-nook.webp", "alt": "Window reading bench looking into deodar forest", "searchQuery": "cabin window seat coffee forest", "preferredSource": "stocksnap" }
+      ]
+    },
+    {
+      "slug": "coorg-coffee-woodland-cabin",
+      "category": "cabin",
+      "title": "Coorg Coffee Estate Glass Cabin",
+      "description": "Minimalist glass-and-timber hideaway inside a shade-grown Arabica estate in Kodagu, complete with pour-over coffee bar and misted verandah.",
+      "location": { "address": "Madikeri Estate Road", "city": "Coorg", "state": "Karnataka", "country": "India", "zipCode": "571201", "coordinates": { "lat": 12.4244, "lng": 75.7382 } },
+      "price": 5600,
+      "priceUnit": "night",
+      "amenities": ["wifi", "kitchen", "breakfast", "parking", "ac", "workspace"],
+      "bedrooms": 1,
+      "beds": 1,
+      "bathrooms": 1,
+      "maxGuests": 2,
+      "photos": [
+        { "fileName": "coorg-coffee-woodland-cabin-01-exterior.webp", "alt": "Glass and wood cabin immersed in misty Coorg coffee estate", "searchQuery": "glass cabin rainforest mist wood", "preferredSource": "pexels" },
+        { "fileName": "coorg-coffee-woodland-cabin-02-bedroom.webp", "alt": "Forest-facing queen bed inside Coorg woodland cabin", "searchQuery": "glass cabin bedroom forest view", "preferredSource": "unsplash" },
+        { "fileName": "coorg-coffee-woodland-cabin-03-coffee.webp", "alt": "Artisanal pour-over coffee corner inside Coorg cabin", "searchQuery": "pour over coffee wooden cabin morning", "preferredSource": "kaboompics" },
+        { "fileName": "coorg-coffee-woodland-cabin-04-deck.webp", "alt": "Rainy morning covered deck overlooking coffee plantation", "searchQuery": "wooden deck misty green forest chairs", "preferredSource": "stocksnap" },
+        { "fileName": "coorg-coffee-woodland-cabin-05-bath.webp", "alt": "Rain shower with skylight overlooking canopy in Coorg", "searchQuery": "modern forest cabin bathroom glass", "preferredSource": "pixabay" }
+      ]
+    },
+    {
+      "slug": "varkala-cliffside-beachfront-retreat",
+      "category": "beachfront",
+      "title": "Varkala Cliffside Ocean Retreat",
+      "description": "Perched directly above Varkala's laterite cliffs with unobstructed Arabian Sea sunsets, breezy pergola terrace, and quiet beach steps.",
+      "location": { "address": "North Cliff Promenade", "city": "Varkala", "state": "Kerala", "country": "India", "zipCode": "695141", "coordinates": { "lat": 8.7379, "lng": 76.7163 } },
+      "price": 7200,
+      "priceUnit": "night",
+      "amenities": ["wifi", "ac", "beach_access", "breakfast", "parking", "kitchen"],
+      "bedrooms": 2,
+      "beds": 2,
+      "bathrooms": 2,
+      "maxGuests": 4,
+      "photos": [
+        { "fileName": "varkala-cliffside-beachfront-retreat-01-view.webp", "alt": "Panoramic Arabian Sea view from Varkala cliffside beachfront retreat", "searchQuery": "cliffside beach house ocean sunset view", "preferredSource": "unsplash" },
+        { "fileName": "varkala-cliffside-beachfront-retreat-02-deck.webp", "alt": "Shaded pergola deck facing waves at Varkala stay", "searchQuery": "beachfront villa pergola loungers ocean", "preferredSource": "pexels" },
+        { "fileName": "varkala-cliffside-beachfront-retreat-03-bedroom.webp", "alt": "Breezy ocean-view bedroom in Varkala cliff retreat", "searchQuery": "coastal white bedroom sea view window", "preferredSource": "kaboompics" },
+        { "fileName": "varkala-cliffside-beachfront-retreat-04-dining.webp", "alt": "Sunset terrace dining table above the surf in Varkala", "searchQuery": "oceanfront terrace breakfast table", "preferredSource": "pixabay" },
+        { "fileName": "varkala-cliffside-beachfront-retreat-05-shore.webp", "alt": "Palm-lined golden sand cove steps below Varkala retreat", "searchQuery": "tropical palm beach golden hour quiet", "preferredSource": "stocksnap" }
+      ]
+    },
+    {
+      "slug": "gokarna-cove-beach-bungalow",
+      "category": "beachfront",
+      "title": "Gokarna Kudle Cove Bungalow",
+      "description": "Barefoot whitewashed beachfront bungalow hidden in a coconut grove opening straight onto golden sand, hammocks, and gentle surf.",
+      "location": { "address": "Kudle Beach South Cove", "city": "Gokarna", "state": "Karnataka", "country": "India", "zipCode": "581326", "coordinates": { "lat": 14.5245, "lng": 74.3168 } },
+      "price": 5900,
+      "priceUnit": "night",
+      "amenities": ["wifi", "beach_access", "ac", "breakfast", "bbq", "pets"],
+      "bedrooms": 2,
+      "beds": 3,
+      "bathrooms": 2,
+      "maxGuests": 5,
+      "photos": [
+        { "fileName": "gokarna-cove-beach-bungalow-01-beach.webp", "alt": "Coconut-lined beachfront bungalow stepping onto Gokarna sand", "searchQuery": "beachfront bungalow palm trees ocean", "preferredSource": "pexels" },
+        { "fileName": "gokarna-cove-beach-bungalow-02-hammock.webp", "alt": "Woven hammock deck facing the sea at Gokarna bungalow", "searchQuery": "tropical beach house hammock deck", "preferredSource": "unsplash" },
+        { "fileName": "gokarna-cove-beach-bungalow-03-bedroom.webp", "alt": "Sun-drenched coastal suite with linen curtains in Gokarna", "searchQuery": "boho coastal bedroom white linen", "preferredSource": "kaboompics" },
+        { "fileName": "gokarna-cove-beach-bungalow-04-living.webp", "alt": "Open shaded verandah lounge with sea breeze in Gokarna", "searchQuery": "open air beach house lounge rattan", "preferredSource": "pixabay" },
+        { "fileName": "gokarna-cove-beach-bungalow-05-sunset.webp", "alt": "Warm dusk sky over Kudle cove outside the bungalow", "searchQuery": "quiet beach cove sunset silhouette palms", "preferredSource": "stocksnap" }
+      ]
+    },
+    {
+      "slug": "south-goa-dunes-beach-house",
+      "category": "beachfront",
+      "title": "Cavelossim Dunes Beach House",
+      "description": "Private 3-bedroom coastal home nestled behind Cavelossim's quiet dunes with plunge pool, outdoor shower, and direct path to the Arabian Sea.",
+      "location": { "address": "Mobor Dunes Lane, Cavelossim", "city": "Goa", "state": "Goa", "country": "India", "zipCode": "403731", "coordinates": { "lat": 15.1642, "lng": 73.9437 } },
+      "price": 10500,
+      "priceUnit": "night",
+      "amenities": ["wifi", "pool", "beach_access", "kitchen", "ac", "parking", "bbq"],
+      "bedrooms": 3,
+      "beds": 4,
+      "bathrooms": 3,
+      "maxGuests": 6,
+      "photos": [
+        { "fileName": "south-goa-dunes-beach-house-01-exterior.webp", "alt": "Coastal dunes beach house exterior in Cavelossim South Goa", "searchQuery": "modern beach house dunes ocean path", "preferredSource": "unsplash" },
+        { "fileName": "south-goa-dunes-beach-house-02-living.webp", "alt": "Breezy neutral coastal living space inside South Goa house", "searchQuery": "minimalist beach house living room bright", "preferredSource": "kaboompics" },
+        { "fileName": "south-goa-dunes-beach-house-03-bedroom.webp", "alt": "Master bedroom opening onto sea-breeze terrace in Goa", "searchQuery": "modern beach house bedroom white wood", "preferredSource": "pexels" },
+        { "fileName": "south-goa-dunes-beach-house-04-pool.webp", "alt": "Plunge pool deck tucked beside coastal grasses in South Goa", "searchQuery": "coastal villa plunge pool sunny deck", "preferredSource": "stocksnap" },
+        { "fileName": "south-goa-dunes-beach-house-05-shore.webp", "alt": "Unhurried evening shoreline steps from Cavelossim beach house", "searchQuery": "wide sandy beach calm waves sunset", "preferredSource": "pixabay" }
+      ]
+    },
+    {
+      "slug": "andaman-havelock-lagoon-villa",
+      "category": "beachfront",
+      "title": "Swaraj Dweep Lagoon Villa",
+      "description": "Secluded teak-and-thatch beachfront villa beside calm turquoise shallows on Havelock Island with private kayak access and reef views.",
+      "location": { "address": "Govind Nagar Shore", "city": "Havelock Island", "state": "Andaman & Nicobar", "country": "India", "zipCode": "744211", "coordinates": { "lat": 12.0124, "lng": 93.0053 } },
+      "price": 11800,
+      "priceUnit": "night",
+      "amenities": ["wifi", "beach_access", "ac", "breakfast", "tv", "kitchen"],
+      "bedrooms": 2,
+      "beds": 2,
+      "bathrooms": 2,
+      "maxGuests": 4,
+      "photos": [
+        { "fileName": "andaman-havelock-lagoon-villa-01-exterior.webp", "alt": "Timber beachfront villa overlooking turquoise lagoon in Andaman", "searchQuery": "island beach villa turquoise water palms", "preferredSource": "pixabay" },
+        { "fileName": "andaman-havelock-lagoon-villa-02-deck.webp", "alt": "Sun deck right above crystal-clear shallows at Havelock villa", "searchQuery": "overwater wooden deck turquoise sea", "preferredSource": "unsplash" },
+        { "fileName": "andaman-havelock-lagoon-villa-03-bedroom.webp", "alt": "Sheer-draped island suite bedroom in Havelock lagoon villa", "searchQuery": "tropical island resort bedroom canopy", "preferredSource": "pexels" },
+        { "fileName": "andaman-havelock-lagoon-villa-04-bath.webp", "alt": "Coral-stone tropical shower inside Andaman beachfront villa", "searchQuery": "tropical stone bathroom natural light", "preferredSource": "kaboompics" },
+        { "fileName": "andaman-havelock-lagoon-villa-05-shore.webp", "alt": "Calm emerald water along Govind Nagar beach at sunrise", "searchQuery": "turquoise island lagoon sunrise beach", "preferredSource": "stocksnap" }
+      ]
+    },
+    {
+      "slug": "udaipur-lake-pichola-marble-villa",
+      "category": "luxury",
+      "title": "Lake Pichola Marble Infinity Villa",
+      "description": "White Makrana marble lakeside sanctuary with sunset infinity plunge pool reflecting Aravalli hills, butler pantry, and private boat dock.",
+      "location": { "address": "Ambamata, Lake Pichola", "city": "Udaipur", "state": "Rajasthan", "country": "India", "zipCode": "313001", "coordinates": { "lat": 24.5854, "lng": 73.6801 } },
+      "price": 18500,
+      "priceUnit": "night",
+      "amenities": ["wifi", "pool", "kitchen", "ac", "parking", "breakfast", "tv", "gym"],
+      "bedrooms": 4,
+      "beds": 5,
+      "bathrooms": 4,
+      "maxGuests": 8,
+      "photos": [
+        { "fileName": "udaipur-lake-pichola-marble-villa-01-pool.webp", "alt": "Sunset infinity pool overlooking Lake Pichola at luxury Udaipur villa", "searchQuery": "luxury marble villa infinity pool lake sunset", "preferredSource": "unsplash" },
+        { "fileName": "udaipur-lake-pichola-marble-villa-02-living.webp", "alt": "Double-height marble salon inside Lake Pichola luxury villa", "searchQuery": "luxury modern palace living room arches", "preferredSource": "pexels" },
+        { "fileName": "udaipur-lake-pichola-marble-villa-03-bedroom.webp", "alt": "Royal lake-view suite bedroom in Udaipur luxury residence", "searchQuery": "ultra luxury hotel suite lake view", "preferredSource": "kaboompics" },
+        { "fileName": "udaipur-lake-pichola-marble-villa-04-dining.webp", "alt": "Candlelit terrace dining overlooking calm lake waters", "searchQuery": "luxury lakeside terrace dining evening", "preferredSource": "pixabay" },
+        { "fileName": "udaipur-lake-pichola-marble-villa-05-spa.webp", "alt": "Freestanding marble soaking tub overlooking the water in Udaipur", "searchQuery": "luxury freestanding marble bathtub view", "preferredSource": "stocksnap" }
+      ]
+    },
+    {
+      "slug": "assagao-luxury-heritage-estate-goa",
+      "category": "luxury",
+      "title": "Assagao Sovereign Pool Estate",
+      "description": "Gated Indo-Portuguese luxury estate in Assagao with heated 18-metre lap pool, private cinema lounge, manicured gardens, and concierge desk.",
+      "location": { "address": "Bairo Alto, Assagao", "city": "Goa", "state": "Goa", "country": "India", "zipCode": "403507", "coordinates": { "lat": 15.6056, "lng": 73.7664 } },
+      "price": 24000,
+      "priceUnit": "night",
+      "amenities": ["wifi", "pool", "kitchen", "ac", "parking", "gym", "tv", "breakfast", "bbq"],
+      "bedrooms": 5,
+      "beds": 6,
+      "bathrooms": 5,
+      "maxGuests": 10,
+      "photos": [
+        { "fileName": "assagao-luxury-heritage-estate-goa-01-pool.webp", "alt": "Long turquoise lap pool across Assagao luxury estate in Goa", "searchQuery": "luxury modern villa resort lap pool twilight", "preferredSource": "pexels" },
+        { "fileName": "assagao-luxury-heritage-estate-goa-02-living.webp", "alt": "Vaulted luxury living hall with designer seating in Assagao", "searchQuery": "architectural luxury villa living hall", "preferredSource": "unsplash" },
+        { "fileName": "assagao-luxury-heritage-estate-goa-03-bedroom.webp", "alt": "Garden-view king suite in Assagao luxury pool estate", "searchQuery": "five star villa bedroom suite modern", "preferredSource": "kaboompics" },
+        { "fileName": "assagao-luxury-heritage-estate-goa-04-kitchen.webp", "alt": "Private chef marble kitchen island at Goa luxury estate", "searchQuery": "luxury marble chef kitchen dark wood", "preferredSource": "stocksnap" },
+        { "fileName": "assagao-luxury-heritage-estate-goa-05-lounge.webp", "alt": "Evening sunken poolside fire lounge at Assagao estate", "searchQuery": "luxury villa sunken pool lounge evening", "preferredSource": "pixabay" }
+      ]
+    },
+    {
+      "slug": "shimla-mashobra-luxury-sanctuary",
+      "category": "luxury",
+      "title": "Mashobra Cedar Glass Sanctuary",
+      "description": "High-altitude luxury glass sanctuary framed by Mashobra cedar forests featuring indoor heated pool, sauna, and valley-facing suites.",
+      "location": { "address": "Mashobra Forest Reserve", "city": "Shimla", "state": "Himachal Pradesh", "country": "India", "zipCode": "171007", "coordinates": { "lat": 31.1286, "lng": 77.2292 } },
+      "price": 19500,
+      "priceUnit": "night",
+      "amenities": ["wifi", "pool", "heating", "fireplace", "gym", "breakfast", "parking", "kitchen"],
+      "bedrooms": 4,
+      "beds": 4,
+      "bathrooms": 4,
+      "maxGuests": 8,
+      "photos": [
+        { "fileName": "shimla-mashobra-luxury-sanctuary-01-exterior.webp", "alt": "Cantilevered glass luxury mountain sanctuary in Mashobra Shimla", "searchQuery": "luxury glass mountain villa twilight forest", "preferredSource": "unsplash" },
+        { "fileName": "shimla-mashobra-luxury-sanctuary-02-pool.webp", "alt": "Heated indoor infinity pool facing Himalayan cedars", "searchQuery": "luxury indoor pool glass mountain view", "preferredSource": "pexels" },
+        { "fileName": "shimla-mashobra-luxury-sanctuary-03-living.webp", "alt": "Designer stone-hearth great room inside Mashobra sanctuary", "searchQuery": "luxury chalet great room stone fireplace", "preferredSource": "pixabay" },
+        { "fileName": "shimla-mashobra-luxury-sanctuary-04-bedroom.webp", "alt": "Panoramic pine-forest suite in Shimla luxury sanctuary", "searchQuery": "luxury mountain hotel suite window view", "preferredSource": "kaboompics" },
+        { "fileName": "shimla-mashobra-luxury-sanctuary-05-deck.webp", "alt": "Private viewing deck overlooking misty cedar valleys", "searchQuery": "luxury glass balcony mountain sunrise", "preferredSource": "stocksnap" }
+      ]
+    },
+    {
+      "slug": "kumarakom-luxury-backwater-manor",
+      "category": "luxury",
+      "title": "Kumarakom Private Lagoon Manor",
+      "description": "Expansive Kerala luxury manor right on Vembanad Lake with infinity water court, private spice courtyard, and curated houseboat excursions.",
+      "location": { "address": "Vembanad Lakefront", "city": "Kumarakom", "state": "Kerala", "country": "India", "zipCode": "686563", "coordinates": { "lat": 9.6175, "lng": 76.4301 } },
+      "price": 17200,
+      "priceUnit": "night",
+      "amenities": ["wifi", "pool", "ac", "breakfast", "kitchen", "parking", "tv"],
+      "bedrooms": 4,
+      "beds": 4,
+      "bathrooms": 4,
+      "maxGuests": 8,
+      "photos": [
+        { "fileName": "kumarakom-luxury-backwater-manor-01-exterior.webp", "alt": "Waterfront luxury lagoon manor in Kumarakom Kerala", "searchQuery": "luxury tropical waterfront resort pool palms", "preferredSource": "kaboompics" },
+        { "fileName": "kumarakom-luxury-backwater-manor-02-verandah.webp", "alt": "Colonnaded teak verandah facing Vembanad lake waters", "searchQuery": "luxury resort verandah lake view wood", "preferredSource": "unsplash" },
+        { "fileName": "kumarakom-luxury-backwater-manor-03-bedroom.webp", "alt": "Four-poster heritage luxury suite in Kumarakom manor", "searchQuery": "luxury tropical heritage bedroom suite", "preferredSource": "pexels" },
+        { "fileName": "kumarakom-luxury-backwater-manor-04-dining.webp", "alt": "Lakeside private dining pavilion glowing at sunset", "searchQuery": "luxury tropical outdoor dining lanterns", "preferredSource": "pixabay" },
+        { "fileName": "kumarakom-luxury-backwater-manor-05-bath.webp", "alt": "Courtyard soaking pool bathroom inside Kumarakom manor", "searchQuery": "luxury spa courtyard bathtub plants", "preferredSource": "stocksnap" }
+      ]
+    },
+    {
+      "slug": "jaipur-heritage-courtyard-haveli",
+      "category": "unique",
+      "title": "Royal Pink City Heritage Haveli",
+      "description": "Restored 19th-century Rajasthani haveli featuring carved sandstone arches, octagonal courtyard fountain, hanging brass lanterns, and bougainvillea.",
+      "location": { "address": "Johari Bazaar, Old City", "city": "Jaipur", "state": "Rajasthan", "country": "India", "zipCode": "302003", "coordinates": { "lat": 26.9124, "lng": 75.7873 } },
+      "price": 7800,
+      "priceUnit": "night",
+      "amenities": ["wifi", "breakfast", "ac", "tv", "parking"],
+      "bedrooms": 4,
+      "beds": 5,
+      "bathrooms": 4,
+      "maxGuests": 8,
+      "photos": [
+        { "fileName": "jaipur-heritage-courtyard-haveli-01-courtyard.webp", "alt": "Carved sandstone arches and fountain courtyard of Jaipur heritage haveli", "searchQuery": "heritage palace courtyard arches fountain", "preferredSource": "pexels" },
+        { "fileName": "jaipur-heritage-courtyard-haveli-02-suite.webp", "alt": "Ornate arched suite inside Pink City Jaipur haveli", "searchQuery": "heritage boutique hotel room arches", "preferredSource": "unsplash" },
+        { "fileName": "jaipur-heritage-courtyard-haveli-03-lounge.webp", "alt": "Brass lantern lounge inside restored Jaipur haveli", "searchQuery": "moroccan indian heritage lounge lanterns", "preferredSource": "pixabay" },
+        { "fileName": "jaipur-heritage-courtyard-haveli-04-terrace.webp", "alt": "Golden-hour rooftop terrace over Jaipur old city", "searchQuery": "heritage rooftop terrace cushions sunset", "preferredSource": "kaboompics" },
+        { "fileName": "jaipur-heritage-courtyard-haveli-05-detail.webp", "alt": "Hand-carved jali archway and sunlit steps at Jaipur haveli", "searchQuery": "carved sandstone arch shadow architecture", "preferredSource": "stocksnap" }
+      ]
+    },
+    {
+      "slug": "srinagar-dal-lake-houseboat",
+      "category": "unique",
+      "title": "Walnut-Wood Suite Houseboat on Dal Lake",
+      "description": "Hand-carved Kashmiri walnut houseboat suite with khatamband geometric ceilings and latticed lake windows overlooking calm Himalayan waters.",
+      "location": { "address": "Boulevard Road, Dal Lake", "city": "Srinagar", "state": "Jammu & Kashmir", "country": "India", "zipCode": "190001", "coordinates": { "lat": 34.0837, "lng": 74.7973 } },
+      "price": 6200,
+      "priceUnit": "night",
+      "amenities": ["wifi", "heating", "breakfast", "kitchen"],
+      "bedrooms": 3,
+      "beds": 3,
+      "bathrooms": 2,
+      "maxGuests": 6,
+      "photos": [
+        { "fileName": "srinagar-dal-lake-houseboat-01-exterior.webp", "alt": "Carved walnut-wood houseboat floating on calm Dal Lake Srinagar", "searchQuery": "traditional wooden houseboat lake mountains", "preferredSource": "unsplash" },
+        { "fileName": "srinagar-dal-lake-houseboat-02-salon.webp", "alt": "Hand-carved timber parlor inside Dal Lake houseboat", "searchQuery": "ornate carved wood lounge vintage rugs", "preferredSource": "pexels" },
+        { "fileName": "srinagar-dal-lake-houseboat-03-bedroom.webp", "alt": "Warm cedar bedroom suite with lake window on houseboat", "searchQuery": "cozy wooden boat cabin bedroom lake", "preferredSource": "pixabay" },
+        { "fileName": "srinagar-dal-lake-houseboat-04-deck.webp", "alt": "Carved bow verandah facing morning mist over Dal Lake", "searchQuery": "wooden boat deck misty lake sunrise", "preferredSource": "kaboompics" },
+        { "fileName": "srinagar-dal-lake-houseboat-05-tea.webp", "alt": "Evening Kahwa tea service overlooking mountain reflections", "searchQuery": "traditional tea glass wooden deck lake", "preferredSource": "stocksnap" }
+      ]
+    },
+    {
+      "slug": "wayanad-rainforest-bamboo-treehouse",
+      "category": "unique",
+      "title": "Wayanad Rainforest Bamboo Treehouse",
+      "description": "Elevated eco-luxury bamboo and timber treehouse perched among misty Western Ghats rainforest canopy with cantilevered viewing deck.",
+      "location": { "address": "Vythiri Rainforest Estate", "city": "Wayanad", "state": "Kerala", "country": "India", "zipCode": "673576", "coordinates": { "lat": 11.5394, "lng": 76.0383 } },
+      "price": 5900,
+      "priceUnit": "night",
+      "amenities": ["wifi", "breakfast", "parking"],
+      "bedrooms": 1,
+      "beds": 1,
+      "bathrooms": 1,
+      "maxGuests": 2,
+      "photos": [
+        { "fileName": "wayanad-rainforest-bamboo-treehouse-01-exterior.webp", "alt": "Elevated bamboo treehouse surrounded by misty Wayanad rainforest", "searchQuery": "bamboo treehouse jungle canopy mist", "preferredSource": "pexels" },
+        { "fileName": "wayanad-rainforest-bamboo-treehouse-02-deck.webp", "alt": "Cantilevered viewing deck above Western Ghats treetops", "searchQuery": "treehouse balcony overlooking green jungle", "preferredSource": "unsplash" },
+        { "fileName": "wayanad-rainforest-bamboo-treehouse-03-bedroom.webp", "alt": "Curved bamboo-rafter canopy bed inside Wayanad treehouse", "searchQuery": "eco bamboo villa bedroom mosquito net", "preferredSource": "kaboompics" },
+        { "fileName": "wayanad-rainforest-bamboo-treehouse-04-bridge.webp", "alt": "Rope and timber walkway leading into the rainforest treehouse", "searchQuery": "wooden walkway bridge lush forest", "preferredSource": "pixabay" },
+        { "fileName": "wayanad-rainforest-bamboo-treehouse-05-bath.webp", "alt": "Bamboo rain shower opening toward misty canopy leaves", "searchQuery": "outdoor bamboo shower jungle plants", "preferredSource": "stocksnap" }
+      ]
+    },
+    {
+      "slug": "jaisalmer-desert-earth-dome",
+      "category": "unique",
+      "title": "Thar Sandstone Starlight Dome",
+      "description": "Sculptural mud-and-lime earth dome set on the quiet dunes outside Jaisalmer with private plunge pool, skylight stargazing, and lantern court.",
+      "location": { "address": "Sam Dunes Outskirts", "city": "Jaisalmer", "state": "Rajasthan", "country": "India", "zipCode": "345001", "coordinates": { "lat": 26.8351, "lng": 70.5117 } },
+      "price": 8200,
+      "priceUnit": "night",
+      "amenities": ["wifi", "ac", "breakfast", "parking", "pool"],
+      "bedrooms": 1,
+      "beds": 1,
+      "bathrooms": 1,
+      "maxGuests": 2,
+      "photos": [
+        { "fileName": "jaisalmer-desert-earth-dome-01-exterior.webp", "alt": "Minimalist desert dome stay glowing beneath Jaisalmer twilight", "searchQuery": "desert dome glamping luxury sunset", "preferredSource": "unsplash" },
+        { "fileName": "jaisalmer-desert-earth-dome-02-interior.webp", "alt": "Curved lime-plaster dome bedroom facing desert horizon", "searchQuery": "minimalist cave dome bedroom desert", "preferredSource": "pexels" },
+        { "fileName": "jaisalmer-desert-earth-dome-03-terrace.webp", "alt": "Sand-toned evening fire terrace under Thar Desert stars", "searchQuery": "desert camp firepit lanterns night", "preferredSource": "pixabay" },
+        { "fileName": "jaisalmer-desert-earth-dome-04-pool.webp", "alt": "Cool desert courtyard plunge pool framed by sandstone walls", "searchQuery": "desert adobe villa small pool sun", "preferredSource": "kaboompics" },
+        { "fileName": "jaisalmer-desert-earth-dome-05-dunes.webp", "alt": "Golden sunrise over serene dunes outside the earth dome", "searchQuery": "sand dunes sunrise golden minimal", "preferredSource": "stocksnap" }
+      ]
+    }
+  ]
+}

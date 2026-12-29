@@ -6,8 +6,9 @@ export const BIO_MAX_LENGTH = 500;
 export const PASSWORD_MIN_LENGTH = 6;
 export const PASSWORD_MAX_LENGTH = 128;
 export const AVATAR_URL_MAX_LENGTH = 2048;
-export const AVATAR_DATA_URL_MAX_LENGTH = 1_400_000;
-const SAFE_DATA_IMAGE_RE = /^data:image\/(png|jpe?g|webp|gif);base64,[A-Za-z0-9+/=]+$/i;
+const DISALLOWED_AVATAR_SCHEME_RE = /^(javascript|vbscript|data|blob|file|ftp):/i;
+const CONTROL_OR_WS_RE = /[\u0000-\u001f\u007f\s]/;
+const BLOCKED_SVG_PATH_RE = /\.svgz?$/i;
 
 export const sanitizePhoneInput = (raw = '') =>
   String(raw ?? '').replace(/\D/g, '').slice(0, 10);
@@ -42,23 +43,41 @@ export const validatePhone = (value, { required = true } = {}) => {
 };
 
 export const validateAvatarUrl = (value) => {
-  if (typeof value !== 'string') return 'Avatar URL must be a valid web URL.';
+  if (typeof value !== 'string') return 'Avatar URL must be a valid https:// web URL.';
   const trimmed = value.trim();
   if (trimmed === '') return '';
-  if (SAFE_DATA_IMAGE_RE.test(trimmed)) {
-    return trimmed.length > AVATAR_DATA_URL_MAX_LENGTH ? 'Avatar image data is too large.' : '';
+  if (/^data:/i.test(trimmed)) {
+    return 'Base64 data URLs are not allowed. Please upload your photo instead.';
   }
   if (trimmed.length > AVATAR_URL_MAX_LENGTH) {
     return `Avatar URL cannot exceed ${AVATAR_URL_MAX_LENGTH} characters.`;
   }
+  if (CONTROL_OR_WS_RE.test(trimmed) || trimmed.includes('\\')) {
+    return 'Avatar URL contains invalid characters.';
+  }
+  if (DISALLOWED_AVATAR_SCHEME_RE.test(trimmed)) {
+    return 'Unsafe avatar URL scheme is not allowed. Use https:// URLs only.';
+  }
+  if (trimmed.startsWith('//')) {
+    return 'Protocol-relative (//) avatar URLs are not allowed.';
+  }
   try {
     const parsed = new URL(trimmed);
-    if ((parsed.protocol !== 'http:' && parsed.protocol !== 'https:') || !parsed.hostname) {
-      return 'Avatar URL must start with http:// or https://.';
+    if (parsed.protocol === 'http:') {
+      return 'Insecure http:// avatar URLs are not allowed. Use https://.';
+    }
+    if (parsed.protocol !== 'https:' || !parsed.hostname) {
+      return 'Avatar URL must start with https://.';
+    }
+    if (parsed.username || parsed.password) {
+      return 'Avatar URL must not contain embedded credentials.';
+    }
+    if (BLOCKED_SVG_PATH_RE.test(parsed.pathname)) {
+      return 'SVG avatar URLs are not allowed.';
     }
     return '';
   } catch {
-    return 'Please enter a valid image URL starting with http:// or https://.';
+    return 'Please enter a valid image URL starting with https://.';
   }
 };
 

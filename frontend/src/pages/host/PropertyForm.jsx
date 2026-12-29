@@ -1,10 +1,18 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { useDispatch, useSelector } from 'react-redux';
 import { fetchPropertyById, fetchHostProperties, invalidatePropertiesCache } from '../../store/slices/propertySlice';
 import { setUser } from '../../store/slices/authSlice';
 import api from '../../api/axios';
 import { toast } from '../../utils/toast';
+import {
+  ALLOWED_IMAGE_ACCEPT,
+  MAX_PROPERTY_IMAGES,
+  LOCAL_MEDIA,
+  extractImageUrl,
+  handleImageFallback,
+  validateImageFile
+} from '../../utils/media';
 import { FiUpload, FiX, FiZap, FiMapPin, FiDollarSign } from 'react-icons/fi';
 
 const amenitiesOptions = [
@@ -44,12 +52,29 @@ const PropertyForm = () => {
     cancellationPolicy: 'flexible'
   });
 
-  // BUG FIX: Separate existing images (from server) and new files (File objects)
+  // Separate existing images (from server) and new files (File objects)
   const [existingImages, setExistingImages] = useState([]);
   const [newFiles, setNewFiles] = useState([]);
   const [newFilePreviews, setNewFilePreviews] = useState([]);
+  const [isDragActive, setIsDragActive] = useState(false);
+  const previewUrlsRef = useRef([]);
 
   const [loadedPropId, setLoadedPropId] = useState(null);
+
+  useEffect(() => {
+    previewUrlsRef.current = newFilePreviews;
+  }, [newFilePreviews]);
+
+  // Revoke any remaining object URLs on unmount to prevent memory leaks
+  useEffect(() => {
+    return () => {
+      previewUrlsRef.current.forEach((url) => {
+        if (typeof url === 'string' && url.startsWith('blob:')) {
+          URL.revokeObjectURL(url);
+        }
+      });
+    };
+  }, []);
 
   useEffect(() => {
     if (isEdit && id) {
@@ -84,7 +109,10 @@ const PropertyForm = () => {
     });
 
     if (selectedProperty.images && Array.isArray(selectedProperty.images)) {
-      setExistingImages(selectedProperty.images.map(img => (typeof img === 'string' ? img : img.url)));
+      const safeUrls = selectedProperty.images
+        .map((img) => extractImageUrl(img, ''))
+        .filter(Boolean);
+      setExistingImages(safeUrls);
     }
   }
 
@@ -102,27 +130,66 @@ const PropertyForm = () => {
     }));
   };
 
-  const handleImageChange = (e) => {
-    const selected = Array.from(e.target.files || []);
+  const processSelectedFiles = (fileList) => {
+    const selected = Array.from(fileList || []);
     if (selected.length === 0) return;
 
-    const MAX_FILE_BYTES = 5 * 1024 * 1024;
-    const oversized = selected.filter(f => f.size > MAX_FILE_BYTES);
-    const validFiles = selected.filter(f => f.size <= MAX_FILE_BYTES);
-    if (oversized.length > 0) {
-      toast.warning('Each photo must be 5MB or smaller.');
+    const validFiles = [];
+    const errors = [];
+
+    for (const file of selected) {
+      const check = validateImageFile(file);
+      if (check.valid) {
+        validFiles.push(file);
+      } else {
+        errors.push(`${file.name || 'File'}: ${check.reason}`);
+      }
+    }
+
+    if (errors.length > 0) {
+      toast.warning(errors[0]);
     }
     if (validFiles.length === 0) return;
 
-    const totalCount = existingImages.length + newFiles.length + validFiles.length;
-    if (totalCount > 10) {
-      toast.warning('Maximum 10 images allowed in total');
+    const remainingSlots = MAX_PROPERTY_IMAGES - (existingImages.length + newFiles.length);
+    if (remainingSlots <= 0) {
+      toast.warning(`Maximum ${MAX_PROPERTY_IMAGES} images allowed in total`);
       return;
     }
 
-    const newPreviews = validFiles.map(file => URL.createObjectURL(file));
-    setNewFiles(prev => [...prev, ...validFiles]);
-    setNewFilePreviews(prev => [...prev, ...newPreviews]);
+    if (validFiles.length > remainingSlots) {
+      toast.warning(`Maximum ${MAX_PROPERTY_IMAGES} images allowed. Adding the first ${remainingSlots}.`);
+    }
+
+    const acceptedFiles = validFiles.slice(0, remainingSlots);
+    const createdPreviews = acceptedFiles.map((file) => URL.createObjectURL(file));
+    setNewFiles((prev) => [...prev, ...acceptedFiles]);
+    setNewFilePreviews((prev) => [...prev, ...createdPreviews]);
+  };
+
+  const handleImageChange = (e) => {
+    processSelectedFiles(e.target.files);
+    // Clear input value so the same file can be re-selected after removal
+    e.target.value = '';
+  };
+
+  const handleDragOver = (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    if (!isDragActive) setIsDragActive(true);
+  };
+
+  const handleDragLeave = (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    setIsDragActive(false);
+  };
+
+  const handleDrop = (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    setIsDragActive(false);
+    processSelectedFiles(e.dataTransfer?.files);
   };
 
   const removeExistingImage = (idx) => {
@@ -130,7 +197,10 @@ const PropertyForm = () => {
   };
 
   const removeNewFile = (idx) => {
-    URL.revokeObjectURL(newFilePreviews[idx]);
+    const targetUrl = newFilePreviews[idx];
+    if (typeof targetUrl === 'string' && targetUrl.startsWith('blob:')) {
+      URL.revokeObjectURL(targetUrl);
+    }
     setNewFiles(prev => prev.filter((_, i) => i !== idx));
     setNewFilePreviews(prev => prev.filter((_, i) => i !== idx));
   };
@@ -464,15 +534,28 @@ const PropertyForm = () => {
           {/* Images */}
           <div className="card p-6">
             <h3 className="font-medium text-base mb-4 text-[#1f1b16] dark:text-[#efe9de]">Photos</h3>
-            <div className="border-2 border-dashed border-[#1f1b16]/15 dark:border-[#efe9de]/15 rounded-xl p-8 text-center hover:border-[#1f1b16]/30 dark:hover:border-[#efe9de]/30 transition-colors">
+            <div
+              onDragEnter={handleDragOver}
+              onDragOver={handleDragOver}
+              onDragLeave={handleDragLeave}
+              onDrop={handleDrop}
+              className={`border-2 border-dashed rounded-xl p-8 text-center transition-colors ${
+                isDragActive
+                  ? 'border-primary-500 bg-primary-500/5'
+                  : 'border-[#1f1b16]/15 dark:border-[#efe9de]/15 hover:border-[#1f1b16]/30 dark:hover:border-[#efe9de]/30'
+              }`}
+            >
               <FiUpload className="w-7 h-7 mx-auto text-[#7b7266] mb-3" />
-              <p className="text-sm text-[#5e554a] dark:text-[#aaa398] mb-3">
-                Upload property images (max 10, up to 5MB each)
+              <p className="text-sm text-[#5e554a] dark:text-[#aaa398] mb-1">
+                Drag and drop or choose property images (max {MAX_PROPERTY_IMAGES}, up to 5MB each)
+              </p>
+              <p className="text-xs text-[#7b7266] dark:text-[#8a847a] mb-3">
+                Allowed formats: JPEG, PNG, WebP, GIF (SVG files are blocked for security)
               </p>
               <input
                 type="file"
                 multiple
-                accept="image/*"
+                accept={ALLOWED_IMAGE_ACCEPT}
                 onChange={handleImageChange}
                 className="hidden"
                 id="image-upload"
@@ -489,16 +572,23 @@ const PropertyForm = () => {
             {existingImages.length > 0 && (
               <div className="mt-6">
                 <p className="text-xs font-medium text-[#7b7266] dark:text-[#8a847a] mb-2">
-                  Existing listing images ({existingImages.length})
+                  Existing listing images ({existingImages.length}/{MAX_PROPERTY_IMAGES})
                 </p>
                 <div className="grid grid-cols-3 md:grid-cols-5 gap-3">
                   {existingImages.map((url, i) => (
-                    <div key={`exist-${i}`} className="relative aspect-square rounded-lg overflow-hidden group border border-[#1f1b16]/10 dark:border-[#efe9de]/10">
-                      <img src={url} alt={`existing-${i}`} className="w-full h-full object-cover img-3d-hover" />
+                    <div key={`exist-${url}-${i}`} className="relative aspect-square rounded-lg overflow-hidden group border border-[#1f1b16]/10 dark:border-[#efe9de]/10 bg-[#efe9df] dark:bg-[#262421]">
+                      <img
+                        src={extractImageUrl(url, LOCAL_MEDIA.defaultStay)}
+                        onError={handleImageFallback(LOCAL_MEDIA.defaultStay)}
+                        alt={`${form.title || 'Property listing'} — existing photo ${i + 1}`}
+                        loading="lazy"
+                        className="w-full h-full object-cover transition-transform duration-200 group-hover:scale-[1.03]"
+                      />
                       <button
                         type="button"
                         onClick={() => removeExistingImage(i)}
                         title="Remove image"
+                        aria-label={`Remove existing photo ${i + 1}`}
                         className="absolute top-1.5 right-1.5 w-6 h-6 bg-[#161513]/80 hover:bg-red-600 text-white rounded-md flex items-center justify-center transition-colors cursor-pointer"
                       >
                         <FiX className="w-4 h-4" />
@@ -517,12 +607,17 @@ const PropertyForm = () => {
                 </p>
                 <div className="grid grid-cols-3 md:grid-cols-5 gap-3">
                   {newFilePreviews.map((url, i) => (
-                    <div key={`new-${i}`} className="relative aspect-square rounded-lg overflow-hidden group border-2 border-primary-500">
-                      <img src={url} alt={`new-${i}`} className="w-full h-full object-cover img-3d-hover" />
+                    <div key={`new-${url}-${i}`} className="relative aspect-square rounded-lg overflow-hidden group border-2 border-primary-500 bg-[#efe9df] dark:bg-[#262421]">
+                      <img
+                        src={url}
+                        alt={`${form.title || 'Property listing'} — new photo ${i + 1}`}
+                        className="w-full h-full object-cover transition-transform duration-200 group-hover:scale-[1.03]"
+                      />
                       <button
                         type="button"
                         onClick={() => removeNewFile(i)}
                         title="Remove image"
+                        aria-label={`Remove new photo ${i + 1}`}
                         className="absolute top-1.5 right-1.5 w-6 h-6 bg-[#161513]/80 hover:bg-red-600 text-white rounded-md flex items-center justify-center transition-colors cursor-pointer"
                       >
                         <FiX className="w-4 h-4" />

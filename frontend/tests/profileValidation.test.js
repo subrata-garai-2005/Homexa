@@ -37,6 +37,9 @@ test('validateName, validateAvatarUrl, and validateBio enforce constraints', () 
 
   assert.equal(validateAvatarUrl(''), '');
   assert.equal(validateAvatarUrl('https://example.com/photo.jpg'), '');
+  assert.notEqual(validateAvatarUrl('http://example.com/photo.jpg'), '');
+  assert.notEqual(validateAvatarUrl('//evil.com/photo.jpg'), '');
+  assert.notEqual(validateAvatarUrl('data:image/png;base64,iVBORw0KGgo='), '');
   assert.notEqual(validateAvatarUrl('javascript:alert(1)'), '');
   assert.notEqual(validateAvatarUrl('https://'), '');
   assert.notEqual(validateAvatarUrl('ftp://example.com/photo.png'), '');

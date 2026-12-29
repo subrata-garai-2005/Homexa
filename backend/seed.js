@@ -1,6 +1,7 @@
 import mongoose from 'mongoose';
 import dotenv from 'dotenv';
 import path from 'path';
+import fs from 'fs';
 import { fileURLToPath } from 'url';
 import dns from 'dns';
 import User from './src/models/User.js';
@@ -45,9 +46,10 @@ const seedProperties = async () => {
     }
 
     console.log(`👤 Using host: ${host.name} (${host.email})`);
-    console.log('🌱 Checking and seeding 10 approved Homexa stays...');
+    const useCatalog = process.argv.includes('--catalog');
+    const catalogPath = path.join(__dirname, 'src', 'data', 'uploaded-catalog.json');
 
-    const properties = [
+    let properties = [
       {
         title: 'Candolim Infinity Pool Beach Villa',
         description: 'Wake up to panoramic views of the Arabian Sea in this luxury 3-bedroom coastal villa featuring a private infinity pool, shaded teak verandah, sun loungers, and direct beach access.',
@@ -160,11 +162,65 @@ const seedProperties = async () => {
       }
     ];
 
+    if (useCatalog) {
+      if (!fs.existsSync(catalogPath)) {
+        console.error(`❌ --catalog requested but ${catalogPath} not found. Run image-pipeline.py and upload-catalog-imagekit.mjs first.`);
+        await mongoose.disconnect();
+        process.exit(1);
+      }
+      const uploadedCatalog = JSON.parse(fs.readFileSync(catalogPath, 'utf8'));
+      const catalogItems = Array.isArray(uploadedCatalog.listings) ? uploadedCatalog.listings : [];
+      const validCatalogProps = catalogItems
+        .filter((item) => Array.isArray(item.images) && item.images.length > 0 && item.images.every((img) => /^https:\/\//i.test(img.url)))
+        .map((item) => {
+          const lat = Number(item.location?.coordinates?.lat) || 20.5937;
+          const lng = Number(item.location?.coordinates?.lng) || 78.9629;
+          return {
+            title: item.title,
+            description: item.description,
+            location: {
+              address: item.location.address,
+              city: item.location.city,
+              state: item.location.state,
+              country: item.location.country || 'India',
+              zipCode: item.location.zipCode || '',
+              coordinates: { lat, lng },
+              geo: { type: 'Point', coordinates: [lng, lat] }
+            },
+            price: Number(item.price),
+            priceUnit: item.priceUnit || 'night',
+            propertyType: item.category,
+            amenities: item.amenities || [],
+            bedrooms: Number(item.bedrooms) || 1,
+            beds: Number(item.beds) || 1,
+            bathrooms: Number(item.bathrooms) || 1,
+            maxGuests: Number(item.maxGuests) || 2,
+            images: item.images.map((img) => ({
+              url: img.url,
+              fileId: img.fileId,
+              thumbnailUrl: img.thumbnailUrl || img.url
+            })),
+            rating: { average: 4.8, count: 0 },
+            host: host._id,
+            approvalStatus: 'approved',
+            isAvailable: true
+          };
+        });
+      console.log(`🌱 Checking and seeding ${validCatalogProps.length} ImageKit-hosted catalog listings (up to ${validCatalogProps.length * 5} WebP photos)...`);
+      properties = validCatalogProps;
+    } else {
+      console.log('🌱 Checking and seeding 10 approved Homexa stays...');
+    }
+
     const propertiesToInsert = [];
     for (const prop of properties) {
       const exists = await Property.findOne({ title: prop.title });
       if (!exists) {
         propertiesToInsert.push(prop);
+      } else if (useCatalog && prop.images.length > (exists.images?.length || 0)) {
+        exists.images = prop.images;
+        await exists.save();
+        console.log(`  ↻ Updated images for "${exists.title}" (${prop.images.length} photos)`);
       }
     }
 
@@ -175,7 +231,7 @@ const seedProperties = async () => {
         console.log(`  ${i + 1}. ${p.title} - ₹${p.price}/night (${p.location.city}) -> ${p.images[0].url}`);
       });
     } else {
-      console.log('\n✅ All 10 seed properties already exist in database.\n');
+      console.log(`\n✅ All ${properties.length} seed properties already exist in database.\n`);
     }
 
     await mongoose.disconnect();

@@ -4,6 +4,7 @@ import User from '../models/User.js';
 import Property from '../models/Property.js';
 import RefreshToken from '../models/RefreshToken.js';
 import { sendWelcomeEmail } from '../utils/mailTemplates.js';
+import { uploadToImageKit, deleteFromImageKit } from '../config/imagekit.js';
 import { logger } from '../utils/logger.js';
 import { sendAlert } from '../utils/monitor.js';
 import {
@@ -275,7 +276,7 @@ export const getMe = getProfile;
 
 export const updateProfile = async (req, res) => {
   try {
-    const user = await User.findById(req.user._id);
+    const user = await User.findById(req.user._id).select('+avatarFileId');
 
     if (!user) {
       return res.status(404).json({ success: false, message: 'User not found' });
@@ -299,14 +300,22 @@ export const updateProfile = async (req, res) => {
       });
     }
 
+    let oldAvatarFileId = '';
     if (updates.name !== undefined) user.name = updates.name;
     if (updates.phone !== undefined) user.phone = updates.phone;
     if (updates.bio !== undefined) user.bio = updates.bio;
-    if (updates.avatar !== undefined) user.avatar = updates.avatar;
+    if (updates.avatar !== undefined && updates.avatar !== user.avatar) {
+      oldAvatarFileId = user.avatarFileId || '';
+      user.avatar = updates.avatar;
+      user.avatarFileId = '';
+    }
     if (updates.notificationPrefs !== undefined) user.notificationPrefs = updates.notificationPrefs;
     if (updates.theme !== undefined) user.theme = updates.theme;
 
     await user.save();
+    if (oldAvatarFileId) {
+      await deleteFromImageKit(oldAvatarFileId);
+    }
 
     res.json({
       success: true,
@@ -320,6 +329,53 @@ export const updateProfile = async (req, res) => {
     }
     logger.error('Profile update error', { errMessage: error.message });
     res.status(500).json({ success: false, message: 'Profile update failed' });
+  }
+};
+
+export const uploadAvatar = async (req, res) => {
+  if (!req.file) {
+    return res.status(400).json({ success: false, message: 'Please select an image file to upload.' });
+  }
+
+  let uploaded = null;
+  try {
+    const user = await User.findById(req.user._id).select('+avatarFileId');
+    if (!user) {
+      return res.status(404).json({ success: false, message: 'User not found' });
+    }
+
+    const oldAvatarFileId = user.avatarFileId || '';
+    uploaded = await uploadToImageKit(
+      req.file,
+      `avatar_${user._id}_${Date.now()}`,
+      '/homexa/avatars',
+      { tags: ['homexa', 'avatar'] }
+    );
+
+    user.avatar = uploaded.url;
+    user.avatarFileId = uploaded.fileId || '';
+    await user.save();
+
+    if (oldAvatarFileId && oldAvatarFileId !== user.avatarFileId) {
+      await deleteFromImageKit(oldAvatarFileId);
+    }
+
+    return res.json({
+      success: true,
+      message: 'Avatar uploaded successfully',
+      avatar: user.avatar,
+      user: formatUserPayload(user)
+    });
+  } catch (error) {
+    if (uploaded?.fileId) {
+      await deleteFromImageKit(uploaded.fileId);
+    }
+    logger.error('Avatar upload error', { errMessage: error.message });
+    const statusCode = error.statusCode || 500;
+    const message = statusCode >= 500 && process.env.NODE_ENV === 'production'
+      ? 'Avatar upload failed'
+      : (error.message || 'Avatar upload failed');
+    return res.status(statusCode).json({ success: false, message });
   }
 };
 

@@ -2,23 +2,28 @@ import { MapContainer, TileLayer, Marker, Popup, useMap } from 'react-leaflet';
 import { Link } from 'react-router-dom';
 import L from 'leaflet';
 import { useState, useEffect } from 'react';
+import markerIcon2x from 'leaflet/dist/images/marker-icon-2x.png';
+import markerIcon from 'leaflet/dist/images/marker-icon.png';
+import markerShadow from 'leaflet/dist/images/marker-shadow.png';
 import { toast } from '../../utils/toast';
 import { FiCrosshair, FiLoader, FiMapPin } from 'react-icons/fi';
-import { getFallbackImageByKey, handleImageFallback } from '../../utils/media';
+import { extractImageUrl, getFallbackImageByKey, getListingImageAlt, handleImageFallback } from '../../utils/media';
 import 'leaflet/dist/leaflet.css';
 
-// Fix leaflet icon
+// Use locally bundled Leaflet marker icons (no external cdnjs dependency needed in CSP)
 delete L.Icon.Default.prototype._getIconUrl;
 L.Icon.Default.mergeOptions({
-  iconRetinaUrl: 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/images/marker-icon-2x.png',
-  iconUrl: 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/images/marker-icon.png',
-  shadowUrl: 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/images/marker-shadow.png',
+  iconRetinaUrl: markerIcon2x,
+  iconUrl: markerIcon,
+  shadowUrl: markerShadow,
 });
 
 const createPriceIcon = (price) => {
+  const numericPrice = Number(price);
+  const safePrice = Number.isFinite(numericPrice) ? numericPrice.toLocaleString('en-IN') : '0';
   return L.divIcon({
     className: 'custom-price-marker',
-    html: `<div style="background:#111827;color:white;padding:6px 10px;border-radius:20px;font-weight:700;font-size:12px;box-shadow:0 2px 8px rgba(0,0,0,0.25);white-space:nowrap;transform:translate(-50%,-50%);transition:transform 0.2s ease;">₹${(price || 0).toLocaleString('en-IN')}</div>`,
+    html: `<div style="background:#111827;color:white;padding:6px 10px;border-radius:20px;font-weight:700;font-size:12px;box-shadow:0 2px 8px rgba(0,0,0,0.25);white-space:nowrap;transform:translate(-50%,-50%);transition:transform 0.2s ease;">₹${safePrice}</div>`,
     iconSize: [60, 30],
     iconAnchor: [30, 15]
   });
@@ -169,9 +174,11 @@ const PropertyMap = ({ properties = [], center = [20.5937, 78.9629], zoom = 5, h
               <div className="w-[260px]">
                 <div className="group relative h-32 rounded-lg overflow-hidden mb-3 bg-[#efe9df]">
                   <img
-                    src={property.images?.[0]?.url || (typeof property.images?.[0] === 'string' ? property.images[0] : '') || getFallbackImageByKey(property._id)}
+                    src={extractImageUrl(property.images?.[0], getFallbackImageByKey(property._id))}
                     onError={handleImageFallback(getFallbackImageByKey(property._id))}
-                    alt={property.title}
+                    alt={getListingImageAlt(property, 0, 'map preview')}
+                    loading="lazy"
+                    decoding="async"
                     className="w-full h-full object-cover img-3d-hover"
                   />
                   <span className="absolute top-2 left-2 bg-[#fdfbf7] px-2 py-0.5 rounded-md text-[11px] font-medium capitalize text-[#1f1b16]">{property.propertyType}</span>

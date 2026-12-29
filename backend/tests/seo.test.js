@@ -196,7 +196,7 @@ test('Cloudflare Worker handles trailing slash 301, legacy 301, robots.txt, site
       if (u.pathname === '/index.html' || u.pathname === '/' || u.pathname === '/about' || u.pathname.startsWith('/properties/')) {
         return new Response(sampleHtml, { status: 200, headers: { 'Content-Type': 'text/html; charset=utf-8' } });
       }
-      if (u.pathname === '/assets/app.js') {
+      if (u.pathname === '/assets/app.js' || u.pathname === '/assets/app-AbCdEf12.js') {
         return new Response('console.log(1)', { status: 200, headers: { 'Content-Type': 'application/javascript' } });
       }
       return new Response('Not found', { status: 404, headers: { 'Content-Type': 'text/plain' } });
@@ -264,12 +264,18 @@ test('Cloudflare Worker handles trailing slash 301, legacy 301, robots.txt, site
     assert.equal(notFoundRes.status, 404);
     assert.equal(notFoundRes.headers.get('x-robots-tag'), 'noindex, nofollow');
 
-    // 6. Immutable Cache-Control on /assets/*
-    const assetRes = await worker.fetch(new Request('https://homexa-bqs.pages.dev/assets/app.js'), {
+    // 6. Avoid 1-year immutable cache on unhashed /assets/*; allow immutable only on hashed Vite bundles
+    const unhashedAssetRes = await worker.fetch(new Request('https://homexa-bqs.pages.dev/assets/app.js'), {
       ASSETS: mockAssets
     });
-    assert.equal(assetRes.status, 200);
-    assert.equal(assetRes.headers.get('cache-control'), 'public, max-age=31536000, immutable');
+    assert.equal(unhashedAssetRes.status, 200);
+    assert.equal(unhashedAssetRes.headers.get('cache-control'), 'public, max-age=86400, must-revalidate');
+
+    const hashedAssetRes = await worker.fetch(new Request('https://homexa-bqs.pages.dev/assets/app-AbCdEf12.js'), {
+      ASSETS: mockAssets
+    });
+    assert.equal(hashedAssetRes.status, 200);
+    assert.equal(hashedAssetRes.headers.get('cache-control'), 'public, max-age=31536000, immutable');
 
     // 7. Worker /sitemap.xml rewrites mismatched backend host to request origin and falls back on backend error
     global.fetch = async (targetUrl) => {
@@ -311,7 +317,7 @@ test('Cloudflare Worker returns 404 for missing .xml paths (soft-200 prevention)
   const mockAssets = {
     fetch: async (req) => {
       const u = new URL(req.url);
-      if (u.pathname === '/assets/app.js') {
+      if (u.pathname === '/assets/app.js' || u.pathname === '/assets/app-AbCdEf12.js') {
         return new Response('console.log(1)', { status: 200, headers: { 'Content-Type': 'application/javascript' } });
       }
       // Simulate Cloudflare Pages _redirects SPA fallback returning index.html with status 200

@@ -1,6 +1,10 @@
 import { useRef } from 'react';
 import { m, useMotionTemplate, useMotionValue, useSpring } from 'motion/react';
 
+const prefersReducedMotion = () =>
+  typeof window !== 'undefined' &&
+  Boolean(window.matchMedia?.('(prefers-reduced-motion: reduce)').matches);
+
 const TiltCard3D = ({
   children,
   className = '',
@@ -21,12 +25,11 @@ const TiltCard3D = ({
   const glareBackground = useMotionTemplate`radial-gradient(circle at ${glareX}% ${glareY}%, rgba(255, 228, 196, ${glareOpacity}), transparent 58%)`;
 
   const handlePointerMove = (e) => {
-    if (e.pointerType === 'touch') return;
-    if (typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
+    if (e.pointerType === 'touch' || prefersReducedMotion()) return;
     const rect = ref.current?.getBoundingClientRect();
     if (!rect || rect.width === 0 || rect.height === 0) return;
-    const px = (e.clientX - rect.left) / rect.width;
-    const py = (e.clientY - rect.top) / rect.height;
+    const px = Math.min(Math.max((e.clientX - rect.left) / rect.width, 0), 1);
+    const py = Math.min(Math.max((e.clientY - rect.top) / rect.height, 0), 1);
     rotateYRaw.set((px - 0.5) * maxTilt * 2);
     rotateXRaw.set((0.5 - py) * maxTilt * 2);
     glareX.set(px * 100);
@@ -49,19 +52,25 @@ const TiltCard3D = ({
         style={{
           rotateX,
           rotateY,
-          transformStyle: 'preserve-3d'
+          transformStyle: 'preserve-3d',
+          backfaceVisibility: 'hidden'
         }}
-        className={`relative h-full will-change-transform ${roundedClass}`}
+        className={`relative h-full ${roundedClass}`}
       >
         {children}
-        <m.div
+        {/* Clip specular highlight cleanly to card radius without flattening preserve-3d children */}
+        <div
           aria-hidden="true"
-          style={{
-            background: glareBackground,
-            opacity: glareAlpha
-          }}
-          className={`pointer-events-none absolute inset-0 ${roundedClass} transition-opacity duration-300`}
-        />
+          className={`pointer-events-none absolute inset-0 overflow-hidden ${roundedClass}`}
+        >
+          <m.div
+            style={{
+              background: glareBackground,
+              opacity: glareAlpha
+            }}
+            className="absolute inset-0"
+          />
+        </div>
       </m.div>
     </div>
   );

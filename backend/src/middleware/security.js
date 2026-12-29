@@ -1,5 +1,27 @@
 import crypto from 'crypto';
 import { logger } from '../utils/logger.js';
+import { getImageKitOrigin, getMissingImageKitVars } from '../config/imagekit.js';
+
+export const buildContentSecurityPolicy = () => {
+  const imageKitOrigin = getImageKitOrigin();
+  const directives = [
+    "default-src 'self'",
+    "script-src 'self' https://checkout.razorpay.com",
+    "style-src 'self' 'unsafe-inline'",
+    "font-src 'self'",
+    `img-src 'self' ${imageKitOrigin} blob: https://*.tile.openstreetmap.org https://*.razorpay.com`,
+    "connect-src 'self' https://api.razorpay.com https://checkout.razorpay.com https://lumberjack.razorpay.com https://*.tile.openstreetmap.org",
+    "frame-src https://api.razorpay.com https://checkout.razorpay.com",
+    "object-src 'none'",
+    "base-uri 'self'",
+    "form-action 'self'",
+    "frame-ancestors 'none'"
+  ];
+  if (process.env.NODE_ENV === 'production') {
+    directives.push('upgrade-insecure-requests');
+  }
+  return directives.join('; ');
+};
 
 export const requestContext = (req, res, next) => {
   const incomingId = req.headers['x-request-id'];
@@ -31,6 +53,9 @@ export const securityHeaders = (req, res, next) => {
   res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
   res.setHeader('X-DNS-Prefetch-Control', 'off');
   res.setHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=(self)');
+  res.setHeader('Cross-Origin-Opener-Policy', 'same-origin-allow-popups');
+  res.setHeader('Cross-Origin-Resource-Policy', 'same-origin');
+  res.setHeader('Content-Security-Policy', buildContentSecurityPolicy());
   if (process.env.NODE_ENV === 'production') {
     res.setHeader('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');
   }
@@ -65,6 +90,9 @@ export const validateStartupEnv = () => {
   const missingCritical = [];
   if (!process.env.MONGO_URI) missingCritical.push('MONGO_URI');
   if (!process.env.JWT_SECRET) missingCritical.push('JWT_SECRET');
+  if (process.env.NODE_ENV === 'production') {
+    missingCritical.push(...getMissingImageKitVars());
+  }
 
   if (missingCritical.length > 0) {
     const msg = `Missing critical environment variables: ${missingCritical.join(', ')}`;
@@ -73,6 +101,19 @@ export const validateStartupEnv = () => {
       throw new Error(msg);
     } else {
       logger.warn(msg);
+    }
+  }
+
+  if (process.env.NODE_ENV === 'production' && process.env.IMAGEKIT_URL_ENDPOINT) {
+    try {
+      const parsed = new URL(process.env.IMAGEKIT_URL_ENDPOINT.trim());
+      if (parsed.protocol !== 'https:' || !parsed.hostname) {
+        throw new Error('non-https');
+      }
+    } catch {
+      const msg = 'IMAGEKIT_URL_ENDPOINT must be a valid https:// URL in production.';
+      logger.error(msg);
+      throw new Error(msg);
     }
   }
 

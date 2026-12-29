@@ -13,6 +13,10 @@ import { getPropertyById } from '../src/controllers/propertyController.js';
 import { updateProfile } from '../src/controllers/authController.js';
 import { listUsers } from '../src/controllers/adminController.js';
 import { getClientIp } from '../src/middleware/rateLimiter.js';
+import { detectImageType, validateUploadedImages } from '../src/middleware/upload.js';
+import { getImageKit, uploadToImageKit } from '../src/config/imagekit.js';
+import { sanitizePropertyImagesInput, validateImageUrl } from '../src/validators/mediaValidator.js';
+import { validateAvatarUrl } from '../src/validators/authValidator.js';
 import worker from '../../deploy/worker.js';
 
 const invokeExpress = (expressApp, { method = 'GET', url = '/', headers = {} } = {}) => {
@@ -225,7 +229,9 @@ test('updateProfile rejects unsafe javascript: avatar URLs and listUsers escapes
   const origUserFind = User.find;
   let capturedFilter = null;
 
-  User.findById = async () => ({ _id: 'u1', name: 'Alice', save: async () => {} });
+  User.findById = () => ({
+    select: async () => ({ _id: 'u1', name: 'Alice', save: async () => {} })
+  });
   User.find = (filter) => {
     capturedFilter = filter;
     return {
@@ -257,4 +263,124 @@ test('updateProfile rejects unsafe javascript: avatar URLs and listUsers escapes
     User.findById = origUserFindById;
     User.find = origUserFind;
   }
+});
+
+test('detectImageType and validateUploadedImages verify magic bytes and block SVG/spoofed uploads', () => {
+  const jpegBuf = Buffer.from([0xff, 0xd8, 0xff, 0xe0, 0x00, 0x10, 0x4a, 0x46, 0x49, 0x46, 0x00, 0x01]);
+  const pngBuf = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d]);
+  const gifBuf = Buffer.from('GIF89a\x01\x00\x01\x00\x80\x00\x00', 'binary');
+  const webpBuf = Buffer.concat([Buffer.from('RIFF'), Buffer.alloc(4), Buffer.from('WEBP'), Buffer.from('VP8 ')]);
+  const svgBuf = Buffer.from('<svg xmlns="http://www.w3.org/2000/svg" onload="alert(1)"></svg>');
+
+  assert.deepEqual(detectImageType(jpegBuf), { mime: 'image/jpeg', ext: '.jpg' });
+  assert.deepEqual(detectImageType(pngBuf), { mime: 'image/png', ext: '.png' });
+  assert.deepEqual(detectImageType(gifBuf), { mime: 'image/gif', ext: '.gif' });
+  assert.deepEqual(detectImageType(webpBuf), { mime: 'image/webp', ext: '.webp' });
+  assert.equal(detectImageType(svgBuf), null);
+
+  let err1 = null;
+  validateUploadedImages(
+    { files: [{ buffer: svgBuf, mimetype: 'image/png', originalname: 'exploit.png' }] },
+    {},
+    (err) => { err1 = err; }
+  );
+  assert.ok(err1);
+  assert.equal(err1.statusCode, 400);
+
+  let err2 = null;
+  validateUploadedImages(
+    { files: [{ buffer: jpegBuf, mimetype: 'image/png', originalname: 'fake.png' }] },
+    {},
+    (err) => { err2 = err; }
+  );
+  assert.ok(err2);
+  assert.equal(err2.statusCode, 400);
+
+  let err3 = null;
+  const goodFile = { buffer: webpBuf, mimetype: 'image/webp', originalname: 'villa.webp' };
+  validateUploadedImages({ files: [goodFile] }, {}, (err) => { err3 = err; });
+  assert.equal(err3, undefined);
+  assert.equal(goodFile.verifiedMime, 'image/webp');
+  assert.equal(goodFile.verifiedExt, '.webp');
+});
+
+test('getImageKit fails loudly in production without IMAGEKIT_* env vars (no Unsplash fallback)', async () => {
+  const prevNodeEnv = process.env.NODE_ENV;
+  const prevPub = process.env.IMAGEKIT_PUBLIC_KEY;
+  const prevPriv = process.env.IMAGEKIT_PRIVATE_KEY;
+  const prevUrl = process.env.IMAGEKIT_URL_ENDPOINT;
+
+  process.env.NODE_ENV = 'production';
+  delete process.env.IMAGEKIT_PUBLIC_KEY;
+  delete process.env.IMAGEKIT_PRIVATE_KEY;
+  delete process.env.IMAGEKIT_URL_ENDPOINT;
+
+  const pngBuf = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d]);
+
+  try {
+    assert.throws(() => getImageKit(), /Missing ImageKit configuration/i);
+    await assert.rejects(() => uploadToImageKit({ buffer: pngBuf }, 'test', '/homexa/properties'), /Missing ImageKit configuration/i);
+  } finally {
+    process.env.NODE_ENV = prevNodeEnv;
+    if (prevPub !== undefined) process.env.IMAGEKIT_PUBLIC_KEY = prevPub;
+    if (prevPriv !== undefined) process.env.IMAGEKIT_PRIVATE_KEY = prevPriv;
+    if (prevUrl !== undefined) process.env.IMAGEKIT_URL_ENDPOINT = prevUrl;
+  }
+});
+
+test('sanitizePropertyImagesInput and validateAvatarUrl block unsafe schemes, Base64, http://, //, and >10 images', () => {
+  const ok = sanitizePropertyImagesInput([
+    { url: 'https://ik.imagekit.io/demo/villa.webp', evilExtra: 'dropped', fileId: 'spoofed' },
+    { url: '/assets/stays/goa-infinity-villa.webp' }
+  ]);
+  assert.equal(ok.valid, true);
+  assert.deepEqual(ok.images, [
+    { url: 'https://ik.imagekit.io/demo/villa.webp' },
+    { url: '/assets/stays/goa-infinity-villa.webp' }
+  ]);
+
+  const badInputs = [
+    [{ url: 'javascript:alert(1)' }],
+    [{ url: 'data:image/svg+xml,<svg/>' }],
+    [{ url: 'http://example.com/a.jpg' }],
+    [{ url: '//evil.com/a.jpg' }],
+    [{ url: '/assets/../secret.png' }],
+    ['https://ik.imagekit.io/demo/string-not-object.webp'],
+    Array.from({ length: 11 }, (_, i) => ({ url: `https://ik.imagekit.io/demo/${i}.webp` }))
+  ];
+  for (const input of badInputs) {
+    assert.equal(sanitizePropertyImagesInput(input).valid, false, `Expected reject for ${JSON.stringify(input)}`);
+  }
+
+  assert.equal(validateImageUrl('https://ik.imagekit.io/demo/pic.svg').valid, false);
+  assert.equal(validateAvatarUrl('data:image/png;base64,iVBORw0KGgo=').valid, false);
+  assert.equal(validateAvatarUrl('http://example.com/avatar.jpg').valid, false);
+  assert.equal(validateAvatarUrl('//evil.com/avatar.jpg').valid, false);
+  assert.equal(validateAvatarUrl('https://ik.imagekit.io/demo/avatar.webp').valid, true);
+});
+
+test('Express & Worker emit restrictive CSP without data: SVG and avoid immutable cache on unhashed /assets/*', async () => {
+  const apiRes = await invokeExpress(app, { url: '/api' });
+  const csp = apiRes.headers['content-security-policy'];
+  assert.ok(csp, 'Expected CSP header on Express response');
+  assert.match(csp, /img-src 'self' https:\/\/ik\.imagekit\.io/);
+  assert.equal(/data:/i.test(csp), false);
+  assert.equal(/unsplash/i.test(csp), false);
+  assert.equal(apiRes.headers['cross-origin-opener-policy'], 'same-origin-allow-popups');
+  assert.equal(apiRes.headers['cross-origin-resource-policy'], 'same-origin');
+
+  const env = {
+    IMAGEKIT_URL_ENDPOINT: 'https://ik.imagekit.io/nbdqh0wmzu',
+    ASSETS: {
+      fetch: async () => new Response('ok', { status: 200, headers: { 'Content-Type': 'image/webp' } })
+    }
+  };
+
+  const unhashed = await worker.fetch(new Request('https://homexa-bqs.pages.dev/assets/stays/goa-infinity-villa.webp'), env);
+  assert.equal(unhashed.headers.get('Cache-Control'), 'public, max-age=86400, must-revalidate');
+  assert.match(unhashed.headers.get('Content-Security-Policy'), /img-src 'self' https:\/\/ik\.imagekit\.io/);
+  assert.equal(/data:/i.test(unhashed.headers.get('Content-Security-Policy')), false);
+
+  const hashed = await worker.fetch(new Request('https://homexa-bqs.pages.dev/assets/index-AbCdEf12.js'), env);
+  assert.equal(hashed.headers.get('Cache-Control'), 'public, max-age=31536000, immutable');
 });

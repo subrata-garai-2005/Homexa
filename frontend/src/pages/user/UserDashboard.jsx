@@ -6,7 +6,7 @@ import { fetchMyBookings } from '../../store/slices/bookingSlice';
 import api from '../../api/axios';
 import BookingCard from '../../components/booking/BookingCard';
 import PropertyCard from '../../components/property/PropertyCard';
-import { getAvatarDataUri, handleImageFallback } from '../../utils/media';
+import Avatar from '../../components/ui/Avatar';
 import { EASE_EDITORIAL, VIEWPORT_ONCE } from '../../utils/motion';
 import { FiCalendar, FiHeart, FiHome, FiUser, FiArrowRight, FiShield, FiCheckCircle } from 'react-icons/fi';
 
@@ -41,19 +41,18 @@ const UserDashboard = () => {
     .filter(b => b.status === 'confirmed' || b.status === 'completed')
     .reduce((sum, b) => sum + (b.pricing?.totalAmount || 0), 0);
 
-  const fallbackAvatar = getAvatarDataUri(user?.name);
-
   return (
     <div className="min-h-screen transition-colors">
       <div className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8">
         {/* Header */}
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
           <div className="flex items-center gap-4">
-            <img
-              src={user?.avatar || fallbackAvatar}
-              onError={handleImageFallback(fallbackAvatar)}
+            <Avatar
+              src={user?.avatar}
+              name={user?.name || 'User'}
               alt={user?.name || 'Account'}
               className="w-12 h-12 rounded-full object-cover border border-[#1f1b16]/10 dark:border-[#efe9de]/10"
+              textClassName="text-sm font-medium"
             />
             <div>
               <div className="flex flex-wrap items-center gap-2.5">

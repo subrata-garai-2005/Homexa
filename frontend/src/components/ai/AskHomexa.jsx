@@ -22,6 +22,7 @@ import {
 } from 'react-icons/fi';
 import api from '../../api/axios';
 import { toast } from '../../utils/toast';
+import { LOCAL_MEDIA, extractImageUrl, handleImageFallback } from '../../utils/media';
 
 // Robot icon matching the user's design with cutout eyes and pixel smile
 export const RobotIcon = ({ className = "w-6 h-6", color = "currentColor" }) => (
@@ -625,8 +626,11 @@ const AskHomexa = () => {
                                   >
                                     <div className="w-12 h-12 rounded-lg overflow-hidden shrink-0 bg-[#efe9df] dark:bg-[#262421]">
                                       <img
-                                        src={prop.image}
-                                        alt={prop.title}
+                                        src={extractImageUrl(prop.image, LOCAL_MEDIA.defaultStay)}
+                                        onError={handleImageFallback(LOCAL_MEDIA.defaultStay)}
+                                        alt={`${prop.title || 'Stay'}${prop.city ? ` in ${prop.city}` : ''} — recommended stay`}
+                                        loading="lazy"
+                                        decoding="async"
                                         className="w-full h-full object-cover img-3d-hover"
                                       />
                                     </div>

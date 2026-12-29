@@ -4,7 +4,7 @@ import { useSelector, useDispatch } from 'react-redux';
 import { AnimatePresence, m } from 'motion/react';
 import { logoutUser } from '../../store/slices/authSlice';
 import { useTheme } from '../../context/ThemeContext';
-import { getAvatarDataUri, handleImageFallback } from '../../utils/media';
+import Avatar from '../ui/Avatar';
 import { EASE_EDITORIAL, SPRING_PILL } from '../../utils/motion';
 import {
   FiSearch,
@@ -60,7 +60,6 @@ const Navbar = () => {
     { to: '/contact', label: 'Contact', icon: FiMail },
   ];
 
-  const fallbackAvatar = getAvatarDataUri(user?.name);
   const isAdmin = user?.role === 'admin';
   const isHost = Boolean(user?.isHost || user?.role === 'host' || isAdmin);
   const roleLabel = isAdmin ? 'Admin' : isHost ? (user?.hostVerified ? 'Verified Host' : 'Host') : 'Guest';
@@ -184,11 +183,12 @@ const Navbar = () => {
                     className="flex items-center gap-2 pl-2 pr-1 py-1 rounded-lg border border-[#1f1b16]/10 dark:border-[#efe9de]/10 hover:border-[#1f1b16]/20 dark:hover:border-[#efe9de]/20 transition-colors bg-[#fdfbf7] dark:bg-[#1c1a18] cursor-pointer"
                   >
                     <FiMenu className="w-4 h-4 text-[#5e554a] dark:text-[#aaa398] ml-0.5" />
-                    <img
-                      src={user?.avatar || fallbackAvatar}
-                      onError={handleImageFallback(fallbackAvatar)}
+                    <Avatar
+                      src={user?.avatar}
+                      name={user?.name || 'User'}
                       alt={user?.name || 'Account avatar'}
                       className="w-7 h-7 rounded-md object-cover"
+                      textClassName="text-[11px] font-medium"
                     />
                   </button>
                   <AnimatePresence>

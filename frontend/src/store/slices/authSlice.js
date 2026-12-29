@@ -106,6 +106,21 @@ export const updateProfile = createAsyncThunk('auth/updateProfile', async (data,
   }
 });
 
+export const uploadAvatar = createAsyncThunk('auth/uploadAvatar', async (file, { rejectWithValue }) => {
+  try {
+    const formData = new FormData();
+    formData.append('avatar', file);
+    const res = await api.post('/auth/avatar', formData);
+    if (res.data?.success === false || !res.data?.user) {
+      return rejectWithValue(res.data?.message || 'Avatar upload failed');
+    }
+    persistSessionHint(res.data.user);
+    return res.data.user;
+  } catch (err) {
+    return rejectWithValue(err.response?.data?.message || 'Avatar upload failed');
+  }
+});
+
 export const changePassword = createAsyncThunk('auth/changePassword', async ({ currentPassword, newPassword, confirmPassword }, { rejectWithValue }) => {
   try {
     const payload = { currentPassword, newPassword };
@@ -251,6 +266,10 @@ const authSlice = createSlice({
         persistSessionHint(action.payload);
       })
       .addCase(updateProfile.fulfilled, (state, action) => {
+        state.user = action.payload;
+        persistSessionHint(action.payload);
+      })
+      .addCase(uploadAvatar.fulfilled, (state, action) => {
         state.user = action.payload;
         persistSessionHint(action.payload);
       })

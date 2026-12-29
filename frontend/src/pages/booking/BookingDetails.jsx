@@ -12,7 +12,8 @@ import {
 } from 'react-icons/fi';
 import { format } from 'date-fns';
 import { toast } from '../../utils/toast';
-import { getAvatarDataUri, getFallbackImageByKey, handleImageFallback } from '../../utils/media';
+import { extractImageUrl, getFallbackImageByKey, getListingImageAlt, handleImageFallback } from '../../utils/media';
+import Avatar from '../../components/ui/Avatar';
 import TiltCard3D from '../../components/ui/TiltCard3D';
 
 const formatSafeDate = (dateVal, pattern) => {
@@ -234,9 +235,9 @@ const BookingDetails = () => {
               <TiltCard3D maxTilt={3.5} glareOpacity={0.12} roundedClass="rounded-xl" className="mb-6">
                 <div className="group rounded-xl overflow-hidden h-64 bg-[#efe9df] dark:bg-[#262421]">
                   <img
-                    src={(typeof property?.images?.[0] === 'string' ? property.images[0] : property?.images?.[0]?.url) || getFallbackImageByKey(property?._id || booking._id)}
+                    src={extractImageUrl(property?.images?.[0], getFallbackImageByKey(property?._id || booking._id))}
                     onError={handleImageFallback(getFallbackImageByKey(property?._id || booking._id))}
-                    alt={property?.title}
+                    alt={getListingImageAlt(property, 0, 'booking overview')}
                     className="w-full h-full object-cover img-zoom"
                   />
                 </div>
@@ -358,11 +359,12 @@ const BookingDetails = () => {
             <div className="card p-6">
               <h3 className="font-semibold mb-3">{isHost && !isGuest ? 'Guest' : 'Host'} info</h3>
               <div className="flex gap-3">
-                <img
-                  src={(isHost && !isGuest ? booking.guest?.avatar : booking.host?.avatar) || getAvatarDataUri((isHost && !isGuest ? booking.guest?.name : booking.host?.name) || (isHost && !isGuest ? 'Guest' : 'Host'))}
-                  onError={handleImageFallback(getAvatarDataUri((isHost && !isGuest ? booking.guest?.name : booking.host?.name) || (isHost && !isGuest ? 'Guest' : 'Host')))}
-                  alt=""
+                <Avatar
+                  src={isHost && !isGuest ? booking.guest?.avatar : booking.host?.avatar}
+                  name={(isHost && !isGuest ? booking.guest?.name : booking.host?.name) || (isHost && !isGuest ? 'Guest' : 'Host')}
+                  alt={`${(isHost && !isGuest ? booking.guest?.name : booking.host?.name) || (isHost && !isGuest ? 'Guest' : 'Host')} avatar`}
                   className="w-12 h-12 rounded-full object-cover"
+                  textClassName="text-sm font-medium"
                 />
                 <div>
                   <p className="font-medium">{isHost && !isGuest ? booking.guest?.name : booking.host?.name}</p>

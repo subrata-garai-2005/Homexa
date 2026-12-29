@@ -212,13 +212,21 @@ app.use('/api/admin', adminRoutes);
 
 // Serve frontend build if dist folder exists (Single-port fullstack deployment)
 if (fs.existsSync(frontendDistPath)) {
+  const HASHED_ASSET_RE = /-[A-Za-z0-9_-]{8,}\.(js|css|mjs|woff2?|png|jpe?g|webp|avif|gif)$/i;
   app.use(
     express.static(frontendDistPath, {
       dotfiles: 'deny',
       index: false,
       setHeaders: (res, filePath) => {
-        if (/[\\/](assets|fonts)[\\/]/i.test(filePath)) {
-          res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
+        if (/[\\/]fonts[\\/]/i.test(filePath)) {
+          res.setHeader('Cache-Control', 'public, max-age=604800, stale-while-revalidate=86400');
+        } else if (/[\\/]assets[\\/]/i.test(filePath)) {
+          const baseName = path.basename(filePath);
+          if (HASHED_ASSET_RE.test(baseName)) {
+            res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
+          } else {
+            res.setHeader('Cache-Control', 'public, max-age=86400, must-revalidate');
+          }
         }
       }
     })
@@ -313,7 +321,7 @@ app.use((err, req, res, next) => {
     statusCode = 400;
   }
 
-  if (err.message && err.message.includes('Only image files')) {
+  if (err.code === 'INVALID_IMAGE_TYPE' || (err.message && /Only (image|JPEG)|SVG files|Unsupported file extension|Invalid image|does not match/i.test(err.message))) {
     statusCode = 400;
   }
 

@@ -219,7 +219,7 @@ export const chatWithNexis = async (req, res) => {
             city: p.location?.city,
             type: p.propertyType,
             rating: p.rating?.average || 4.8,
-            image: p.images?.[0]?.url || 'https://images.unsplash.com/photo-1566073771259-6a8506099945?w=500'
+            image: p.images?.[0]?.url || '/assets/stays/goa-infinity-villa.webp'
           }));
         }
       } catch (err) {

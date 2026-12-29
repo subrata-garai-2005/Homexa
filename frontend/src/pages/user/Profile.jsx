@@ -5,6 +5,7 @@ import { AnimatePresence, m } from 'motion/react';
 import {
   fetchProfile,
   updateProfile,
+  uploadAvatar,
   changePassword,
   becomeHost,
   logout
@@ -12,7 +13,11 @@ import {
 import { useTheme } from '../../context/ThemeContext';
 import api from '../../api/axios';
 import { toast } from '../../utils/toast';
-import { getAvatarDataUri } from '../../utils/media';
+import {
+  ALLOWED_IMAGE_ACCEPT,
+  validateImageFile
+} from '../../utils/media';
+import Avatar from '../../components/ui/Avatar';
 import { EASE_EDITORIAL, SPRING_PILL } from '../../utils/motion';
 import {
   BIO_MAX_LENGTH,
@@ -43,7 +48,8 @@ import {
   FiMoon,
   FiX,
   FiRefreshCw,
-  FiLoader
+  FiLoader,
+  FiUpload
 } from 'react-icons/fi';
 
 const TABS = [
@@ -101,8 +107,9 @@ const Profile = () => {
   const [formErrors, setFormErrors] = useState({});
   const [phoneNotice, setPhoneNotice] = useState('');
   const [profileStatus, setProfileStatus] = useState(null); // { type: 'success' | 'error', message }
-  const [failedHeaderAvatar, setFailedHeaderAvatar] = useState(null);
-  const [failedPreviewAvatar, setFailedPreviewAvatar] = useState(null);
+  const [uploadingAvatar, setUploadingAvatar] = useState(false);
+  const [avatarPreviewUrl, setAvatarPreviewUrl] = useState('');
+  const avatarInputRef = useRef(null);
 
   // Host upgrade state
   const [upgrading, setUpgrading] = useState(false);
@@ -148,7 +155,6 @@ const Profile = () => {
     });
     setFormErrors({});
     setPhoneNotice('');
-    setFailedPreviewAvatar(null);
   }, []);
 
   if (user !== prevUser) {
@@ -251,13 +257,67 @@ const Profile = () => {
     }
   };
 
+  useEffect(() => {
+    return () => {
+      if (avatarPreviewUrl) {
+        URL.revokeObjectURL(avatarPreviewUrl);
+      }
+    };
+  }, [avatarPreviewUrl]);
+
   const handleAvatarChange = (value) => {
     setForm((prev) => ({ ...prev, avatar: value }));
-    setFailedPreviewAvatar(null);
     setProfileStatus(null);
     if (formErrors.avatar) {
       const err = validateAvatarUrl(value);
       setFormErrors((prev) => ({ ...prev, avatar: err || undefined }));
+    }
+  };
+
+  const handleAvatarFileSelect = async (e) => {
+    const file = e.target.files?.[0];
+    // Reset input value so selecting the same file again still triggers onChange
+    e.target.value = '';
+    if (!file || uploadingAvatar) return;
+
+    const check = validateImageFile(file);
+    if (!check.valid) {
+      setFormErrors((prev) => ({ ...prev, avatar: check.reason }));
+      setProfileStatus({ type: 'error', message: check.reason });
+      toast.warning(check.reason);
+      return;
+    }
+
+    const preview = URL.createObjectURL(file);
+    setAvatarPreviewUrl((prev) => {
+      if (prev) URL.revokeObjectURL(prev);
+      return preview;
+    });
+    setFormErrors((prev) => ({ ...prev, avatar: undefined }));
+    setProfileStatus(null);
+    setUploadingAvatar(true);
+
+    try {
+      const result = await dispatch(uploadAvatar(file));
+      if (uploadAvatar.fulfilled.match(result)) {
+        const updatedUser = result.payload;
+        setForm((prev) => ({ ...prev, avatar: updatedUser?.avatar || '' }));
+        setProfileStatus({ type: 'success', message: 'Avatar uploaded to ImageKit.' });
+        toast.success('Avatar uploaded');
+      } else {
+        const message = typeof result.payload === 'string' && result.payload
+          ? result.payload
+          : 'Avatar upload failed.';
+        setFormErrors((prev) => ({ ...prev, avatar: message }));
+        setProfileStatus({ type: 'error', message });
+        toast.error(message);
+      }
+    } finally {
+      setUploadingAvatar(false);
+      setAvatarPreviewUrl((prev) => {
+        if (prev) URL.revokeObjectURL(prev);
+        return '';
+      });
     }
   };
 
@@ -446,20 +506,16 @@ const Profile = () => {
     tabRefs.current[nextIndex]?.focus();
   };
 
-  const fallbackAvatar = getAvatarDataUri(user?.name || 'User');
   const headerAvatarCandidate = (user?.avatar || '').trim();
-  const headerAvatarValid = headerAvatarCandidate && !validateAvatarUrl(headerAvatarCandidate);
-  const headerAvatarSrc = headerAvatarValid && failedHeaderAvatar !== headerAvatarCandidate
+  const headerAvatarSrc = headerAvatarCandidate && !validateAvatarUrl(headerAvatarCandidate)
     ? headerAvatarCandidate
-    : fallbackAvatar;
+    : '';
 
   const previewCandidate = form.avatar.trim();
   const previewUrlError = validateAvatarUrl(previewCandidate);
-  const previewAvatarValid = previewCandidate && !previewUrlError;
-  const previewAvatarFailed = Boolean(previewAvatarValid && failedPreviewAvatar === previewCandidate);
-  const previewAvatarSrc = previewAvatarValid && !previewAvatarFailed
-    ? previewCandidate
-    : getAvatarDataUri(form.name || user?.name || 'User');
+  const previewAvatarSrc = avatarPreviewUrl
+    ? avatarPreviewUrl
+    : (previewCandidate && !previewUrlError ? previewCandidate : '');
 
   const storedPhoneInvalid = Boolean(user?.phone && validatePhone(user.phone, { required: true }));
   const emailFormatValid = !validateEmail(user?.email || '');
@@ -594,13 +650,12 @@ const Profile = () => {
           className="card p-5 sm:p-8 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-5"
         >
           <div className="flex gap-4 items-center min-w-0 w-full sm:w-auto">
-            <img
+            <Avatar
               src={headerAvatarSrc}
-              onError={() => {
-                if (headerAvatarValid) setFailedHeaderAvatar(headerAvatarCandidate);
-              }}
+              name={user?.name || 'User'}
               alt={`${user?.name || 'User'} profile avatar`}
-              className="w-16 h-16 sm:w-20 sm:h-20 rounded-full object-cover border border-[#1f1b16]/15 dark:border-[#efe9de]/15 bg-[#1f1b16] shrink-0"
+              className="w-16 h-16 sm:w-20 sm:h-20 rounded-full object-cover border border-[#1f1b16]/15 dark:border-[#efe9de]/15 shrink-0"
+              textClassName="text-xl sm:text-2xl font-medium"
             />
             <div className="min-w-0 flex-1">
               <h2 className="font-display text-lg sm:text-xl font-medium text-[#1f1b16] dark:text-[#efe9de] break-words">
@@ -914,17 +969,17 @@ const Profile = () => {
                   )}
                 </div>
 
-                {/* Avatar Image URL */}
+                {/* Avatar Upload / HTTPS URL */}
                 <div className="min-w-0">
                   <label
                     htmlFor="profile-avatar"
                     className="text-xs font-medium text-[#5e554a] dark:text-[#aaa398] mb-1.5 flex items-center justify-between gap-2"
                   >
-                    <span>Avatar image URL <span className="font-normal text-[#7b7266] dark:text-[#8a847a]">(optional)</span></span>
+                    <span>Profile photo <span className="font-normal text-[#7b7266] dark:text-[#8a847a]">(optional)</span></span>
                     {editing && form.avatar && (
                       <button
                         type="button"
-                        disabled={saving}
+                        disabled={saving || uploadingAvatar}
                         onClick={() => handleAvatarChange('')}
                         className="text-[11px] font-medium text-[#7b7266] dark:text-[#8a847a] hover:text-[#1f1b16] dark:hover:text-[#efe9de] underline cursor-pointer disabled:opacity-50"
                       >
@@ -935,27 +990,59 @@ const Profile = () => {
                   {editing ? (
                     <>
                       <div className="flex items-center gap-3">
-                        <img
-                          src={previewAvatarSrc}
-                          onError={() => {
-                            if (previewAvatarValid) setFailedPreviewAvatar(previewCandidate);
-                          }}
-                          alt="Avatar preview"
-                          className="w-11 h-11 rounded-full object-cover border border-[#1f1b16]/15 dark:border-[#efe9de]/15 bg-[#1f1b16] shrink-0"
+                        {avatarPreviewUrl ? (
+                          <img
+                            src={avatarPreviewUrl}
+                            alt="Uploading avatar preview"
+                            referrerPolicy="no-referrer"
+                            className="w-11 h-11 rounded-full object-cover border border-[#1f1b16]/15 dark:border-[#efe9de]/15 bg-[#1f1b16] shrink-0"
+                          />
+                        ) : (
+                          <Avatar
+                            src={previewAvatarSrc}
+                            name={form.name || user?.name || 'User'}
+                            alt="Avatar preview"
+                            className="w-11 h-11 rounded-full object-cover border border-[#1f1b16]/15 dark:border-[#efe9de]/15 shrink-0"
+                            textClassName="text-sm font-medium"
+                          />
+                        )}
+                        <input
+                          ref={avatarInputRef}
+                          type="file"
+                          accept={ALLOWED_IMAGE_ACCEPT}
+                          onChange={handleAvatarFileSelect}
+                          className="hidden"
+                          id="profile-avatar-upload"
                         />
+                        <button
+                          type="button"
+                          disabled={saving || uploadingAvatar}
+                          onClick={() => avatarInputRef.current?.click()}
+                          className="btn-secondary !py-2 !px-3 text-xs inline-flex items-center gap-1.5 shrink-0 cursor-pointer disabled:opacity-60"
+                        >
+                          {uploadingAvatar ? (
+                            <>
+                              <FiLoader className="w-3.5 h-3.5 animate-spin" aria-hidden="true" /> Uploading…
+                            </>
+                          ) : (
+                            <>
+                              <FiUpload className="w-3.5 h-3.5" aria-hidden="true" /> Upload
+                            </>
+                          )}
+                        </button>
                         <input
                           id="profile-avatar"
                           name="avatar"
                           type="url"
                           spellCheck={false}
-                          disabled={saving}
+                          disabled={saving || uploadingAvatar}
                           value={form.avatar}
                           onChange={(e) => handleAvatarChange(e.target.value)}
                           onBlur={() => {
                             const err = validateAvatarUrl(form.avatar);
                             setFormErrors((prev) => ({ ...prev, avatar: err || undefined }));
                           }}
-                          placeholder="https://example.com/your-photo.jpg"
+                          placeholder="https://ik.imagekit.io/your-avatar.webp"
                           aria-invalid={Boolean(formErrors.avatar)}
                           aria-describedby="profile-avatar-help"
                           className={`input-field min-w-0 disabled:opacity-60 ${
@@ -967,13 +1054,9 @@ const Profile = () => {
                         <p id="profile-avatar-help" role="alert" className="mt-1.5 text-xs text-red-600 dark:text-red-400">
                           {formErrors.avatar}
                         </p>
-                      ) : previewAvatarFailed ? (
-                        <p id="profile-avatar-help" role="status" className="mt-1.5 text-xs text-amber-700 dark:text-amber-400">
-                          Could not load image from this URL — showing your initials as fallback.
-                        </p>
                       ) : (
                         <p id="profile-avatar-help" className="mt-1.5 text-xs text-[#7b7266] dark:text-[#8a847a]">
-                          Paste a valid http(s) image link, or leave blank to display your initials.
+                          Upload a JPEG, PNG, WebP, or GIF (max 5 MB) to ImageKit, or paste an https:// link.
                         </p>
                       )}
                     </>
@@ -984,7 +1067,7 @@ const Profile = () => {
                         user?.avatar ? 'text-[#1f1b16] dark:text-[#efe9de]' : 'text-[#7b7266] dark:text-[#8a847a]'
                       }`}
                     >
-                      {user?.avatar || 'No custom image URL set (showing initials)'}
+                      {user?.avatar || 'No custom photo set (showing initials)'}
                     </p>
                   )}
                 </div>

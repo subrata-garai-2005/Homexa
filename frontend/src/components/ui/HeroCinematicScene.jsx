@@ -1,8 +1,13 @@
 import { useEffect, useRef } from 'react';
 import { m, useMotionValue, useSpring, useTransform } from 'motion/react';
+import { LOCAL_MEDIA, handleImageFallback } from '../../utils/media';
 
 const MOTE_COUNT = 28;
 const RIPPLE_COUNT = 22;
+
+const prefersReducedMotion = () =>
+  typeof window !== 'undefined' &&
+  Boolean(window.matchMedia?.('(prefers-reduced-motion: reduce)').matches);
 
 const createMotes = () =>
   Array.from({ length: MOTE_COUNT }, (_, i) => {
@@ -54,6 +59,7 @@ const HeroCinematicScene = ({
   const contentShiftY = useTransform(smoothY, [-0.5, 0.5], [-5, 5]);
 
   const handleMouseMove = (e) => {
+    if (prefersReducedMotion()) return;
     const rect = sectionRef.current?.getBoundingClientRect();
     if (!rect || rect.width === 0 || rect.height === 0) return;
     const nx = (e.clientX - rect.left) / rect.width - 0.5;
@@ -252,7 +258,8 @@ const HeroCinematicScene = ({
           />
         ) : (
           <img
-            src={imageSrc}
+            src={imageSrc || LOCAL_MEDIA.heroGoa}
+            onError={handleImageFallback(LOCAL_MEDIA.defaultStay)}
             alt={imageAlt}
             width={1344}
             height={756}

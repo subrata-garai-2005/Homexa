@@ -11,7 +11,7 @@ import {
   FiMapPin
 } from 'react-icons/fi';
 import { EASE_EDITORIAL, OVERLAY_TRANSITION } from '../../utils/motion';
-import { handleImageFallback } from '../../utils/media';
+import { LOCAL_MEDIA, extractImageUrl, handleImageFallback } from '../../utils/media';
 
 const SLIDE_DURATION_MS = 5200;
 
@@ -23,7 +23,11 @@ const CAMERA_PRESETS = [
 ];
 
 const getSlideUrl = (img, fallback) =>
-  (typeof img === 'string' ? img : img?.url || '') || fallback;
+  extractImageUrl(img, fallback || LOCAL_MEDIA.defaultStay);
+
+const prefersReducedMotion = () =>
+  typeof window !== 'undefined' &&
+  Boolean(window.matchMedia?.('(prefers-reduced-motion: reduce)').matches);
 
 const PropertyCinemaTour = ({
   isOpen,
@@ -249,11 +253,11 @@ const PropertyCinemaTour = ({
   }, [isOpen, isPlaying]);
 
   const handlePointerMove = (e) => {
-    if (e.pointerType === 'touch') return;
+    if (e.pointerType === 'touch' || prefersReducedMotion()) return;
     const rect = stageRef.current?.getBoundingClientRect();
-    if (!rect) return;
-    mx.set((e.clientX - rect.left) / rect.width - 0.5);
-    my.set((e.clientY - rect.top) / rect.height - 0.5);
+    if (!rect || rect.width === 0 || rect.height === 0) return;
+    mx.set(Math.min(Math.max((e.clientX - rect.left) / rect.width, 0), 1) - 0.5);
+    my.set(Math.min(Math.max((e.clientY - rect.top) / rect.height, 0), 1) - 0.5);
   };
 
   const handlePointerLeave = () => {
@@ -261,12 +265,11 @@ const PropertyCinemaTour = ({
     my.set(0);
   };
 
-  const activeIndex = Math.min(currentIndex, Math.max(0, total - 1));
-  const currentUrl = total > 0 ? getSlideUrl(safeImages[activeIndex], fallbackImage) : '';
+  const activeIndex = Math.min(Math.max(0, currentIndex), Math.max(0, total - 1));
+  const safeFallback = fallbackImage || LOCAL_MEDIA.defaultStay;
+  const currentUrl = total > 0 ? getSlideUrl(safeImages[activeIndex], safeFallback) : '';
   const preset = CAMERA_PRESETS[activeIndex % CAMERA_PRESETS.length];
-  const prefersReduced =
-    typeof window !== 'undefined' &&
-    window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+  const prefersReduced = prefersReducedMotion();
 
   return (
     <AnimatePresence>
@@ -304,8 +307,8 @@ const PropertyCinemaTour = ({
               <m.img
                 key={`${activeIndex}-${currentUrl}`}
                 src={currentUrl}
-                onError={handleImageFallback(fallbackImage)}
-                alt={`${title} — tour frame ${activeIndex + 1}`}
+                onError={handleImageFallback(safeFallback)}
+                alt={`${title || 'Verified stay'}${location ? ` in ${location}` : ''} — 3D tour view ${activeIndex + 1} of ${total}`}
                 initial={
                   prefersReduced
                     ? { opacity: 0 }

@@ -8,6 +8,7 @@ import {
   getMe,
   getProfile,
   updateProfile,
+  uploadAvatar,
   changePassword,
   toggleWishlist,
   becomeHost,
@@ -15,6 +16,7 @@ import {
   getWishlist
 } from '../controllers/authController.js';
 import { protect, authorizeHost } from '../middleware/auth.js';
+import { avatarUpload, validateUploadedImages } from '../middleware/upload.js';
 import { validateObjectId } from '../middleware/validateObjectId.js';
 import { authLimiter } from '../middleware/rateLimiter.js';
 
@@ -33,6 +35,7 @@ router.post('/logout-all', protect, logoutAll);
 router.get('/me', protect, getMe);
 router.get('/profile', protect, getProfile);
 router.put('/profile', protect, updateProfile);
+router.post('/avatar', protect, avatarUpload.single('avatar'), validateUploadedImages, uploadAvatar);
 router.put('/password', protect, changePassword);
 router.post('/become-host', protect, becomeHost);
 router.put('/payout-details', protect, authorizeHost, updatePayoutDetails);
