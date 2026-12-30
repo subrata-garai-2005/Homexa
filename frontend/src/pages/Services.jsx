@@ -12,6 +12,7 @@ const collections = [
     region: 'Goa & Alibaug',
     rate: 'From ₹4,500 / night',
     image: LOCAL_MEDIA.heroGoa,
+    to: '/properties?city=Goa',
     desc: 'Private pool villas and beachfront terraces built for families and remote workgroups.'
   },
   {
@@ -19,6 +20,7 @@ const collections = [
     region: 'Jaipur & Udaipur',
     rate: 'From ₹3,200 / night',
     image: LOCAL_MEDIA.aboutJaipur,
+    to: '/properties?city=Jaipur',
     desc: 'Restored sandstone havelis and courtyard suites with quiet inner gardens.'
   },
   {
@@ -26,6 +28,7 @@ const collections = [
     region: 'Manali & Shimla',
     rate: 'From ₹2,400 / night',
     image: LOCAL_MEDIA.servicesManali,
+    to: '/properties?city=Manali',
     desc: 'Timber chalets with fireplaces, pine-valley views, and dedicated workspace desks.'
   },
   {
@@ -33,6 +36,7 @@ const collections = [
     region: 'Alleppey & Munnar',
     rate: 'From ₹3,000 / night',
     image: LOCAL_MEDIA.keralaBackwater,
+    to: '/properties?city=Kerala',
     desc: 'Timber waterfront cottages surrounded by coconut palms and quiet canals.'
   }
 ];
@@ -151,7 +155,11 @@ const Services = () => {
           <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-6">
             {collections.map((item) => (
               <TiltCard3D key={item.name} maxTilt={4} glareOpacity={0.12} roundedClass="rounded-2xl" className="h-full">
-                <div className="group card h-full flex flex-col">
+                <Link
+                  to={item.to}
+                  aria-label={`Browse ${item.name} in ${item.region}`}
+                  className="group card h-full flex flex-col hover:border-[#1f1b16]/25 dark:hover:border-[#efe9de]/25 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500/60"
+                >
                   <div className="aspect-[16/10] bg-[#efe9df] dark:bg-[#262421] overflow-hidden">
                     <img
                       src={item.image}
@@ -164,14 +172,15 @@ const Services = () => {
                   <div className="p-5 flex-1 flex flex-col justify-between">
                     <div>
                       <p className="text-xs text-[#7b7266] dark:text-[#8a847a]">{item.region}</p>
-                      <h3 className="font-medium text-base text-[#1f1b16] dark:text-[#efe9de] mt-1">{item.name}</h3>
+                      <h3 className="font-medium text-base text-[#1f1b16] dark:text-[#efe9de] mt-1 group-hover:text-primary-600 dark:group-hover:text-primary-400 transition-colors">{item.name}</h3>
                       <p className="text-sm text-[#5e554a] dark:text-[#aaa398] mt-2 leading-relaxed">{item.desc}</p>
                     </div>
-                    <p className="text-sm font-medium text-[#1f1b16] dark:text-[#efe9de] mt-4 pt-3 border-t border-[#1f1b16]/10 dark:border-[#efe9de]/10 tabular-nums">
-                      {item.rate}
-                    </p>
+                    <div className="flex items-center justify-between gap-2 text-sm font-medium text-[#1f1b16] dark:text-[#efe9de] mt-4 pt-3 border-t border-[#1f1b16]/10 dark:border-[#efe9de]/10 tabular-nums">
+                      <span>{item.rate}</span>
+                      <FiArrowRight className="w-4 h-4 text-[#7b7266] dark:text-[#8a847a] group-hover:text-[#1f1b16] dark:group-hover:text-[#efe9de] group-hover:translate-x-0.5 transition-[color,transform]" aria-hidden="true" />
+                    </div>
                   </div>
-                </div>
+                </Link>
               </TiltCard3D>
             ))}
           </div>

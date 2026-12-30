@@ -36,7 +36,13 @@ export const buildPropertyQuery = ({
   }
 
   if (city && city.trim()) {
-    query['location.city'] = { $regex: escapeRegex(city.trim()), $options: 'i' };
+    const escapedCity = escapeRegex(city.trim());
+    query.$and.push({
+      $or: [
+        { 'location.city': { $regex: escapedCity, $options: 'i' } },
+        { 'location.state': { $regex: escapedCity, $options: 'i' } }
+      ]
+    });
   }
 
   if (propertyType && propertyType !== 'all') {
