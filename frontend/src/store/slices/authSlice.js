@@ -135,16 +135,6 @@ export const changePassword = createAsyncThunk('auth/changePassword', async ({ c
   }
 });
 
-export const becomeHost = createAsyncThunk('auth/becomeHost', async (_, { rejectWithValue }) => {
-  try {
-    const res = await api.post('/auth/become-host');
-    persistSessionHint(res.data.user);
-    return res.data.user;
-  } catch (err) {
-    return rejectWithValue(err.response?.data?.message || 'Failed to become host');
-  }
-});
-
 export const toggleWishlist = createAsyncThunk('auth/toggleWishlist', async (propertyId, { rejectWithValue }) => {
   try {
     const res = await api.post(`/auth/wishlist/${propertyId}`);
@@ -270,10 +260,6 @@ const authSlice = createSlice({
         persistSessionHint(action.payload);
       })
       .addCase(uploadAvatar.fulfilled, (state, action) => {
-        state.user = action.payload;
-        persistSessionHint(action.payload);
-      })
-      .addCase(becomeHost.fulfilled, (state, action) => {
         state.user = action.payload;
         persistSessionHint(action.payload);
       })

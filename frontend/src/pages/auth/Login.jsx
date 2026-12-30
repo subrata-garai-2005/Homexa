@@ -8,14 +8,7 @@ import SeoHead from '../../components/seo/SeoHead';
 import { FiEye, FiEyeOff, FiArrowRight } from 'react-icons/fi';
 
 const getPostLoginPath = (user, fromPath) => {
-  const role = user?.role === 'admin' ? 'admin' : (user?.role === 'host' || user?.isHost) ? 'host' : 'guest';
-  if (role === 'admin') return '/admin/dashboard';
-  if (role === 'host') {
-    if (fromPath && !fromPath.startsWith('/admin') && fromPath !== '/login' && fromPath !== '/signup' && fromPath !== '/register') {
-      return fromPath;
-    }
-    return '/host/dashboard';
-  }
+  if (user?.role === 'admin') return '/admin/dashboard';
   if (fromPath && !fromPath.startsWith('/admin') && !fromPath.startsWith('/host') && fromPath !== '/login' && fromPath !== '/signup' && fromPath !== '/register') {
     return fromPath;
   }

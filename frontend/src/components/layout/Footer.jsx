@@ -4,7 +4,7 @@ import { FiGithub, FiTwitter, FiInstagram } from 'react-icons/fi';
 
 const Footer = () => {
   const { isAuthenticated, user } = useSelector(s => s.auth);
-  const isHost = Boolean(user && (user.isHost || user.role === 'host' || user.role === 'admin'));
+  const isAdmin = user?.role === 'admin';
   return (
     <footer className="bg-[#fdfbf7] dark:bg-[#1c1a18] border-t border-[#1f1b16]/10 dark:border-[#efe9de]/10 mt-16 transition-colors">
       <div className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 py-12">
@@ -15,7 +15,7 @@ const Footer = () => {
               <span className="font-display font-semibold text-lg text-[#1f1b16] dark:text-[#efe9de]">Homexa</span>
             </Link>
             <p className="text-sm text-[#5e554a] dark:text-[#aaa398] leading-relaxed max-w-xs">
-              Curated villas, heritage courtyards, and mountain cabins across India, backed by verified hosts and instant Razorpay booking.
+              Curated villas, heritage courtyards, and mountain cabins across India, managed by Homexa with instant Razorpay booking.
             </p>
             <div className="flex gap-2.5 mt-5">
               <a href="https://twitter.com" target="_blank" rel="noopener noreferrer" aria-label="Homexa on Twitter" className="w-9 h-9 rounded-lg bg-[#efe9df]/80 dark:bg-[#262421] flex items-center justify-center text-[#5e554a] dark:text-[#aaa398] hover:text-[#1f1b16] dark:hover:text-[#efe9de] transition-colors"><FiTwitter className="w-4 h-4" /></a>
@@ -42,8 +42,11 @@ const Footer = () => {
               <ul className="space-y-2 text-sm text-[#5e554a] dark:text-[#aaa398]">
                 <li><Link to="/my-bookings" className="hover:text-[#1f1b16] dark:hover:text-[#efe9de]">My bookings</Link></li>
                 <li><Link to="/wishlist" className="hover:text-[#1f1b16] dark:hover:text-[#efe9de]">Wishlist</Link></li>
-                {isHost && (
-                  <li><Link to="/host/dashboard" className="hover:text-[#1f1b16] dark:hover:text-[#efe9de]">Host dashboard</Link></li>
+                {isAdmin && (
+                  <>
+                    <li><Link to="/admin/dashboard" className="hover:text-[#1f1b16] dark:hover:text-[#efe9de]">Admin panel</Link></li>
+                    <li><Link to="/host/dashboard" className="hover:text-[#1f1b16] dark:hover:text-[#efe9de]">Manage stays</Link></li>
+                  </>
                 )}
                 <li><Link to="/profile" className="hover:text-[#1f1b16] dark:hover:text-[#efe9de]">Profile &amp; settings</Link></li>
               </ul>

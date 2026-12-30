@@ -90,11 +90,11 @@ const AnimatedRoutes = () => {
           <Route path="/profile" element={<ProtectedRoute><Profile /></ProtectedRoute>} />
           <Route path="/settings" element={<ProtectedRoute><Profile /></ProtectedRoute>} />
           <Route path="/wishlist" element={<ProtectedRoute><Wishlist /></ProtectedRoute>} />
-          <Route path="/host" element={<ProtectedRoute allowedRoles={['host', 'admin']}><HostDashboard /></ProtectedRoute>} />
-          <Route path="/host/dashboard" element={<ProtectedRoute allowedRoles={['host', 'admin']}><HostDashboard /></ProtectedRoute>} />
+          <Route path="/host" element={<ProtectedRoute allowedRoles={['admin']}><HostDashboard /></ProtectedRoute>} />
+          <Route path="/host/dashboard" element={<ProtectedRoute allowedRoles={['admin']}><HostDashboard /></ProtectedRoute>} />
           <Route path="/host/bookings" element={<Navigate to="/host/dashboard" replace />} />
-          <Route path="/host/new" element={<ProtectedRoute allowedRoles={['host', 'admin']}><PropertyForm /></ProtectedRoute>} />
-          <Route path="/host/edit/:id" element={<ProtectedRoute allowedRoles={['host', 'admin']}><PropertyForm /></ProtectedRoute>} />
+          <Route path="/host/new" element={<ProtectedRoute allowedRoles={['admin']}><PropertyForm /></ProtectedRoute>} />
+          <Route path="/host/edit/:id" element={<ProtectedRoute allowedRoles={['admin']}><PropertyForm /></ProtectedRoute>} />
 
           <Route path="*" element={<NotFound />} />
         </Routes>

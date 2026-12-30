@@ -54,7 +54,7 @@ const Home = () => {
   const dispatch = useDispatch();
   const { properties, loading } = useSelector(s => s.properties);
   const { user } = useSelector(s => s.auth);
-  const isHostOrAdmin = Boolean(user && (user.role === 'admin' || user.role === 'host' || user.isHost));
+  const isAdmin = user?.role === 'admin';
 
   useEffect(() => {
     dispatch(fetchProperties({ limit: 8 }));
@@ -160,10 +160,12 @@ const Home = () => {
           <div className="card p-10 text-center">
             <h3 className="font-medium text-lg text-[#1f1b16] dark:text-[#efe9de]">No live stays listed yet</h3>
             <p className="text-sm text-[#5e554a] dark:text-[#aaa398] mt-1 mb-5">
-              Publish your first property listing to start accepting verified bookings.
+              {isAdmin
+                ? 'Publish your first property listing to start accepting verified bookings.'
+                : 'New verified stays are being prepared by our team. Check back soon or contact Homexa.'}
             </p>
             <div className="flex flex-wrap justify-center gap-3">
-              <Link to="/host/new" className="btn-primary text-sm">List a property</Link>
+              {isAdmin && <Link to="/host/new" className="btn-primary text-sm">Add property</Link>}
               <Link to="/properties" className="btn-secondary text-sm">Open stays page</Link>
             </div>
           </div>
@@ -258,10 +260,10 @@ const Home = () => {
             <div className="rounded-2xl bg-[#161513] text-[#efe9de] p-8 lg:p-12 border border-[#efe9de]/10 flex flex-col lg:flex-row justify-between items-start lg:items-center gap-6">
               <div className="max-w-xl">
                 <h2 className="font-display text-2xl sm:text-3xl font-medium tracking-tight text-[#efe9de]">
-                  List your home on Homexa
+                  Own a standout home in India?
                 </h2>
                 <p className="text-[#aaa398] mt-2 text-sm sm:text-base leading-relaxed">
-                  Manage availability, pricing, and confirmed bookings from one host dashboard with zero upfront listing fees.
+                  Every Homexa stay is verified, photographed, and managed by our team. Reach out to partner with us on listing your property.
                 </p>
               </div>
               <div className="flex flex-wrap gap-3 shrink-0">
@@ -269,14 +271,14 @@ const Home = () => {
                   to="/services"
                   className="bg-[#262421] hover:bg-[#312e2a] text-[#efe9de] border border-[#efe9de]/15 px-5 py-3 rounded-[10px] font-medium transition-colors text-sm"
                 >
-                  View pricing
+                  View services
                 </Link>
                 <Link
-                  to={isHostOrAdmin ? '/host/new' : '/signup'}
+                  to={isAdmin ? '/host/new' : '/contact'}
                   id="cta-start-hosting"
                   className="bg-[#efe9de] text-[#1f1b16] hover:bg-white px-5 py-3 rounded-[10px] font-medium transition-colors inline-flex items-center gap-2 text-sm"
                 >
-                  <FiTrendingUp className="w-4 h-4" /> Start hosting
+                  <FiTrendingUp className="w-4 h-4" /> {isAdmin ? 'Add property' : 'Contact Homexa'}
                 </Link>
               </div>
             </div>

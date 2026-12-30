@@ -9,7 +9,7 @@ import SeoHead from '../../components/seo/SeoHead';
 import { FiEye, FiEyeOff, FiArrowRight } from 'react-icons/fi';
 
 const Register = () => {
-  const [form, setForm] = useState({ name: '', email: '', password: '', phone: '', role: 'guest' });
+  const [form, setForm] = useState({ name: '', email: '', password: '', phone: '' });
   const [showPass, setShowPass] = useState(false);
   const dispatch = useDispatch();
   const navigate = useNavigate();
@@ -17,12 +17,7 @@ const Register = () => {
 
   useEffect(() => {
     if (isAuthenticated && user) {
-      const target = user.role === 'admin'
-        ? '/admin/dashboard'
-        : (user.role === 'host' || user.isHost)
-          ? '/host/dashboard'
-          : '/';
-      navigate(target, { replace: true });
+      navigate(user.role === 'admin' ? '/admin/dashboard' : '/', { replace: true });
     }
   }, [isAuthenticated, user, navigate]);
   useEffect(() => { dispatch(clearError()); }, [dispatch]);
@@ -37,17 +32,15 @@ const Register = () => {
         return;
       }
     }
-    const safeRole = form.role === 'host' ? 'host' : 'guest';
     const result = await dispatch(registerUser({
       name: form.name.trim(),
       email: form.email.trim(),
       password: form.password,
-      phone: cleanedPhone,
-      role: safeRole
+      phone: cleanedPhone
     }));
     if (registerUser.fulfilled.match(result)) {
       toast.success('Account created');
-      navigate(safeRole === 'host' ? '/host/dashboard' : '/', { replace: true });
+      navigate('/', { replace: true });
     } else if (result.payload) {
       toast.error(result.payload);
     }
@@ -57,7 +50,7 @@ const Register = () => {
     <div className="min-h-[calc(100vh-4rem)] flex transition-colors">
       <SeoHead
         title="Sign Up"
-        description="Create a Homexa account to book verified stays or list your property across India."
+        description="Create a Homexa account to book verified stays across India."
         canonicalPath="/signup"
         noindex
       />
@@ -65,7 +58,7 @@ const Register = () => {
         <div className="w-full max-w-[420px] p-7 sm:p-8 rounded-2xl bg-white/80 dark:bg-[#1c1a18]/75 backdrop-blur-md border border-[#1f1b16]/10 dark:border-[#efe9de]/10 shadow-large">
           <div className="mb-6">
             <h1 className="font-display text-3xl font-medium text-[#1f1b16] dark:text-[#efe9de]">Create account</h1>
-            <p className="text-[#5e554a] dark:text-[#aaa398] mt-1.5 text-sm">Join as a Guest to book stays or as a Host to list properties</p>
+            <p className="text-[#5e554a] dark:text-[#aaa398] mt-1.5 text-sm">Create your guest account to book verified stays across India</p>
           </div>
 
           <form onSubmit={handleSubmit} className="space-y-4">
@@ -75,32 +68,6 @@ const Register = () => {
               </div>
             )}
 
-            <div>
-              <span className="text-sm font-medium mb-1.5 block text-[#1f1b16] dark:text-[#efe9de]">Account type</span>
-              <div className="grid grid-cols-2 gap-2 p-1 rounded-xl bg-[#efe9df]/70 dark:bg-[#262421] border border-[#1f1b16]/10 dark:border-[#efe9de]/10">
-                {[
-                  { value: 'guest', label: 'Guest', sub: 'Book stays' },
-                  { value: 'host', label: 'Host', sub: 'List properties' }
-                ].map(option => {
-                  const selected = form.role === option.value;
-                  return (
-                    <button
-                      key={option.value}
-                      type="button"
-                      onClick={() => setForm({ ...form, role: option.value })}
-                      className={`py-2 px-3 rounded-lg text-left transition-colors cursor-pointer ${
-                        selected
-                          ? 'bg-[#1f1b16] dark:bg-[#efe9de] text-[#efe9de] dark:text-[#1f1b16] shadow-soft'
-                          : 'text-[#5e554a] dark:text-[#aaa398] hover:text-[#1f1b16] dark:hover:text-[#efe9de]'
-                      }`}
-                    >
-                      <span className="block text-sm font-medium">{option.label}</span>
-                      <span className={`block text-[11px] ${selected ? 'opacity-80' : 'opacity-70'}`}>{option.sub}</span>
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
             <div>
               <label htmlFor="register-name" className="text-sm font-medium mb-1.5 block text-[#1f1b16] dark:text-[#efe9de]">Full name</label>
               <input id="register-name" name="name" autoComplete="name" required value={form.name} onChange={e => setForm({ ...form, name: e.target.value })} placeholder="Aarav Sharma" className="input-field" />
@@ -159,10 +126,10 @@ const Register = () => {
         <div className="absolute inset-0 bg-gradient-to-t from-[#141311]/90 via-[#141311]/35 to-transparent" />
         <div className="relative z-10 flex flex-col justify-end p-12 text-[#efe9de]">
           <h2 className="font-display text-3xl font-medium leading-tight max-w-md">
-            Travel or host from one account
+            Book verified stays across India
           </h2>
           <p className="mt-3 text-sm text-[#d6cfc3] max-w-md leading-relaxed">
-            Switch seamlessly between guest trip planning and hosting your own property with live Razorpay payouts.
+            Save favorite villas, plan itineraries, and book directly with secure Razorpay checkout.
           </p>
         </div>
       </div>

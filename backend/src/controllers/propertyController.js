@@ -401,7 +401,8 @@ export const deleteProperty = async (req, res) => {
 
 export const getHostProperties = async (req, res) => {
   try {
-    const properties = await Property.find({ host: req.user._id }).sort({ createdAt: -1 });
+    const filter = req.user.role === 'admin' ? {} : { host: req.user._id };
+    const properties = await Property.find(filter).sort({ createdAt: -1 });
     res.json({ success: true, properties });
   } catch (error) {
     res.status(500).json({ success: false, message: 'Failed to fetch host properties' });

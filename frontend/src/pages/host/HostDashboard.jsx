@@ -17,7 +17,6 @@ import {
   FiCheck,
   FiX,
   FiCheckCircle,
-  FiClock,
   FiSave
 } from 'react-icons/fi';
 
@@ -212,21 +211,17 @@ const HostDashboard = () => {
         <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mb-8">
           <div>
             <div className="flex flex-wrap items-center gap-2.5">
-              <h1 className="font-display text-3xl font-medium text-[#1f1b16] dark:text-[#efe9de]">Host dashboard</h1>
+              <h1 className="font-display text-3xl font-medium text-[#1f1b16] dark:text-[#efe9de]">Stays, bookings &amp; payouts</h1>
               {isVerified ? (
                 <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-medium bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800">
-                  <FiCheckCircle className="w-3.5 h-3.5" /> Verified host
+                  <FiCheckCircle className="w-3.5 h-3.5" /> Admin managed
                 </span>
-              ) : (
-                <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-medium bg-amber-50 dark:bg-amber-950/40 text-amber-700 dark:text-amber-300 border border-amber-200 dark:border-amber-800">
-                  <FiClock className="w-3.5 h-3.5" /> Verification pending
-                </span>
-              )}
+              ) : null}
             </div>
-            <p className="text-[#5e554a] dark:text-[#aaa398] mt-1 text-sm">Manage your listings, incoming bookings, and payouts</p>
+            <p className="text-[#5e554a] dark:text-[#aaa398] mt-1 text-sm">Manage all property listings, incoming bookings, and payouts</p>
           </div>
           <Link to="/host/new" className="btn-primary inline-flex items-center gap-2 text-sm">
-            <FiPlus className="w-4 h-4" /> List new property
+            <FiPlus className="w-4 h-4" /> Add new property
           </Link>
         </div>
 

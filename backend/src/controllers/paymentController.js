@@ -549,15 +549,16 @@ export const simulateWebhook = async (req, res) => {
  */
 export const getHostPayouts = async (req, res) => {
   try {
+    const bookingFilter = {
+      ...(req.user.role === 'admin' ? {} : { host: req.user._id }),
+      $or: [
+        { status: { $in: ['confirmed', 'completed'] } },
+        { 'payment.status': { $in: ['paid', 'refund_pending', 'refunded'] } }
+      ]
+    };
     const [hostUser, bookings] = await Promise.all([
       User.findById(req.user._id).select('hostVerified hostVerifiedAt payoutDetails'),
-      Booking.find({
-        host: req.user._id,
-        $or: [
-          { status: { $in: ['confirmed', 'completed'] } },
-          { 'payment.status': { $in: ['paid', 'refund_pending', 'refunded'] } }
-        ]
-      })
+      Booking.find(bookingFilter)
         .populate('property', 'title location.city')
         .populate('guest', 'name email')
         .sort({ createdAt: -1 })

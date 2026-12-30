@@ -340,7 +340,7 @@ test('updateBookingStatus restricts completed status to host/admin and cancelBoo
   }
 });
 
-test('Role separation: authorizeHost guards host routes, verifyHost verifies hosts, and demoting clears verification', async () => {
+test('Role separation: authorizeHost restricts host routes to admin only, verifyHost rejects non-admin, and demoting clears verification', async () => {
   const hasMiddleware = (router, pathStr, method, mw) => {
     const layer = router.stack.find((l) => l.route && l.route.path === pathStr && l.route.methods[method]);
     return Boolean(layer && layer.route.stack.some((s) => s.handle === mw));
@@ -357,6 +357,15 @@ test('Role separation: authorizeHost guards host routes, verifyHost verifies hos
   assert.equal(nextCalled, false);
   assert.equal(guestRes.statusCode, 403);
 
+  const legacyHostRes = createMockRes();
+  authorizeHost({ user: { role: 'host', isHost: true } }, legacyHostRes, () => { nextCalled = true; });
+  assert.equal(nextCalled, false);
+  assert.equal(legacyHostRes.statusCode, 403);
+
+  const adminHostRes = createMockRes();
+  authorizeHost({ user: { role: 'admin', isHost: true } }, adminHostRes, () => { nextCalled = true; });
+  assert.equal(nextCalled, true);
+
   const adminRes = createMockRes();
   authorizeAdmin({ user: { role: 'host', isHost: true } }, adminRes, () => { nextCalled = true; });
   assert.equal(adminRes.statusCode, 403);
@@ -366,8 +375,8 @@ test('Role separation: authorizeHost guards host routes, verifyHost verifies hos
     name: 'Ravi Host',
     role: 'host',
     isHost: true,
-    hostVerified: false,
-    hostVerifiedAt: null,
+    hostVerified: true,
+    hostVerifiedAt: new Date(),
     hostVerifiedBy: null,
     save: async function () { return this; }
   };
@@ -381,9 +390,14 @@ test('Role separation: authorizeHost guards host routes, verifyHost verifies hos
       { params: { id: targetUser._id.toString() }, body: { verified: true }, user: { _id: adminId, role: 'admin' } },
       verifyRes
     );
-    assert.equal(verifyRes.statusCode, 200);
-    assert.equal(targetUser.hostVerified, true);
-    assert.equal(String(targetUser.hostVerifiedBy), String(adminId));
+    assert.equal(verifyRes.statusCode, 400);
+
+    const rejectHostRoleRes = createMockRes();
+    await updateUserRole(
+      { params: { id: targetUser._id.toString() }, body: { role: 'host' }, user: { _id: adminId, role: 'admin' } },
+      rejectHostRoleRes
+    );
+    assert.equal(rejectHostRoleRes.statusCode, 400);
 
     const demoteRes = createMockRes();
     await updateUserRole(
@@ -497,10 +511,14 @@ test('seedAdmin.js uses env vars with no hardcoded credentials and seed.js uses 
   assert.equal(new Set(matches).size, 10);
 });
 
-test('RBAC: signup rejects admin role, GET /me exists, blocked users get 403 in protect and login', async () => {
+test('RBAC: signup rejects host and admin roles, GET /me exists, blocked users get 403 in protect and login', async () => {
   assert.equal(validateRegisterPayload({ name: 'Test', email: 't@example.com', password: 'password123', role: 'guest' }).valid, true);
-  assert.equal(validateRegisterPayload({ name: 'Test', email: 't@example.com', password: 'password123', role: 'host' }).valid, true);
+  assert.equal(validateRegisterPayload({ name: 'Test', email: 't@example.com', password: 'password123', role: 'host' }).valid, false);
   assert.equal(validateRegisterPayload({ name: 'Test', email: 't@example.com', password: 'password123', role: 'admin' }).valid, false);
+
+  const badHostRoleRes = createMockRes();
+  await register({ body: { name: 'HostTry', email: 'h2@example.com', password: 'password123', role: 'host' } }, badHostRoleRes);
+  assert.equal(badHostRoleRes.statusCode, 400);
 
   const badRoleRes = createMockRes();
   await register({ body: { name: 'Hacker', email: 'h@example.com', password: 'password123', role: 'admin' } }, badRoleRes);

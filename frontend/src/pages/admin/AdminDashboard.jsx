@@ -4,7 +4,7 @@ import { useSelector } from 'react-redux';
 import api from '../../api/axios';
 import { toast } from '../../utils/toast';
 import NotFound from '../NotFound';
-import { FiDownload, FiSearch, FiExternalLink, FiCheckCircle, FiTrash2, FiSlash, FiCheck, FiX } from 'react-icons/fi';
+import { FiDownload, FiSearch, FiExternalLink, FiTrash2, FiSlash, FiCheck, FiX } from 'react-icons/fi';
 
 const PAYMENT_STATUS_STYLE = {
   paid: 'bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300',
@@ -73,16 +73,6 @@ const AdminDashboard = () => {
       toast.success('User role updated');
     } catch (err) {
       toast.error(err.response?.data?.message || 'Failed to update role');
-    }
-  };
-
-  const handleVerifyHost = async (userId, nextVerified) => {
-    try {
-      const res = await api.patch(`/admin/users/${userId}/verify-host`, { verified: nextVerified });
-      setUsers(prev => prev.map(u => (u._id === userId ? res.data.user : u)));
-      toast.success(res.data.message);
-    } catch (err) {
-      toast.error(err.response?.data?.message || 'Failed to update host verification');
     }
   };
 
@@ -214,10 +204,16 @@ const AdminDashboard = () => {
           <div>
             <h1 className="font-display text-3xl font-medium text-[#1f1b16] dark:text-[#efe9de]">Admin dashboard</h1>
             <p className="text-sm text-[#5e554a] dark:text-[#aaa398] mt-1">
-              Manage users, verify hosts, moderate listings, handle complaints, and settle payouts
+              Manage users, publish &amp; moderate listings, bookings, complaints, and payouts
             </p>
           </div>
           <div className="flex flex-wrap gap-2">
+            <Link to="/host/new" className="btn-primary text-xs inline-flex items-center gap-1.5">
+              + Add Property
+            </Link>
+            <Link to="/host/dashboard" className="btn-secondary text-xs inline-flex items-center gap-1.5">
+              Manage Stays &amp; Payouts
+            </Link>
             <button type="button" onClick={() => handleDownloadCsv('bookings')} className="btn-secondary text-xs inline-flex items-center gap-1.5 cursor-pointer">
               <FiDownload className="w-3.5 h-3.5" /> Bookings CSV
             </button>
@@ -250,7 +246,7 @@ const AdminDashboard = () => {
         <div className="flex flex-wrap gap-1 bg-[#efe9df]/70 dark:bg-[#1c1a18] p-1 rounded-[10px] border border-[#1f1b16]/10 dark:border-[#efe9de]/10 w-fit">
           {[
             { id: 'overview', label: 'Overview' },
-            { id: 'users', label: `Users & hosts (${users.length})` },
+            { id: 'users', label: `Users (${users.length})` },
             { id: 'properties', label: `Listings (${properties.length})` },
             { id: 'bookings', label: `Bookings & payouts (${bookings.length})` },
             { id: 'complaints', label: `Complaints (${contacts.length})` }
@@ -345,7 +341,7 @@ const AdminDashboard = () => {
             {activeTab === 'users' && (
               <div className="card p-6 space-y-4">
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                  <h2 className="font-medium text-base text-[#1f1b16] dark:text-[#efe9de]">Users &amp; host verification</h2>
+                  <h2 className="font-medium text-base text-[#1f1b16] dark:text-[#efe9de]">Users</h2>
                   <div className="flex flex-col sm:flex-row gap-2 w-full sm:w-auto">
                     <select
                       value={roleFilter}
@@ -354,7 +350,7 @@ const AdminDashboard = () => {
                     >
                       <option value="all">All roles</option>
                       <option value="guest">Guest</option>
-                      <option value="host">Host</option>
+                      <option value="host">Host (legacy)</option>
                       <option value="admin">Admin</option>
                     </select>
                     <div className="relative w-full sm:w-64">
@@ -377,13 +373,12 @@ const AdminDashboard = () => {
                         <th className="py-3 pr-4 font-medium">Email</th>
                         <th className="py-3 pr-4 font-medium">Role</th>
                         <th className="py-3 pr-4 font-medium">Status</th>
-                        <th className="py-3 pr-4 font-medium">Host verification</th>
+                        <th className="py-3 pr-4 font-medium">Access</th>
                         <th className="py-3 font-medium">Actions</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-[#1f1b16]/10 dark:divide-[#efe9de]/10">
                       {filteredUsers.map(u => {
-                        const isHostUser = u.role === 'host' || u.isHost;
                         const isSelf = String(u._id) === String(user._id);
                         return (
                           <tr key={u._id}>
@@ -397,7 +392,7 @@ const AdminDashboard = () => {
                                 className="px-2.5 py-1 rounded-md border border-[#1f1b16]/15 dark:border-[#efe9de]/15 bg-[#fdfbf7] dark:bg-[#262421] text-xs font-medium cursor-pointer disabled:opacity-60"
                               >
                                 <option value="guest">guest</option>
-                                <option value="host">host</option>
+                                {u.role === 'host' && <option value="host" disabled>host (legacy)</option>}
                                 <option value="admin">admin</option>
                               </select>
                             </td>
@@ -411,29 +406,18 @@ const AdminDashboard = () => {
                               </span>
                             </td>
                             <td className="py-3 pr-4">
-                              {isHostUser && u.role !== 'admin' ? (
-                                <div className="flex items-center gap-2">
-                                  {u.hostVerified ? (
-                                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-xs font-medium bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300">
-                                      <FiCheckCircle className="w-3 h-3" /> Verified
-                                    </span>
-                                  ) : (
-                                    <span className="px-2 py-0.5 rounded text-xs font-medium bg-amber-50 dark:bg-amber-950/40 text-amber-700 dark:text-amber-300">
-                                      Pending
-                                    </span>
-                                  )}
-                                  <button
-                                    type="button"
-                                    onClick={() => handleVerifyHost(u._id, !u.hostVerified)}
-                                    className="btn-secondary !py-1 !px-2.5 text-xs cursor-pointer"
-                                  >
-                                    {u.hostVerified ? 'Revoke' : 'Verify host'}
-                                  </button>
-                                </div>
+                              {u.role === 'admin' ? (
+                                <span className="text-xs text-[#7b7266] dark:text-[#8a847a]">Platform admin &amp; host</span>
+                              ) : u.role === 'host' ? (
+                                <button
+                                  type="button"
+                                  onClick={() => handleRoleChange(u._id, 'guest')}
+                                  className="btn-secondary !py-1 !px-2.5 text-xs cursor-pointer"
+                                >
+                                  Convert to guest
+                                </button>
                               ) : (
-                                <span className="text-xs text-[#7b7266] dark:text-[#8a847a]">
-                                  {u.role === 'admin' ? 'Platform admin' : '—'}
-                                </span>
+                                <span className="text-xs text-[#7b7266] dark:text-[#8a847a]">Guest only</span>
                               )}
                             </td>
                             <td className="py-3">

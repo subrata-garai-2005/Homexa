@@ -228,7 +228,7 @@ const Properties = () => {
                 <p className="text-[#5e554a] dark:text-[#aaa398] text-sm mt-1 mb-5">
                   {hasActiveFilters
                     ? 'Try adjusting your filters or search'
-                    : 'Add your first live property listing to start accepting bookings.'}
+                    : 'New verified stays are being prepared by our team. Check back soon or reach out.'}
                 </p>
                 {hasActiveFilters ? (
                   <button
@@ -239,8 +239,8 @@ const Properties = () => {
                   </button>
                 ) : (
                   <div className="flex flex-wrap items-center justify-center gap-3">
-                    <Link to="/host/new" className="btn-primary text-sm">
-                      List a property
+                    <Link to="/contact" className="btn-primary text-sm">
+                      Contact Homexa
                     </Link>
                     <button
                       onClick={() => dispatch(fetchProperties({ ...filters, page, limit: 12 }))}

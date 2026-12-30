@@ -59,13 +59,12 @@ export const RobotIcon = ({ className = "w-6 h-6", color = "currentColor" }) => 
 const INITIAL_MESSAGE = {
   id: 'welcome-1',
   role: 'assistant',
-  content: `Hello, I am **Homexa**, your stay and travel concierge.\n\nAsk me to suggest verified homes, build a day-by-day itinerary, explain Razorpay UPI checkout, or help you list a property.`,
+  content: `Hello, I am **Homexa**, your stay and travel concierge.\n\nAsk me to suggest verified homes, build a day-by-day itinerary, or explain Razorpay UPI checkout.`,
   quickReplies: [
     'Plan a trip',
     'Stays in Goa',
     'Cabins in Manali',
-    'UPI & QR payments',
-    'Become a host'
+    'UPI & QR payments'
   ],
   timestamp: new Date()
 };
@@ -200,9 +199,9 @@ const getFallbackResponse = (query) => {
 
   if (q.includes('host') || q.includes('list') || q.includes('earn')) {
     return {
-      content: `**Hosting on Homexa**\n\n1. **Zero upfront fee:** List a villa, apartment, or cottage in minutes.\n2. **Calendar control:** Set nightly rates, guest limits, and house rules.\n3. **Direct payouts:** Confirmed bookings settle through Razorpay.`,
-      quickReplies: ['Create listing now', 'Host FAQ', 'Photo tips'],
-      action: { label: 'Start hosting', link: '/host/new' }
+      content: `All stays on **Homexa** are curated and managed directly by our Admin team to ensure verified photos, pricing, and smooth check-ins.\n\nIf you own a property you would like featured on Homexa, reach out through our Contact page.`,
+      quickReplies: ['Contact Homexa', 'Plan a trip', 'Browse stays'],
+      action: { label: 'Contact Homexa', link: '/contact' }
     };
   }
 
@@ -223,8 +222,8 @@ const getFallbackResponse = (query) => {
   }
 
   return {
-    content: `Ask me to plan a multi-day itinerary, filter stays by city or budget, explain UPI checkout, or walk through hosting.`,
-    quickReplies: ['Plan a trip', 'Beachfront stays', 'Mountain cabins', 'List a property']
+    content: `Ask me to plan a multi-day itinerary, filter stays by city or budget, or explain UPI checkout.`,
+    quickReplies: ['Plan a trip', 'Beachfront stays', 'Mountain cabins', 'UPI & QR payments']
   };
 };
 

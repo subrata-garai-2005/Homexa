@@ -84,12 +84,8 @@ export const authorizeRoles = (...roles) => {
         message: 'Not authorized, please log in.'
       });
     }
-    const effectiveRole = req.user.role === 'admin'
-      ? 'admin'
-      : (req.user.role === 'host' || req.user.isHost)
-        ? 'host'
-        : 'guest';
-    if (!roles.includes(req.user.role) && !roles.includes(effectiveRole)) {
+    const effectiveRole = req.user.role === 'admin' ? 'admin' : 'guest';
+    if (!roles.includes(effectiveRole)) {
       return res.status(403).json({
         success: false,
         code: 'FORBIDDEN',
@@ -100,7 +96,8 @@ export const authorizeRoles = (...roles) => {
   };
 };
 
-export const authorizeHost = authorizeRoles('host', 'admin');
+// All listing/hosting operations are restricted to admin accounts.
+export const authorizeHost = authorizeRoles('admin');
 
 export const authorizeAdmin = authorizeRoles('admin');
 

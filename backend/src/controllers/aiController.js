@@ -229,8 +229,8 @@ export const chatWithNexis = async (req, res) => {
 
     // Determine intent and construct rich response:
     if (lowerMsg.includes('hello') || lowerMsg.includes('hi') || lowerMsg.includes('hey') || lowerMsg.includes('namaste')) {
-      reply = `Hello there! 👋 I am **Homexa**, your AI travel concierge for **Homexa** Stays & Travel.\n\nI can help you:\n• Find amazing stays (Villas, Beachfronts, Cabins, Apartments)\n• Plan custom trip itineraries with budget breakdowns\n• Guide you on bookings, payments & hosting\n\nWhere would you like to travel next? ✈️`;
-      quickReplies = ['🏖️ Stays in Goa', '🏔️ Cabins in Manali', '🗺️ Plan a 3-Day Trip', '🏡 Become a Host'];
+      reply = `Hello there! 👋 I am **Homexa**, your AI travel concierge for **Homexa** Stays & Travel.\n\nI can help you:\n• Find amazing stays (Villas, Beachfronts, Cabins, Apartments)\n• Plan custom trip itineraries with budget breakdowns\n• Guide you on bookings, payments & cancellations\n\nWhere would you like to travel next? ✈️`;
+      quickReplies = ['🏖️ Stays in Goa', '🏔️ Cabins in Manali', '🗺️ Plan a 3-Day Trip', '💳 Payments & Refunds'];
     } else if (matchedCity) {
       const cityName = matchedCity.charAt(0).toUpperCase() + matchedCity.slice(1);
       reply = `Here are some wonderful recommendations for **${cityName}**! 🌴\n\n${cityName} is a fantastic destination known for scenic spots, vibrant culture, and unique stays.`;
@@ -262,9 +262,9 @@ export const chatWithNexis = async (req, res) => {
       action = { label: `Customize ${targetDest} Trip`, actionType: 'open_planner', destination: targetDest, days: parsedDays };
       tripPlan = generatedPlan;
     } else if (lowerMsg.includes('host') || lowerMsg.includes('list property') || lowerMsg.includes('earn')) {
-      reply = `Hosting on **Homexa** is simple and rewarding! 🏡💰\n\n**Key Host Benefits:**\n1. Earn extra income from your vacant home, villa, or room.\n2. You control pricing, calendar availability, and house rules.\n3. Secure online payments via Razorpay.\n4. AI-assisted listing description generator to attract more guests.\n\nReady to list your space?`;
-      quickReplies = ['🏡 Create New Listing', '❓ What are host fees?', '📸 Photo upload tips'];
-      action = { label: 'List Your Property', link: '/host/new' };
+      reply = `All stays on **Homexa** are curated and managed directly by the **Homexa Admin team** to keep quality, photos, and pricing verified.\n\nIf you own a property you would like listed on Homexa, reach out to our team via the Contact page.`;
+      quickReplies = ['📞 Contact Homexa', '🏖️ Browse Stays', '🗺️ Plan a Trip'];
+      action = { label: 'Contact Homexa', link: '/contact' };
     } else if (lowerMsg.includes('pay') || lowerMsg.includes('payment') || lowerMsg.includes('upi') || lowerMsg.includes('qr') || lowerMsg.includes('refund') || lowerMsg.includes('cancel')) {
       reply = `**Payments & Bookings on Homexa:**\n\n• **Accepted Methods:** UPI (Google Pay, PhonePe, Paytm), QR Code scan, Credit/Debit Cards, and Net Banking.\n• **Security:** End-to-end encrypted checkout via Razorpay.\n• **Instant Confirmation:** Your booking confirmation & host contact details are provided immediately upon payment.\n• **Cancellation:** 90% refund 7+ days before check-in, 50% refund 2–6 days before check-in, and 100% refund if cancelled by the host.`;
       quickReplies = ['📅 View My Bookings', '🔍 Browse Available Stays', '🛡️ Safety & Trust'];
@@ -274,8 +274,8 @@ export const chatWithNexis = async (req, res) => {
       quickReplies = ['🔍 Browse Budget Stays', '🏖️ Goa under ₹3000', '🏔️ Manali under ₹2500'];
       action = { label: 'Browse Budget Stays', link: '/properties?maxPrice=3000' };
     } else {
-      reply = `Thanks for asking! As **Homexa**, your AI travel concierge, I'm here to ensure your journey is seamless. 🏡✨\n\nI can help you discover verified homestays, compare amenities like pools & Wi-Fi, create personalized travel itineraries, or assist with hosting and bookings.\n\nWhat would you like to explore next?`;
-      quickReplies = ['🏖️ Top Beach Stays', '🏔️ Mountain Cabins', '🗺️ Plan a Trip', '🏡 Become a Host'];
+      reply = `Thanks for asking! As **Homexa**, your AI travel concierge, I'm here to ensure your journey is seamless. 🏡✨\n\nI can help you discover verified homestays, compare amenities like pools & Wi-Fi, create personalized travel itineraries, or assist with bookings.\n\nWhat would you like to explore next?`;
+      quickReplies = ['🏖️ Top Beach Stays', '🏔️ Mountain Cabins', '🗺️ Plan a Trip', '💳 Payments & Refunds'];
     }
 
     res.json({

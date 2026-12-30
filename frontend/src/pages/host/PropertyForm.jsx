@@ -293,10 +293,10 @@ const PropertyForm = () => {
       <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="mb-8">
           <h1 className="font-display text-3xl font-medium text-[#1f1b16] dark:text-[#efe9de]">
-            {isEdit ? 'Edit property' : 'List your property'}
+            {isEdit ? 'Edit property' : 'Add new property'}
           </h1>
           <p className="text-[#5e554a] dark:text-[#aaa398] mt-1 text-sm">
-            {isEdit ? 'Update your listing details' : 'Share your home and accept verified bookings'}
+            {isEdit ? 'Update listing details and photos' : 'Publish a verified stay directly to Homexa'}
           </p>
         </div>
 

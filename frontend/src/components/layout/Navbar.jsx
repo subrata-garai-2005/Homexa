@@ -61,8 +61,7 @@ const Navbar = () => {
   ];
 
   const isAdmin = user?.role === 'admin';
-  const isHost = Boolean(user?.isHost || user?.role === 'host' || isAdmin);
-  const roleLabel = isAdmin ? 'Admin' : isHost ? (user?.hostVerified ? 'Verified Host' : 'Host') : 'Guest';
+  const roleLabel = isAdmin ? 'Admin' : 'Guest';
 
   return (
     <nav className="sticky top-0 z-50 bg-[#fdfbf7]/95 dark:bg-[#161513]/95 backdrop-blur-md border-b border-[#1f1b16]/10 dark:border-[#efe9de]/10 transition-colors duration-150">
@@ -142,21 +141,6 @@ const Navbar = () => {
                   >
                     <FiShield className="w-4 h-4" /> Admin Panel
                   </Link>
-                ) : isHost ? (
-                  <>
-                    <Link
-                      to="/host/dashboard"
-                      className="hidden sm:flex items-center gap-1.5 text-sm font-medium text-[#5e554a] dark:text-[#aaa398] hover:text-[#1f1b16] dark:hover:text-[#efe9de] hover:bg-[#efe9df]/60 dark:hover:bg-[#262421] px-3 py-2 rounded-lg transition-colors"
-                    >
-                      <FiHome className="w-4 h-4" /> Host Dashboard
-                    </Link>
-                    <Link
-                      to="/my-bookings"
-                      className="hidden md:flex items-center gap-1.5 text-sm font-medium text-[#5e554a] dark:text-[#aaa398] hover:text-[#1f1b16] dark:hover:text-[#efe9de] hover:bg-[#efe9df]/60 dark:hover:bg-[#262421] px-3 py-2 rounded-lg transition-colors"
-                    >
-                      <FiCalendar className="w-4 h-4" /> My Bookings
-                    </Link>
-                  </>
                 ) : (
                   <Link
                     to="/my-bookings"
@@ -209,14 +193,14 @@ const Navbar = () => {
                       </div>
                       <div className="py-1">
                         {isAdmin && (
-                          <Link to="/admin/dashboard" onClick={() => setProfileOpen(false)} className="flex items-center gap-2.5 px-4 py-2 hover:bg-[#efe9df]/70 dark:hover:bg-[#262421] text-sm">
-                            <FiShield className="w-4 h-4 text-primary-500" /> Admin Panel
-                          </Link>
-                        )}
-                        {isHost && !isAdmin && (
-                          <Link to="/host/dashboard" onClick={() => setProfileOpen(false)} className="flex items-center gap-2.5 px-4 py-2 hover:bg-[#efe9df]/70 dark:hover:bg-[#262421] text-sm">
-                            <FiHome className="w-4 h-4 text-[#7b7266] dark:text-[#8a847a]" /> Host Dashboard
-                          </Link>
+                          <>
+                            <Link to="/admin/dashboard" onClick={() => setProfileOpen(false)} className="flex items-center gap-2.5 px-4 py-2 hover:bg-[#efe9df]/70 dark:hover:bg-[#262421] text-sm">
+                              <FiShield className="w-4 h-4 text-primary-500" /> Admin Panel
+                            </Link>
+                            <Link to="/host/dashboard" onClick={() => setProfileOpen(false)} className="flex items-center gap-2.5 px-4 py-2 hover:bg-[#efe9df]/70 dark:hover:bg-[#262421] text-sm">
+                              <FiHome className="w-4 h-4 text-[#7b7266] dark:text-[#8a847a]" /> Manage Stays &amp; Payouts
+                            </Link>
+                          </>
                         )}
                         {!isAdmin && (
                           <Link to="/my-bookings" onClick={() => setProfileOpen(false)} className="flex items-center gap-2.5 px-4 py-2 hover:bg-[#efe9df]/70 dark:hover:bg-[#262421] text-sm">
@@ -317,14 +301,14 @@ const Navbar = () => {
                 <>
                   <div className="my-1 border-t border-[#1f1b16]/10 dark:border-[#efe9de]/10" />
                   {isAdmin && (
-                    <Link to="/admin/dashboard" onClick={() => setMobileOpen(false)} className="px-3.5 py-2.5 rounded-lg text-sm font-medium hover:bg-[#fdfbf7]/70 dark:hover:bg-[#262421] text-[#1f1b16] dark:text-[#efe9de] flex items-center gap-2.5">
-                      <FiShield className="w-4 h-4 text-primary-500" /> Admin Panel
-                    </Link>
-                  )}
-                  {isHost && !isAdmin && (
-                    <Link to="/host/dashboard" onClick={() => setMobileOpen(false)} className="px-3.5 py-2.5 rounded-lg text-sm font-medium hover:bg-[#fdfbf7]/70 dark:hover:bg-[#262421] text-[#1f1b16] dark:text-[#efe9de] flex items-center gap-2.5">
-                      <FiHome className="w-4 h-4 text-[#7b7266]" /> Host Dashboard
-                    </Link>
+                    <>
+                      <Link to="/admin/dashboard" onClick={() => setMobileOpen(false)} className="px-3.5 py-2.5 rounded-lg text-sm font-medium hover:bg-[#fdfbf7]/70 dark:hover:bg-[#262421] text-[#1f1b16] dark:text-[#efe9de] flex items-center gap-2.5">
+                        <FiShield className="w-4 h-4 text-primary-500" /> Admin Panel
+                      </Link>
+                      <Link to="/host/dashboard" onClick={() => setMobileOpen(false)} className="px-3.5 py-2.5 rounded-lg text-sm font-medium hover:bg-[#fdfbf7]/70 dark:hover:bg-[#262421] text-[#1f1b16] dark:text-[#efe9de] flex items-center gap-2.5">
+                        <FiHome className="w-4 h-4 text-[#7b7266]" /> Manage Stays &amp; Payouts
+                      </Link>
+                    </>
                   )}
                   {!isAdmin && (
                     <Link to="/my-bookings" onClick={() => setMobileOpen(false)} className="px-3.5 py-2.5 rounded-lg text-sm font-medium hover:bg-[#fdfbf7]/70 dark:hover:bg-[#262421] text-[#1f1b16] dark:text-[#efe9de] flex items-center gap-2.5">

@@ -181,35 +181,33 @@ const CommandPalette = () => {
       category: 'Account',
       action: () => navigate('/profile')
     },
-    ...(user && (user.isHost || user.role === 'host' || user.role === 'admin')
+    ...(user?.role === 'admin'
       ? [
           {
+            id: 'admin',
+            title: 'Admin Panel',
+            subtitle: 'Manage users, approvals, listings, and complaints',
+            icon: FiUser,
+            category: 'Admin',
+            action: () => navigate('/admin/dashboard')
+          },
+          {
             id: 'host',
-            title: 'Host Dashboard & Payouts',
-            subtitle: 'Manage your listings, incoming bookings, and payouts',
+            title: 'Manage Stays & Payouts',
+            subtitle: 'Manage listings, incoming bookings, and payouts',
             icon: FiHome,
-            category: 'Hosting',
+            category: 'Admin',
             action: () => navigate('/host/dashboard')
           },
           {
             id: 'new-listing',
-            title: 'List a new property',
-            subtitle: 'Publish a new stay listing for review',
+            title: 'Add a new property',
+            subtitle: 'Publish a verified stay listing',
             icon: FiPlusCircle,
-            category: 'Hosting',
+            category: 'Admin',
             action: () => navigate('/host/new')
           }
         ]
-      : []),
-    ...(user?.role === 'admin'
-      ? [{
-          id: 'admin',
-          title: 'Admin Panel',
-          subtitle: 'Manage users, approvals, listings, and complaints',
-          icon: FiUser,
-          category: 'Admin',
-          action: () => navigate('/admin/dashboard')
-        }]
       : []),
     {
       id: 'theme',

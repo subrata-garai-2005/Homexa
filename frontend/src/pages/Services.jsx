@@ -66,8 +66,8 @@ const plans = [
       'Automated Razorpay booking settlement',
       'Host dashboard with calendar & guest records'
     ],
-    cta: 'Start hosting',
-    to: '/host/new',
+    cta: 'Contact us',
+    to: '/contact',
     featured: true
   },
   {
@@ -115,8 +115,8 @@ const Services = () => {
               <Link to="/properties" className="btn-primary inline-flex items-center gap-2 text-sm">
                 Explore catalog <FiArrowRight className="w-4 h-4" />
               </Link>
-              <Link to="/host/new" className="btn-secondary text-sm">
-                List a property
+              <Link to="/contact" className="btn-secondary text-sm">
+                Partner with us
               </Link>
             </div>
           </div>

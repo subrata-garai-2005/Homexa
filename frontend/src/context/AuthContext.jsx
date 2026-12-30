@@ -14,7 +14,6 @@ const AuthContext = createContext(null);
 const getEffectiveRole = (user) => {
   if (!user) return null;
   if (user.role === 'admin') return 'admin';
-  if (user.role === 'host' || user.isHost) return 'host';
   return 'guest';
 };
 
@@ -26,7 +25,7 @@ export const AuthProvider = ({ children }) => {
 
   const role = getEffectiveRole(user);
   const isAdmin = role === 'admin';
-  const isHost = role === 'host' || isAdmin;
+  const isHost = isAdmin;
   const isGuest = role === 'guest';
 
   const login = useCallback((credentials) => dispatch(loginUser(credentials)), [dispatch]);

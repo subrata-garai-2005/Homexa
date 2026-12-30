@@ -33,7 +33,6 @@ export const register = async (req, res) => {
       return res.status(400).json({ success: false, message: validation.message });
     }
 
-    const assignedRole = role ? String(role).trim().toLowerCase() : 'guest';
     const trimmedEmail = email.trim().toLowerCase();
     const existing = await User.findOne({ email: trimmedEmail });
     if (existing) {
@@ -45,8 +44,8 @@ export const register = async (req, res) => {
       email: trimmedEmail,
       password,
       phone: typeof phone === 'string' ? phone : '',
-      role: assignedRole,
-      isHost: assignedRole === 'host',
+      role: 'guest',
+      isHost: false,
       isBlocked: false
     });
 
@@ -456,31 +455,11 @@ export const toggleWishlist = async (req, res) => {
 };
 
 export const becomeHost = async (req, res) => {
-  try {
-    const user = await User.findById(req.user._id);
-    if (!user) {
-      return res.status(404).json({ success: false, message: 'User not found' });
-    }
-    if (user.isHost || user.role === 'host' || user.role === 'admin') {
-      return res.json({
-        success: true,
-        message: 'You are already a host!',
-        user: formatUserPayload(user)
-      });
-    }
-    user.isHost = true;
-    if (user.role !== 'admin') {
-      user.role = 'host';
-    }
-    await user.save();
-    res.json({
-      success: true,
-      message: 'You are now a host!',
-      user: formatUserPayload(user)
-    });
-  } catch (error) {
-    res.status(500).json({ success: false, message: 'Failed to become host' });
-  }
+  return res.status(403).json({
+    success: false,
+    code: 'HOST_SIGNUP_DISABLED',
+    message: 'Self-service host accounts are disabled. Properties are managed by Homexa Admin only.'
+  });
 };
 
 export const updatePayoutDetails = async (req, res) => {

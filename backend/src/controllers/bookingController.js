@@ -214,7 +214,8 @@ export const getHostBookings = async (req, res) => {
   try {
     await markPastBookingsCompleted();
 
-    const bookings = await Booking.find({ host: req.user._id })
+    const filter = req.user.role === 'admin' ? {} : { host: req.user._id };
+    const bookings = await Booking.find(filter)
       .populate('property', 'title location images price priceUnit')
       .populate('guest', 'name avatar email')
       .sort({ createdAt: -1 });

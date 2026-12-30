@@ -8,7 +8,7 @@ import BookingCard from '../../components/booking/BookingCard';
 import PropertyCard from '../../components/property/PropertyCard';
 import Avatar from '../../components/ui/Avatar';
 import { EASE_EDITORIAL, VIEWPORT_ONCE } from '../../utils/motion';
-import { FiCalendar, FiHeart, FiHome, FiUser, FiArrowRight, FiShield, FiCheckCircle } from 'react-icons/fi';
+import { FiCalendar, FiHeart, FiHome, FiUser, FiArrowRight, FiShield } from 'react-icons/fi';
 
 const UserDashboard = () => {
   const dispatch = useDispatch();
@@ -18,8 +18,7 @@ const UserDashboard = () => {
   const [wishlistLoading, setWishlistLoading] = useState(true);
 
   const isAdmin = user?.role === 'admin';
-  const isHost = Boolean(user?.isHost || user?.role === 'host' || isAdmin);
-  const roleLabel = isAdmin ? 'Admin' : isHost ? (user?.hostVerified ? 'Verified Host' : 'Host') : 'Guest';
+  const roleLabel = isAdmin ? 'Admin' : 'Guest';
 
   useEffect(() => {
     dispatch(fetchMyBookings());
@@ -57,10 +56,9 @@ const UserDashboard = () => {
             <div>
               <div className="flex flex-wrap items-center gap-2.5">
                 <h1 className="font-display text-2xl sm:text-3xl font-medium text-[#1f1b16] dark:text-[#efe9de]">
-                  {isAdmin ? 'Admin overview' : isHost ? 'Host & guest overview' : 'Guest overview'}
+                  {isAdmin ? 'Admin overview' : 'Guest overview'}
                 </h1>
                 <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-md text-xs font-medium bg-[#efe9df] dark:bg-[#262421] text-[#1f1b16] dark:text-[#efe9de] border border-[#1f1b16]/10 dark:border-[#efe9de]/10">
-                  {user?.hostVerified && !isAdmin && <FiCheckCircle className="w-3 h-3 text-emerald-500" />}
                   {roleLabel}
                 </span>
               </div>
@@ -155,10 +153,10 @@ const UserDashboard = () => {
                 </span>
                 <FiArrowRight className="w-4 h-4 text-[#7b7266]" />
               </Link>
-              {isHost && (
+              {isAdmin && (
                 <Link to="/host/dashboard" className="flex items-center justify-between p-3 rounded-lg hover:bg-[#efe9df]/60 dark:hover:bg-[#262421] transition-colors">
                   <span className="flex items-center gap-2.5 text-sm font-medium text-[#1f1b16] dark:text-[#efe9de]">
-                    <FiHome className="w-4 h-4 text-[#7b7266]" /> Host dashboard &amp; payouts
+                    <FiHome className="w-4 h-4 text-[#7b7266]" /> Manage stays &amp; payouts
                   </span>
                   <FiArrowRight className="w-4 h-4 text-[#7b7266]" />
                 </Link>

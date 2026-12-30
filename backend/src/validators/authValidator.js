@@ -79,8 +79,8 @@ export const validateRegisterPayload = ({ name, email, password, phone, role } =
 
   if (role !== undefined && role !== null && role !== '') {
     const normalizedRole = String(role).trim().toLowerCase();
-    if (normalizedRole !== 'guest' && normalizedRole !== 'host') {
-      return { valid: false, message: 'Signup role must be either guest or host.' };
+    if (normalizedRole !== 'guest') {
+      return { valid: false, message: 'Public signup creates guest accounts only. Property management is handled by Homexa Admin.' };
     }
   }
 

@@ -155,8 +155,8 @@ export const updateUserRole = async (req, res) => {
     const { id } = req.params;
     const { role } = req.body || {};
 
-    if (!['guest', 'host', 'admin'].includes(role)) {
-      return res.status(400).json({ success: false, message: 'Role must be guest, host, or admin' });
+    if (!['guest', 'admin'].includes(role)) {
+      return res.status(400).json({ success: false, message: 'Role must be guest or admin. Hosting is managed by admins.' });
     }
 
     if (String(id) === String(req.user._id) && role !== 'admin') {
@@ -169,11 +169,15 @@ export const updateUserRole = async (req, res) => {
     }
 
     user.role = role;
-    user.isHost = role === 'host' || role === 'admin';
+    user.isHost = role === 'admin';
     if (role === 'guest') {
       user.hostVerified = false;
       user.hostVerifiedAt = null;
       user.hostVerifiedBy = null;
+    } else if (role === 'admin') {
+      user.hostVerified = true;
+      user.hostVerifiedAt = new Date();
+      user.hostVerifiedBy = req.user._id;
     }
     await user.save();
 
@@ -198,8 +202,11 @@ export const verifyHost = async (req, res) => {
       return res.status(404).json({ success: false, message: 'User not found' });
     }
 
-    if (user.role !== 'host' && !user.isHost) {
-      return res.status(400).json({ success: false, message: 'Only host accounts can be verified' });
+    if (user.role !== 'admin') {
+      return res.status(400).json({
+        success: false,
+        message: 'Separate host accounts are disabled. Only admin accounts manage listings.'
+      });
     }
 
     user.hostVerified = verified;

@@ -7,7 +7,6 @@ import {
   updateProfile,
   uploadAvatar,
   changePassword,
-  becomeHost,
   logout
 } from '../../store/slices/authSlice';
 import { useTheme } from '../../context/ThemeContext';
@@ -37,7 +36,6 @@ import {
   FiLock,
   FiSliders,
   FiSave,
-  FiAward,
   FiCheck,
   FiEdit2,
   FiEye,
@@ -67,7 +65,6 @@ const getMemberSince = (createdAt) => {
 
 const getRoleLabel = (user) => {
   if (user?.role === 'admin') return 'Admin';
-  if (user?.isHost || user?.role === 'host') return 'Host';
   return 'Guest';
 };
 
@@ -110,10 +107,6 @@ const Profile = () => {
   const [uploadingAvatar, setUploadingAvatar] = useState(false);
   const [avatarPreviewUrl, setAvatarPreviewUrl] = useState('');
   const avatarInputRef = useRef(null);
-
-  // Host upgrade state
-  const [upgrading, setUpgrading] = useState(false);
-  const [showBecomeHostConfirm, setShowBecomeHostConfirm] = useState(false);
 
   // Password & security state
   const [pwForm, setPwForm] = useState({
@@ -481,22 +474,6 @@ const Profile = () => {
     }
   };
 
-  const handleBecomeHost = async () => {
-    if (!showBecomeHostConfirm) {
-      setShowBecomeHostConfirm(true);
-      return;
-    }
-    setShowBecomeHostConfirm(false);
-    setUpgrading(true);
-    const result = await dispatch(becomeHost());
-    if (becomeHost.fulfilled.match(result)) {
-      toast.success('Host status enabled');
-    } else {
-      toast.error(typeof result.payload === 'string' ? result.payload : 'Failed to become host');
-    }
-    setUpgrading(false);
-  };
-
   const handleTabKeyDown = (e, currentIndex) => {
     if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
     e.preventDefault();
@@ -521,7 +498,7 @@ const Profile = () => {
   const emailFormatValid = !validateEmail(user?.email || '');
   const memberSince = getMemberSince(user?.createdAt);
   const phoneDigitCount = sanitizePhoneInput(form.phone).length;
-  const isHostOrAdmin = user?.isHost || user?.role === 'host' || user?.role === 'admin';
+  const isAdmin = user?.role === 'admin';
 
   const savedEmailBookings = user?.notificationPrefs?.emailBookings ?? true;
   const savedSecurityAlerts = user?.notificationPrefs?.securityAlerts ?? true;
@@ -666,45 +643,13 @@ const Profile = () => {
               </p>
               <div className="flex flex-wrap items-center gap-x-3 gap-y-2 mt-2.5">
                 <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-md text-xs font-medium bg-[#efe9df] dark:bg-[#262421] text-[#1f1b16] dark:text-[#efe9de] border border-[#1f1b16]/10 dark:border-[#efe9de]/10">
-                  {isHostOrAdmin && <FiCheck className="w-3 h-3 text-primary-500" aria-hidden="true" />}
+                  {isAdmin && <FiCheck className="w-3 h-3 text-primary-500" aria-hidden="true" />}
                   {getRoleLabel(user)}
                 </span>
                 {memberSince && (
                   <span className="text-xs text-[#7b7266] dark:text-[#8a847a]">
                     Member since {memberSince}
                   </span>
-                )}
-                {!isHostOrAdmin && (
-                  showBecomeHostConfirm ? (
-                    <span className="inline-flex flex-wrap items-center gap-2 text-xs">
-                      <span className="text-[#5e554a] dark:text-[#aaa398]">Enable host mode?</span>
-                      <button
-                        type="button"
-                        onClick={handleBecomeHost}
-                        disabled={upgrading}
-                        className="font-medium text-emerald-700 dark:text-emerald-400 hover:underline cursor-pointer disabled:opacity-50"
-                      >
-                        {upgrading ? 'Updating…' : 'Confirm'}
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => setShowBecomeHostConfirm(false)}
-                        className="text-[#7b7266] dark:text-[#8a847a] hover:underline cursor-pointer"
-                      >
-                        Cancel
-                      </button>
-                    </span>
-                  ) : (
-                    <button
-                      type="button"
-                      onClick={handleBecomeHost}
-                      disabled={upgrading}
-                      className="text-xs font-medium text-primary-600 dark:text-primary-400 hover:underline inline-flex items-center gap-1 cursor-pointer disabled:opacity-50"
-                    >
-                      <FiAward className="w-3.5 h-3.5" aria-hidden="true" />
-                      {upgrading ? 'Updating…' : 'Become a host'}
-                    </button>
-                  )
                 )}
               </div>
             </div>
