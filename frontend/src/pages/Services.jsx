@@ -4,7 +4,7 @@ import { LOCAL_MEDIA, handleImageFallback } from '../utils/media';
 import SeoHead from '../components/seo/SeoHead';
 import TiltCard3D from '../components/ui/TiltCard3D';
 import { buildServicesJsonLd } from '../utils/seo';
-import { FiCheck, FiArrowRight, FiHome, FiMap, FiShield } from 'react-icons/fi';
+import { FiCheck, FiArrowRight } from 'react-icons/fi';
 
 const collections = [
   {
@@ -258,25 +258,6 @@ const Services = () => {
               >
                 {plan.cta}
               </Link>
-            </div>
-          ))}
-        </div>
-
-        {/* Platform services strip */}
-        <div className="mt-12 grid sm:grid-cols-3 gap-6">
-          {[
-            { icon: FiHome, title: 'Property onboarding', desc: 'Guided listing form with coordinate mapping and photo uploads.' },
-            { icon: FiMap, title: 'Interactive map search', desc: 'Filter available homes visually across cities with live price pins.' },
-            { icon: FiShield, title: 'Protected payments', desc: 'Razorpay UPI, QR, and card verification with automated receipts.' }
-          ].map(item => (
-            <div key={item.title} className="card p-5 flex items-start gap-3.5">
-              <div className="w-9 h-9 rounded-lg bg-[#efe9df] dark:bg-[#262421] text-[#5e554a] dark:text-[#aaa398] flex items-center justify-center shrink-0">
-                <item.icon className="w-4 h-4" />
-              </div>
-              <div>
-                <h3 className="font-medium text-sm text-[#1f1b16] dark:text-[#efe9de]">{item.title}</h3>
-                <p className="text-xs text-[#5e554a] dark:text-[#aaa398] mt-1 leading-relaxed">{item.desc}</p>
-              </div>
             </div>
           ))}
         </div>

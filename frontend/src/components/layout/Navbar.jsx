@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef, useMemo } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { useSelector, useDispatch } from 'react-redux';
 import { AnimatePresence, m } from 'motion/react';
@@ -8,7 +8,6 @@ import Avatar from '../ui/Avatar';
 import BrandMark from '../ui/BrandMark';
 import { EASE_EDITORIAL, SPRING_PILL } from '../../utils/motion';
 import {
-  FiSearch,
   FiHeart,
   FiUser,
   FiLogOut,
@@ -102,15 +101,6 @@ const Navbar = () => {
   const profileButtonRef = useRef(null);
   const mobileButtonRef = useRef(null);
 
-  const isApplePlatform = useMemo(() => {
-    if (typeof navigator === 'undefined') return false;
-    const platform = navigator.userAgentData?.platform || navigator.platform || navigator.userAgent || '';
-    return /mac|iphone|ipad|ipod/i.test(platform);
-  }, []);
-
-  const shortcutLabel = isApplePlatform ? '⌘K' : 'Ctrl K';
-  const shortcutTitle = isApplePlatform ? 'Quick search (⌘K)' : 'Quick search (Ctrl+K)';
-
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 8);
     onScroll();
@@ -149,11 +139,6 @@ const Navbar = () => {
     await dispatch(logoutUser());
     setOpenMenu(null);
     navigate('/');
-  };
-
-  const openSearch = () => {
-    setOpenMenu(null);
-    window.dispatchEvent(new CustomEvent('open-command-palette'));
   };
 
   const isAdmin = user?.role === 'admin';
@@ -216,21 +201,6 @@ const Navbar = () => {
 
           {/* Right: Unified Controls */}
           <div className="flex items-center justify-end gap-1.5 shrink-0">
-            {/* Search Trigger: icon-only on phone & laptop, pill on sm/xl, shortcut hint at 1360px+ */}
-            <button
-              type="button"
-              onClick={openSearch}
-              title={shortcutTitle}
-              aria-label={shortcutTitle}
-              className="inline-flex items-center justify-center gap-2 h-9 w-9 sm:w-auto sm:px-3 lg:w-9 lg:px-0 xl:w-auto xl:px-3 min-[1360px]:pl-3 min-[1360px]:pr-2 rounded-full bg-[#efe9df]/65 dark:bg-[#1e1c19] hover:bg-[#efe9df] dark:hover:bg-[#2a2723] text-[#5e554a] dark:text-[#a8a094] hover:text-[#1f1b16] dark:hover:text-[#efe9de] text-[13px] font-medium border border-[#1f1b16]/8 dark:border-[#efe9de]/10 transition-colors cursor-pointer whitespace-nowrap"
-            >
-              <FiSearch className="w-[15px] h-[15px] shrink-0" aria-hidden="true" />
-              <span className="hidden sm:inline lg:hidden xl:inline">Search</span>
-              <kbd className="hidden min-[1360px]:inline-flex items-center px-1.5 py-[3px] rounded-full bg-[#fdfbf7] dark:bg-[#141311] text-[11px] font-medium leading-none text-[#7b7266] dark:text-[#9c9285] border border-[#1f1b16]/10 dark:border-[#efe9de]/10">
-                {shortcutLabel}
-              </kbd>
-            </button>
-
             {/* Theme Switcher */}
             <button
               type="button"
@@ -509,15 +479,6 @@ const Navbar = () => {
                 })}
 
                 <div className="my-1 mx-2 border-t border-[#1f1b16]/8 dark:border-[#efe9de]/8" />
-
-                <button
-                  type="button"
-                  onClick={openSearch}
-                  className="w-full px-3 py-2.5 rounded-xl text-sm font-medium flex items-center gap-2.5 hover:bg-[#fdfbf7]/70 dark:hover:bg-[#26231f] text-[#5e554a] dark:text-[#a8a094] cursor-pointer transition-colors text-left"
-                >
-                  <FiSearch className="w-4 h-4 shrink-0" aria-hidden="true" />
-                  <span>Quick search</span>
-                </button>
 
                 <button
                   type="button"
