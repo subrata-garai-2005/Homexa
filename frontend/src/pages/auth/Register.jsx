@@ -55,7 +55,7 @@ const Register = () => {
         noindex
       />
       <div className="flex-1 flex items-center justify-center p-4 sm:p-8">
-        <div className="w-full max-w-[420px] p-7 sm:p-8 rounded-2xl bg-white/80 dark:bg-[#1c1a18]/75 backdrop-blur-md border border-[#1f1b16]/10 dark:border-[#efe9de]/10 shadow-large">
+        <div className="w-full max-w-[420px] p-7 sm:p-8 rounded-2xl bg-[#fdfbf7] dark:bg-[#1c1a18] border border-[#1f1b16]/10 dark:border-[#efe9de]/10 shadow-medium">
           <div className="mb-6">
             <h1 className="font-display text-3xl font-medium text-[#1f1b16] dark:text-[#efe9de]">Create account</h1>
             <p className="text-[#5e554a] dark:text-[#aaa398] mt-1.5 text-sm">Create your guest account to book verified stays across India</p>
@@ -121,7 +121,7 @@ const Register = () => {
           src={LOCAL_MEDIA.servicesManali}
           onError={handleImageFallback(LOCAL_MEDIA.defaultStay)}
           alt="Cedar chalet living room overlooking misty pine hills in Manali"
-          className="absolute inset-0 w-full h-full object-cover opacity-70 hero-drone-float"
+          className="absolute inset-0 w-full h-full object-cover opacity-75"
         />
         <div className="absolute inset-0 bg-gradient-to-t from-[#141311]/90 via-[#141311]/35 to-transparent" />
         <div className="relative z-10 flex flex-col justify-end p-12 text-[#efe9de]">

@@ -348,9 +348,9 @@ const PropertyCinemaTour = ({
           {/* Top Bar */}
           <div className="relative z-10 flex items-center justify-between px-4 sm:px-8 py-4 sm:py-5">
             <div className="min-w-0">
-              <div className="inline-flex items-center gap-2 px-2.5 py-1 rounded-full bg-white/10 backdrop-blur-md border border-white/15 text-[11px] font-medium tracking-wide uppercase">
+              <div className="inline-flex items-center gap-2 px-2.5 py-1 rounded-md bg-white/10 backdrop-blur-md border border-white/15 text-[11px] font-medium">
                 <span className={`w-1.5 h-1.5 rounded-full ${isPlaying ? 'bg-primary-400' : 'bg-amber-300'}`} />
-                3D Cinema Tour · {activeIndex + 1} / {total}
+                Cinema tour · {activeIndex + 1} / {total}
               </div>
               <h2 className="mt-1.5 font-display text-lg sm:text-2xl font-medium truncate max-w-[70vw]">
                 {title}
@@ -445,8 +445,8 @@ const PropertyCinemaTour = ({
               </div>
 
               {price != null && (
-                <div className="px-3.5 py-1.5 rounded-full bg-black/50 backdrop-blur-md border border-white/15 text-xs sm:text-sm tabular-nums">
-                  <span className="font-semibold">₹{Number(price).toLocaleString('en-IN')}</span>
+                <div className="px-3.5 py-1.5 rounded-lg bg-black/55 backdrop-blur-md border border-white/15 text-xs sm:text-sm tabular-nums">
+                  <span className="font-medium">₹{Number(price).toLocaleString('en-IN')}</span>
                   <span className="text-[#d6cfc3]"> / {priceUnit || 'night'}</span>
                 </div>
               )}

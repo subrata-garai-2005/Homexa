@@ -105,7 +105,7 @@ const PropertyDetails = () => {
   };
 
   const handleWhatsAppShare = () => {
-    const text = `Check out this stay on Homexa: ${property?.title} in ${property?.location?.city}!\n${window.location.href}`;
+    const text = `Check out this stay on Homexa: ${property?.title} in ${property?.location?.city}\n${window.location.href}`;
     window.open(`https://api.whatsapp.com/send?text=${encodeURIComponent(text)}`, '_blank');
   };
 
@@ -113,7 +113,7 @@ const PropertyDetails = () => {
     if (navigator.share) {
       navigator.share({
         title: property?.title,
-        text: `Check out ${property?.title} in ${property?.location?.city} on Homexa!`,
+        text: `Check out ${property?.title} in ${property?.location?.city} on Homexa`,
         url: window.location.href,
       }).catch(() => { });
     } else {
@@ -651,9 +651,9 @@ const PropertyDetails = () => {
             <button
               type="button"
               onClick={() => setShowCinemaTour(true)}
-              className="bg-[#161513]/85 hover:bg-[#161513] backdrop-blur-md text-[#efe9de] px-3.5 py-2 rounded-lg text-xs sm:text-sm font-medium border border-[#efe9de]/20 flex items-center gap-2 transition-colors cursor-pointer shadow-lg"
+              className="bg-[#161513]/85 hover:bg-[#161513] backdrop-blur-md text-[#efe9de] px-3.5 py-2 rounded-lg text-xs sm:text-sm font-medium border border-[#efe9de]/20 flex items-center gap-2 transition-colors cursor-pointer"
             >
-              <FiPlayCircle className="w-4 h-4 text-primary-400" /> 3D Tour
+              <FiPlayCircle className="w-4 h-4 text-primary-400" /> Cinema tour
             </button>
             <button
               type="button"
@@ -776,9 +776,9 @@ const PropertyDetails = () => {
                           <span className="w-12 font-medium text-gray-700 dark:text-gray-300 flex items-center gap-1">
                             {star} <FiStar className="w-3.5 h-3.5 fill-amber-400 text-amber-400" />
                           </span>
-                          <div className="flex-1 h-2.5 rounded-full bg-gray-200 dark:bg-gray-700 overflow-hidden">
+                          <div className="flex-1 h-2 rounded-md bg-[#e2dad0] dark:bg-[#262421] overflow-hidden">
                             <div
-                              className="h-full bg-amber-400 rounded-full transition-all duration-500"
+                              className="h-full bg-amber-500 rounded-md transition-[width] duration-500"
                               style={{ width: `${pct}%` }}
                             />
                           </div>
@@ -808,11 +808,11 @@ const PropertyDetails = () => {
                       { name: 'Check-in', score: '4.9', icon: FiCalendar },
                       { name: 'Value', score: '4.8', icon: FiAward },
                     ].map(cat => (
-                      <div key={cat.name} className="flex items-center justify-between p-2.5 rounded-xl bg-white dark:bg-gray-800/80 border border-gray-100 dark:border-gray-700/60 shadow-2xs">
-                        <span className="flex items-center gap-1.5 text-gray-700 dark:text-gray-300 font-medium">
+                      <div key={cat.name} className="flex items-center justify-between p-2.5 rounded-lg bg-[#fdfbf7] dark:bg-[#1c1a18] border border-[#1f1b16]/10 dark:border-[#efe9de]/10">
+                        <span className="flex items-center gap-1.5 text-[#5e554a] dark:text-[#aaa398] font-medium">
                           <cat.icon className="w-3.5 h-3.5 text-primary-500" /> {cat.name}
                         </span>
-                        <span className="font-bold text-gray-900 dark:text-white">{cat.score}</span>
+                        <span className="font-medium text-[#1f1b16] dark:text-[#efe9de] tabular-nums">{cat.score}</span>
                       </div>
                     ))}
                   </div>
@@ -824,8 +824,8 @@ const PropertyDetails = () => {
                 <div className="mb-6 p-4 sm:p-5 rounded-2xl bg-amber-50/70 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800/60 transition-colors">
                   <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-2">
                     <div className="flex items-center gap-2">
-                      <span className="px-2.5 py-0.5 rounded-full text-xs font-bold bg-amber-200 dark:bg-amber-900/60 text-amber-800 dark:text-amber-200">
-                        ★ Your Review
+                      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-xs font-medium bg-amber-100 dark:bg-amber-900/50 text-amber-800 dark:text-amber-200">
+                        <FiStar className="w-3 h-3 fill-current" /> Your review
                       </span>
                       <span className="text-xs text-gray-500 dark:text-gray-400">
                         {userExistingReview.createdAt ? format(new Date(userExistingReview.createdAt), 'MMM dd, yyyy') : 'Recent'}
@@ -906,12 +906,12 @@ const PropertyDetails = () => {
                         <button
                           key={star}
                           onClick={() => setReviewFilter(String(star))}
-                          className={`px-3 py-1 rounded-full text-xs font-semibold transition-colors cursor-pointer flex items-center gap-1 ${reviewFilter === String(star)
-                            ? 'bg-gray-900 text-white dark:bg-white dark:text-gray-900'
-                            : 'bg-gray-100 dark:bg-gray-800 text-gray-600 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-700'
+                          className={`px-3 py-1 rounded-lg text-xs font-medium transition-colors cursor-pointer flex items-center gap-1 tabular-nums ${reviewFilter === String(star)
+                            ? 'bg-[#1f1b16] text-[#efe9de] dark:bg-[#efe9de] dark:text-[#161513]'
+                            : 'bg-[#efe9df] dark:bg-[#262421] text-[#5e554a] dark:text-[#aaa398] hover:text-[#1f1b16] dark:hover:text-[#efe9de]'
                             }`}
                         >
-                          {star}★ ({count})
+                          {star} <FiStar className="w-3 h-3 fill-current" /> ({count})
                         </button>
                       );
                     })}
@@ -956,7 +956,7 @@ const PropertyDetails = () => {
                   <form onSubmit={handleReviewSubmit} className="space-y-4">
                     {isHostOfProperty && isDev && (
                       <div className="p-3 bg-blue-50 dark:bg-blue-950/40 border border-blue-200 dark:border-blue-800 rounded-xl text-xs text-blue-700 dark:text-blue-300 flex items-center gap-2">
-                        <span className="font-semibold px-2 py-0.5 bg-blue-200 dark:bg-blue-800 rounded-md text-[10px] uppercase">Host Mode</span>
+                        <span className="font-medium px-2 py-0.5 bg-blue-100 dark:bg-blue-900/50 rounded-md text-[11px]">Host mode</span>
                         <span>You are the host of this listing. Review submission is allowed in development for testing purposes.</span>
                       </div>
                     )}
@@ -1036,9 +1036,9 @@ const PropertyDetails = () => {
                     </div>
                     <Link
                       to="/login"
-                      className="px-4 py-2 bg-gray-900 hover:bg-black dark:bg-white dark:hover:bg-gray-100 text-white dark:text-gray-900 text-xs font-semibold rounded-xl transition-all"
+                      className="px-4 py-2 bg-[#1f1b16] hover:bg-[#35312b] dark:bg-[#efe9de] dark:hover:bg-white text-[#efe9de] dark:text-[#161513] text-xs font-medium rounded-lg transition-colors"
                     >
-                      Sign In
+                      Sign in
                     </Link>
                   </div>
                 )}
@@ -1055,7 +1055,7 @@ const PropertyDetails = () => {
                     return (
                       <div
                         key={rev._id || idx}
-                        className="p-5 rounded-2xl border border-gray-100 dark:border-gray-800 bg-white dark:bg-gray-850 hover:border-gray-200 dark:hover:border-gray-700 transition-all shadow-2xs flex flex-col justify-between"
+                        className="p-5 rounded-xl border border-[#1f1b16]/10 dark:border-[#efe9de]/10 bg-[#fdfbf7] dark:bg-[#1c1a18] hover:border-[#1f1b16]/20 dark:hover:border-[#efe9de]/20 transition-colors flex flex-col justify-between"
                       >
                         <div>
                           {/* Reviewer Header */}
@@ -1074,12 +1074,12 @@ const PropertyDetails = () => {
                                     {rev.user?.name || 'Homely Guest'}
                                   </p>
                                   {isOwnReview ? (
-                                    <span className="text-[10px] font-bold px-2 py-0.2 rounded-full bg-primary-50 dark:bg-primary-950/60 text-primary-600 dark:text-primary-300">
+                                    <span className="text-[11px] font-medium px-2 py-0.5 rounded-md bg-primary-50 dark:bg-primary-950/60 text-primary-600 dark:text-primary-300">
                                       You
                                     </span>
                                   ) : (
-                                    <span className="text-[10px] font-medium px-2 py-0.2 rounded-full bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800">
-                                      ✓ Verified Stay
+                                    <span className="inline-flex items-center gap-1 text-[11px] font-medium px-2 py-0.5 rounded-md bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800">
+                                      <FiCheck className="w-3 h-3" /> Verified stay
                                     </span>
                                   )}
                                 </div>
@@ -1109,9 +1109,10 @@ const PropertyDetails = () => {
                                     </button>
                                     <button
                                       onClick={() => setConfirmDeleteReviewId(null)}
-                                      className="text-gray-500 hover:underline"
+                                      aria-label="Cancel delete"
+                                      className="p-0.5 text-[#7b7266] hover:text-[#1f1b16] dark:text-[#8a847a] dark:hover:text-[#efe9de] cursor-pointer"
                                     >
-                                      ✕
+                                      <FiX className="w-3.5 h-3.5" />
                                     </button>
                                   </span>
                                 ) : (
@@ -1153,9 +1154,9 @@ const PropertyDetails = () => {
                             type="button"
                             onClick={() => handleToggleHelpful(rev._id)}
                             disabled={helpfulLoadingId === rev._id}
-                            className={`flex items-center gap-1.5 px-2.5 py-1 rounded-full border transition-all cursor-pointer ${hasLiked
+                            className={`flex items-center gap-1.5 px-2.5 py-1 rounded-lg border transition-colors cursor-pointer ${hasLiked
                               ? 'bg-primary-50 dark:bg-primary-950/60 border-primary-200 dark:border-primary-800 text-primary-600 dark:text-primary-300'
-                              : 'border-gray-200 dark:border-gray-700 hover:bg-gray-50 dark:hover:bg-gray-800 text-gray-600 dark:text-gray-300'
+                              : 'border-[#1f1b16]/10 dark:border-[#efe9de]/10 hover:bg-[#efe9df] dark:hover:bg-[#262421] text-[#5e554a] dark:text-[#aaa398]'
                               }`}
                           >
                             <FiThumbsUp className={`w-3.5 h-3.5 ${hasLiked ? 'fill-primary-500' : ''}`} />
@@ -1176,7 +1177,7 @@ const PropertyDetails = () => {
                   <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">
                     {reviewFilter !== 'all'
                       ? 'Try clearing the filter to see all reviews.'
-                      : 'Be the very first guest to leave a review for this stay!'}
+                      : 'No reviews have been posted for this stay yet'}
                   </p>
                   {reviewFilter !== 'all' && (
                     <button
@@ -1320,14 +1321,14 @@ const PropertyDetails = () => {
         </section>
 
         {/* Sticky Mobile Booking Bottom Bar (Airbnb style) */}
-        <div className="lg:hidden fixed bottom-0 left-0 right-0 z-40 bg-white/95 dark:bg-gray-900/95 backdrop-blur-md border-t border-gray-200 dark:border-gray-800 px-4 py-3 shadow-[0_-4px_25px_rgba(0,0,0,0.08)] dark:shadow-[0_-4px_25px_rgba(0,0,0,0.4)] flex items-center justify-between">
+        <div className="lg:hidden fixed bottom-0 left-0 right-0 z-40 bg-[#fdfbf7] dark:bg-[#1c1a18] border-t border-[#1f1b16]/10 dark:border-[#efe9de]/10 px-4 py-3 flex items-center justify-between">
           <div>
-            <p className="text-base font-bold text-gray-900 dark:text-white leading-tight">
+            <p className="text-base font-medium text-[#1f1b16] dark:text-[#efe9de] leading-tight tabular-nums">
               ₹{property.price?.toLocaleString('en-IN')}{' '}
-              <span className="text-xs font-normal text-gray-500 dark:text-gray-400">/{property.priceUnit || 'night'}</span>
+              <span className="text-xs font-normal text-[#7b7266] dark:text-[#8a847a]">/{property.priceUnit || 'night'}</span>
             </p>
-            <p className="text-xs text-gray-600 dark:text-gray-400 flex items-center gap-1 font-medium mt-0.5">
-              <FiStar className="fill-amber-400 text-amber-400 w-3 h-3" /> {property.rating?.average ? Number(property.rating.average).toFixed(1) : '4.8'}
+            <p className="text-xs text-[#5e554a] dark:text-[#aaa398] flex items-center gap-1 font-medium mt-0.5 tabular-nums">
+              <FiStar className="fill-amber-500 text-amber-500 w-3 h-3" /> {property.rating?.average ? Number(property.rating.average).toFixed(1) : '4.8'}
               {pricing?.nights ? ` • ${pricing.nights} nights` : ' • Select dates'}
             </p>
           </div>
@@ -1336,36 +1337,37 @@ const PropertyDetails = () => {
               const el = document.getElementById('booking-card');
               if (el) el.scrollIntoView({ behavior: 'smooth' });
             }}
-            className="btn-primary !py-2.5 !px-6 !rounded-xl text-sm font-semibold shadow-md active:scale-95"
+            className="btn-primary !py-2.5 !px-5 text-sm"
           >
-            {pricing ? 'Reserve' : 'Check Dates'}
+            {pricing ? 'Reserve' : 'Check dates'}
           </button>
         </div>
 
         {/* Toast Alert for Copied Link */}
         {copiedToast && (
-          <div role="status" className="fixed bottom-6 right-6 z-50 bg-stone-900 text-white px-4 py-3 rounded-2xl shadow-large flex items-center gap-2.5 text-sm animate-toast-in border border-stone-800">
-            <FiCheckCircle className="text-emerald-400 w-5 h-5" />
-            <span>Link copied to clipboard!</span>
+          <div role="status" className="fixed bottom-6 right-6 z-50 bg-[#161513] text-[#efe9de] px-4 py-3 rounded-xl shadow-medium flex items-center gap-2.5 text-sm animate-toast-in border border-[#efe9de]/10">
+            <FiCheckCircle className="text-emerald-400 w-4 h-4" />
+            <span>Link copied to clipboard</span>
           </div>
         )}
 
         {/* Feature 2: One-Click Share Modal */}
         {showShareModal && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs animate-fadeIn">
-            <div className="bg-white dark:bg-gray-900 rounded-3xl max-w-md w-full p-6 shadow-2xl relative border border-gray-100 dark:border-gray-800 text-gray-900 dark:text-white">
+          <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-fadeIn">
+            <div className="bg-[#fdfbf7] dark:bg-[#1c1a18] rounded-2xl max-w-md w-full p-6 shadow-large relative border border-[#1f1b16]/10 dark:border-[#efe9de]/10 text-[#1f1b16] dark:text-[#efe9de]">
               <button
                 onClick={() => setShowShareModal(false)}
-                className="absolute top-5 right-5 p-2 rounded-full hover:bg-gray-100 dark:hover:bg-gray-800 text-gray-500 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white transition-colors"
+                aria-label="Close share dialog"
+                className="absolute top-4 right-4 p-2 rounded-lg hover:bg-[#efe9df] dark:hover:bg-[#262421] text-[#7b7266] hover:text-[#1f1b16] dark:text-[#8a847a] dark:hover:text-[#efe9de] transition-colors cursor-pointer"
               >
                 <FiX className="w-5 h-5" />
               </button>
 
-              <h3 className="text-lg font-bold text-gray-900 dark:text-white mb-1">Share this place</h3>
-              <p className="text-xs text-gray-500 dark:text-gray-400 mb-5">Spread the word with friends, family, or travel companions.</p>
+              <h3 className="text-lg font-medium text-[#1f1b16] dark:text-[#efe9de] mb-1">Share this place</h3>
+              <p className="text-xs text-[#5e554a] dark:text-[#aaa398] mb-5">Send this listing link to friends or travel companions</p>
 
               {/* Property Preview Card */}
-              <div className="flex gap-3.5 p-3 rounded-xl bg-gray-50 dark:bg-gray-800/70 border border-gray-200 dark:border-gray-700 mb-5 items-center">
+              <div className="flex gap-3.5 p-3 rounded-xl bg-[#f7f4ee] dark:bg-[#262421] border border-[#1f1b16]/10 dark:border-[#efe9de]/10 mb-5 items-center">
                 <img
                   src={getImageUrl(images[0], { width: 240, quality: 74 }) || getFallbackImageByKey(property._id)}
                   onError={handleImageFallback(getFallbackImageByKey(property._id))}
@@ -1373,9 +1375,9 @@ const PropertyDetails = () => {
                   className="w-16 h-16 rounded-lg object-cover shrink-0"
                 />
                 <div className="min-w-0 flex-1">
-                  <h4 className="font-semibold text-sm text-gray-900 dark:text-white truncate">{property.title}</h4>
-                  <p className="text-xs text-gray-500 dark:text-gray-400">{property.location?.city}, {property.location?.state}</p>
-                  <p className="text-xs font-bold text-gray-800 dark:text-gray-200 mt-1">₹{property.price?.toLocaleString('en-IN')} <span className="font-normal text-gray-500">/ night</span></p>
+                  <h4 className="font-medium text-sm text-[#1f1b16] dark:text-[#efe9de] truncate">{property.title}</h4>
+                  <p className="text-xs text-[#5e554a] dark:text-[#aaa398] truncate">{property.location?.city}, {property.location?.state}</p>
+                  <p className="text-xs font-medium text-[#1f1b16] dark:text-[#efe9de] mt-1 tabular-nums">₹{property.price?.toLocaleString('en-IN')} <span className="font-normal text-[#7b7266] dark:text-[#8a847a]">/ night</span></p>
                 </div>
               </div>
 
@@ -1383,51 +1385,51 @@ const PropertyDetails = () => {
               <div className="space-y-2.5">
                 <button
                   onClick={handleWhatsAppShare}
-                  className="w-full flex items-center justify-between p-3.5 rounded-2xl border border-gray-200 hover:border-emerald-500 hover:bg-emerald-50/40 transition-all group"
+                  className="w-full flex items-center justify-between p-3 rounded-xl border border-[#1f1b16]/10 dark:border-[#efe9de]/10 hover:bg-[#efe9df]/60 dark:hover:bg-[#262421] transition-colors group cursor-pointer"
                 >
                   <div className="flex items-center gap-3">
-                    <div className="w-10 h-10 rounded-xl bg-emerald-500 text-white flex items-center justify-center text-lg shadow-sm">
+                    <div className="w-9 h-9 rounded-lg bg-[#efe9df] dark:bg-[#262421] text-[#5e554a] dark:text-[#aaa398] flex items-center justify-center text-base">
                       <FaWhatsapp />
                     </div>
                     <div className="text-left">
-                      <p className="text-sm font-semibold text-gray-900 group-hover:text-emerald-700">Share on WhatsApp</p>
-                      <p className="text-xs text-gray-500">Send direct link with stay details</p>
+                      <p className="text-sm font-medium text-[#1f1b16] dark:text-[#efe9de]">Share on WhatsApp</p>
+                      <p className="text-xs text-[#7b7266] dark:text-[#8a847a]">Send direct link with stay details</p>
                     </div>
                   </div>
-                  <span className="text-xs font-semibold text-emerald-600 bg-emerald-100/60 px-2.5 py-1 rounded-full">Open</span>
+                  <span className="text-xs font-medium text-[#5e554a] dark:text-[#aaa398] bg-[#efe9df] dark:bg-[#262421] px-2.5 py-1 rounded-md">Open</span>
                 </button>
 
                 <button
                   onClick={handleCopyLink}
-                  className="w-full flex items-center justify-between p-3.5 rounded-2xl border border-gray-200 hover:border-gray-900 hover:bg-gray-50 transition-all group"
+                  className="w-full flex items-center justify-between p-3 rounded-xl border border-[#1f1b16]/10 dark:border-[#efe9de]/10 hover:bg-[#efe9df]/60 dark:hover:bg-[#262421] transition-colors group cursor-pointer"
                 >
                   <div className="flex items-center gap-3">
-                    <div className="w-10 h-10 rounded-xl bg-gray-900 text-white flex items-center justify-center text-lg shadow-sm">
+                    <div className="w-9 h-9 rounded-lg bg-[#efe9df] dark:bg-[#262421] text-[#5e554a] dark:text-[#aaa398] flex items-center justify-center text-base">
                       <FiCopy />
                     </div>
                     <div className="text-left">
-                      <p className="text-sm font-semibold text-gray-900">Copy Link</p>
-                      <p className="text-xs text-gray-500">Share anywhere on chats or email</p>
+                      <p className="text-sm font-medium text-[#1f1b16] dark:text-[#efe9de]">Copy link</p>
+                      <p className="text-xs text-[#7b7266] dark:text-[#8a847a]">Share anywhere on chats or email</p>
                     </div>
                   </div>
-                  <span className="text-xs font-semibold text-gray-700 bg-gray-100 px-2.5 py-1 rounded-full group-hover:bg-gray-200">Copy</span>
+                  <span className="text-xs font-medium text-[#5e554a] dark:text-[#aaa398] bg-[#efe9df] dark:bg-[#262421] px-2.5 py-1 rounded-md">Copy</span>
                 </button>
 
                 {navigator.share && (
                   <button
                     onClick={handleNativeShare}
-                    className="w-full flex items-center justify-between p-3.5 rounded-2xl border border-gray-200 hover:border-blue-500 hover:bg-blue-50/40 transition-all group"
+                    className="w-full flex items-center justify-between p-3 rounded-xl border border-[#1f1b16]/10 dark:border-[#efe9de]/10 hover:bg-[#efe9df]/60 dark:hover:bg-[#262421] transition-colors group cursor-pointer"
                   >
                     <div className="flex items-center gap-3">
-                      <div className="w-10 h-10 rounded-xl bg-blue-600 text-white flex items-center justify-center text-lg shadow-sm">
+                      <div className="w-9 h-9 rounded-lg bg-[#efe9df] dark:bg-[#262421] text-[#5e554a] dark:text-[#aaa398] flex items-center justify-center text-base">
                         <FiShare2 />
                       </div>
                       <div className="text-left">
-                        <p className="text-sm font-semibold text-gray-900 group-hover:text-blue-700">More Apps...</p>
-                        <p className="text-xs text-gray-500">Instagram, Telegram, Messages</p>
+                        <p className="text-sm font-medium text-[#1f1b16] dark:text-[#efe9de]">More apps</p>
+                        <p className="text-xs text-[#7b7266] dark:text-[#8a847a]">Instagram, Telegram, Messages</p>
                       </div>
                     </div>
-                    <span className="text-xs font-semibold text-blue-600 bg-blue-100/60 px-2.5 py-1 rounded-full">Share</span>
+                    <span className="text-xs font-medium text-[#5e554a] dark:text-[#aaa398] bg-[#efe9df] dark:bg-[#262421] px-2.5 py-1 rounded-md">Share</span>
                   </button>
                 )}
               </div>

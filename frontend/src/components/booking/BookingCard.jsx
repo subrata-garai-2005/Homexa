@@ -26,7 +26,7 @@ const BookingCard = ({ booking, isHost = false }) => {
   const counterpartyAvatar = isHost ? booking.guest?.avatar : booking.host?.avatar;
 
   return (
-    <div className="group card card-3d-lift hover:border-[#1f1b16]/20 dark:hover:border-[#efe9de]/20 transition-colors">
+    <div className="group card hover:border-[#1f1b16]/20 dark:hover:border-[#efe9de]/20 transition-colors">
       <div className="flex flex-col md:flex-row">
         <div className="md:w-48 h-48 md:h-auto relative shrink-0 bg-[#efe9df] dark:bg-[#262421] overflow-hidden">
           <img
@@ -35,7 +35,7 @@ const BookingCard = ({ booking, isHost = false }) => {
             alt={getListingImageAlt(property, 0, 'booked stay')}
             loading="lazy"
             decoding="async"
-            className="w-full h-full object-cover img-3d-hover"
+            className="w-full h-full object-cover img-zoom"
           />
           <span className={`absolute top-3 left-3 px-2.5 py-1 rounded-md text-xs font-medium capitalize border ${statusColors[status] || statusColors.pending}`}>
             {status}

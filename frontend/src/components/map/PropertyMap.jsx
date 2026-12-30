@@ -179,7 +179,7 @@ const PropertyMap = ({ properties = [], center = [20.5937, 78.9629], zoom = 5, h
                     alt={getListingImageAlt(property, 0, 'map preview')}
                     loading="lazy"
                     decoding="async"
-                    className="w-full h-full object-cover img-3d-hover"
+                    className="w-full h-full object-cover img-zoom"
                   />
                   <span className="absolute top-2 left-2 bg-[#fdfbf7] px-2 py-0.5 rounded-md text-[11px] font-medium capitalize text-[#1f1b16]">{property.propertyType}</span>
                 </div>

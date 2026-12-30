@@ -301,8 +301,8 @@ const CommandPalette = () => {
             onKeyDown={handleKeyDown}
           >
         {/* Search Input Bar */}
-        <div className="relative flex items-center px-4 sm:px-6 py-4 border-b border-gray-100 dark:border-gray-800 focus-within:ring-2 focus-within:ring-inset focus-within:ring-primary-500/40">
-          <FiSearch className="w-5 h-5 text-gray-400 dark:text-gray-500 mr-3 shrink-0" aria-hidden="true" />
+        <div className="relative flex items-center px-4 sm:px-6 py-4 border-b border-[#1f1b16]/10 dark:border-[#efe9de]/10 focus-within:ring-2 focus-within:ring-inset focus-within:ring-primary-500/40">
+          <FiSearch className="w-5 h-5 text-[#7b7266] dark:text-[#8a847a] mr-3 shrink-0" aria-hidden="true" />
           <input
             ref={inputRef}
             type="text"
@@ -312,8 +312,8 @@ const CommandPalette = () => {
               setQuery(e.target.value);
               setSelectedIndex(0);
             }}
-            placeholder="Search stays, cities, destinations, actions… (Esc to exit)"
-            className="w-full bg-transparent text-gray-900 dark:text-white placeholder-gray-400 dark:placeholder-gray-500 text-sm sm:text-base focus:outline-none"
+            placeholder="Search stays, cities, or actions"
+            className="w-full bg-transparent text-[#1f1b16] dark:text-[#efe9de] placeholder-[#7b7266] dark:placeholder-[#8a847a] text-sm sm:text-base focus:outline-none"
           />
           {query ? (
             <button
@@ -323,24 +323,24 @@ const CommandPalette = () => {
                 setQuery('');
                 inputRef.current?.focus();
               }}
-              className="p-1.5 rounded-full text-gray-400 hover:text-gray-600 dark:hover:text-gray-200"
+              className="p-1.5 rounded-lg text-[#7b7266] hover:text-[#1f1b16] dark:text-[#8a847a] dark:hover:text-[#efe9de] cursor-pointer"
             >
               <FiX className="w-4 h-4" />
             </button>
           ) : (
-            <kbd className="hidden sm:inline-block px-2 py-0.5 text-[11px] font-semibold text-gray-400 dark:text-gray-500 bg-gray-100 dark:bg-gray-800 rounded border border-gray-200 dark:border-gray-700">
-              ESC
+            <kbd className="hidden sm:inline-block px-2 py-0.5 text-[11px] font-medium text-[#7b7266] dark:text-[#8a847a] bg-[#efe9df] dark:bg-[#262421] rounded border border-[#1f1b16]/10 dark:border-[#efe9de]/10">
+              Esc
             </kbd>
           )}
         </div>
 
         {/* Results list */}
-        <div ref={listRef} className="max-h-[60vh] overflow-y-auto overscroll-contain no-scrollbar p-2 sm:p-3 divide-y divide-gray-50 dark:divide-gray-850">
+        <div ref={listRef} className="max-h-[60vh] overflow-y-auto overscroll-contain no-scrollbar p-2 sm:p-3 space-y-1">
           {allItems.length === 0 ? (
-            <div className="text-center py-12 text-gray-400 dark:text-gray-500">
+            <div className="text-center py-12 text-[#7b7266] dark:text-[#8a847a]">
               <FiSearch className="w-8 h-8 mx-auto mb-2 opacity-40" />
-              <p className="text-sm font-medium">No results found for "{query}"</p>
-              <p className="text-xs mt-1">Try searching for a destination like "Goa", "Jaipur", or an action like "Host"</p>
+              <p className="text-sm font-medium text-[#1f1b16] dark:text-[#efe9de]">No results found for "{query}"</p>
+              <p className="text-xs mt-1">Try searching for a city like Goa or Jaipur</p>
             </div>
           ) : (
             allItems.map((item, idx) => {
@@ -353,37 +353,37 @@ const CommandPalette = () => {
                   onMouseEnter={() => setSelectedIndex(idx)}
                   className={`w-full flex items-center justify-between p-3 rounded-xl text-left transition-colors cursor-pointer ${
                     isSelected
-                      ? 'bg-primary-50 dark:bg-primary-950/40 text-primary-600 dark:text-primary-300'
-                      : 'hover:bg-[#efe9df]/60 dark:hover:bg-[#262421] text-[#1f1b16] dark:text-[#efe9de]'
+                      ? 'bg-[#efe9df] dark:bg-[#262421] text-[#1f1b16] dark:text-[#efe9de]'
+                      : 'hover:bg-[#efe9df]/60 dark:hover:bg-[#262421]/70 text-[#1f1b16] dark:text-[#efe9de]'
                   }`}
                 >
-                  <div className="flex items-center gap-3.5 min-w-0">
+                  <div className="flex items-center gap-3 min-w-0">
                     <div
-                      className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 transition-colors ${
+                      className={`w-9 h-9 rounded-lg flex items-center justify-center shrink-0 transition-colors ${
                         isSelected
-                          ? 'bg-primary-500 text-white shadow-md'
-                          : 'bg-gray-100 dark:bg-gray-800 text-gray-600 dark:text-gray-300'
+                          ? 'bg-primary-500 text-white'
+                          : 'bg-[#efe9df] dark:bg-[#262421] text-[#5e554a] dark:text-[#aaa398]'
                       }`}
                     >
-                      <Icon className="w-5 h-5" />
+                      <Icon className="w-4 h-4" />
                     </div>
                     <div className="min-w-0">
-                      <p className="text-sm font-semibold truncate text-gray-900 dark:text-white">
+                      <p className="text-sm font-medium truncate text-[#1f1b16] dark:text-[#efe9de]">
                         {item.title}
                       </p>
-                      <p className="text-xs text-gray-500 dark:text-gray-400 truncate mt-0.5">
+                      <p className="text-xs text-[#5e554a] dark:text-[#aaa398] truncate mt-0.5">
                         {item.subtitle}
                       </p>
                     </div>
                   </div>
 
                   <div className="flex items-center gap-2 shrink-0 ml-3">
-                    <span className="text-[11px] font-medium text-gray-400 dark:text-gray-500 px-2 py-0.5 rounded-full bg-gray-100 dark:bg-gray-800 hidden sm:inline-block">
+                    <span className="text-[11px] font-medium text-[#7b7266] dark:text-[#8a847a] px-2 py-0.5 rounded-md bg-[#f7f4ee] dark:bg-[#161513] border border-[#1f1b16]/10 dark:border-[#efe9de]/10 hidden sm:inline-block">
                       {item.category}
                     </span>
                     <FiArrowRight
                       className={`w-4 h-4 transition-transform ${
-                        isSelected ? 'text-primary-500 translate-x-1' : 'text-gray-300 dark:text-gray-600'
+                        isSelected ? 'text-primary-500 translate-x-0.5' : 'text-[#9c9285] dark:text-[#6f685f]'
                       }`}
                     />
                   </div>
@@ -394,12 +394,12 @@ const CommandPalette = () => {
         </div>
 
         {/* Footer info bar */}
-        <div className="px-4 py-2.5 bg-gray-50 dark:bg-gray-900/90 border-t border-gray-100 dark:border-gray-800 flex items-center justify-between text-[11px] text-gray-400 dark:text-gray-500">
+        <div className="px-4 py-2.5 bg-[#f7f4ee] dark:bg-[#161513] border-t border-[#1f1b16]/10 dark:border-[#efe9de]/10 flex items-center justify-between text-[11px] text-[#7b7266] dark:text-[#8a847a]">
           <div className="flex items-center gap-3">
-            <span><kbd className="px-1.5 py-0.5 bg-white dark:bg-gray-800 rounded border border-gray-200 dark:border-gray-700">↑</kbd> <kbd className="px-1.5 py-0.5 bg-white dark:bg-gray-800 rounded border border-gray-200 dark:border-gray-700">↓</kbd> to navigate</span>
-            <span><kbd className="px-1.5 py-0.5 bg-white dark:bg-gray-800 rounded border border-gray-200 dark:border-gray-700">↵</kbd> to select</span>
+            <span><kbd className="px-1.5 py-0.5 bg-[#fdfbf7] dark:bg-[#262421] rounded border border-[#1f1b16]/10 dark:border-[#efe9de]/10">↑</kbd> <kbd className="px-1.5 py-0.5 bg-[#fdfbf7] dark:bg-[#262421] rounded border border-[#1f1b16]/10 dark:border-[#efe9de]/10">↓</kbd> Navigate</span>
+            <span><kbd className="px-1.5 py-0.5 bg-[#fdfbf7] dark:bg-[#262421] rounded border border-[#1f1b16]/10 dark:border-[#efe9de]/10">↵</kbd> Select</span>
           </div>
-          <span className="hidden sm:inline">Homexa Quick Search</span>
+          <span className="hidden sm:inline">Homexa quick search</span>
         </div>
           </m.div>
         </m.div>

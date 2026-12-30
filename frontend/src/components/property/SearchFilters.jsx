@@ -158,10 +158,10 @@ const SearchFilters = ({ onSearch }) => {
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: -8, scale: 0.99 }}
             transition={{ duration: 0.22, ease: EASE_EDITORIAL }}
-            className="bg-white dark:bg-gray-900 rounded-2xl shadow-large border border-gray-100 dark:border-gray-800 p-6 max-w-4xl mx-auto text-gray-900 dark:text-gray-100 transition-colors"
+            className="bg-[#fdfbf7] dark:bg-[#1c1a18] rounded-2xl shadow-medium border border-[#1f1b16]/10 dark:border-[#efe9de]/10 p-6 max-w-4xl mx-auto text-[#1f1b16] dark:text-[#efe9de] transition-colors"
           >
           <div className="flex justify-between items-center mb-6">
-            <h3 className="font-semibold text-gray-900 dark:text-white">Filters</h3>
+            <h3 className="font-medium text-[#1f1b16] dark:text-[#efe9de]">Filters</h3>
             <div className="flex gap-2">
               <button
                 type="button"
@@ -179,7 +179,7 @@ const SearchFilters = ({ onSearch }) => {
                     sort: 'newest'
                   });
                 }}
-                className="text-sm text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white underline cursor-pointer"
+                className="text-sm text-[#5e554a] dark:text-[#aaa398] hover:text-[#1f1b16] dark:hover:text-[#efe9de] underline cursor-pointer"
               >
                 Clear all
               </button>
@@ -187,7 +187,7 @@ const SearchFilters = ({ onSearch }) => {
                 type="button"
                 aria-label="Close filters"
                 onClick={() => setShowAdvanced(false)}
-                className="p-2 hover:bg-gray-50 dark:hover:bg-gray-800 rounded-full cursor-pointer"
+                className="p-2 hover:bg-[#efe9df] dark:hover:bg-[#262421] rounded-lg cursor-pointer"
               >
                 <FiX />
               </button>
@@ -196,14 +196,14 @@ const SearchFilters = ({ onSearch }) => {
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
             <div>
-              <label className="text-sm font-medium mb-2 block text-gray-700 dark:text-gray-300">Price range (per night)</label>
+              <label className="text-sm font-medium mb-2 block text-[#5e554a] dark:text-[#aaa398]">Price range (per night)</label>
               <div className="flex gap-2">
                 <input type="number" placeholder="Min ₹" value={filters.minPrice || ''} onChange={e => dispatch(setFilters({ minPrice: e.target.value }))} className="input-field !py-2.5 text-sm" />
                 <input type="number" placeholder="Max ₹" value={filters.maxPrice || ''} onChange={e => dispatch(setFilters({ maxPrice: e.target.value }))} className="input-field !py-2.5 text-sm" />
               </div>
             </div>
             <div>
-              <label className="text-sm font-medium mb-2 block text-gray-700 dark:text-gray-300">Bedrooms</label>
+              <label className="text-sm font-medium mb-2 block text-[#5e554a] dark:text-[#aaa398]">Bedrooms</label>
               <select value={filters.bedrooms || ''} onChange={e => dispatch(setFilters({ bedrooms: e.target.value }))} className="input-field !py-2.5 text-sm">
                 <option value="">Any</option>
                 <option value="1">1+</option>
@@ -213,7 +213,7 @@ const SearchFilters = ({ onSearch }) => {
               </select>
             </div>
             <div>
-              <label className="text-sm font-medium mb-2 block text-gray-700 dark:text-gray-300">Sort by</label>
+              <label className="text-sm font-medium mb-2 block text-[#5e554a] dark:text-[#aaa398]">Sort by</label>
               <select value={filters.sort || 'newest'} onChange={e => dispatch(setFilters({ sort: e.target.value }))} className="input-field !py-2.5 text-sm">
                 <option value="newest">Newest</option>
                 <option value="price_low">Price: Low to High</option>
@@ -224,16 +224,16 @@ const SearchFilters = ({ onSearch }) => {
           </div>
 
           <div className="mt-6">
-            <label className="text-sm font-medium mb-3 block text-gray-700 dark:text-gray-300">Amenities</label>
+            <label className="text-sm font-medium mb-3 block text-[#5e554a] dark:text-[#aaa398]">Amenities</label>
             <div className="flex flex-wrap gap-2">
               {amenitiesList.map(amenity => (
                 <button
                   key={amenity}
                   onClick={() => handleAmenityToggle(amenity)}
-                  className={`px-4 py-2 rounded-full text-sm border capitalize transition-colors cursor-pointer ${
+                  className={`px-3.5 py-2 rounded-lg text-sm border capitalize transition-colors cursor-pointer ${
                     filters.amenities?.includes(amenity) 
-                      ? 'bg-gray-900 dark:bg-white text-white dark:text-gray-900 border-gray-900 dark:border-white' 
-                      : 'bg-white dark:bg-gray-800 text-gray-700 dark:text-gray-200 border-gray-200 dark:border-gray-700 hover:border-gray-300 dark:hover:border-gray-600'
+                      ? 'bg-[#1f1b16] dark:bg-[#efe9de] text-[#efe9de] dark:text-[#1f1b16] border-[#1f1b16] dark:border-[#efe9de]' 
+                      : 'bg-[#f7f4ee] dark:bg-[#262421] text-[#5e554a] dark:text-[#aaa398] border-[#1f1b16]/10 dark:border-[#efe9de]/10 hover:border-[#1f1b16]/25 dark:hover:border-[#efe9de]/25'
                   }`}
                 >
                   {amenity}

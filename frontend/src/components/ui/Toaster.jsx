@@ -36,19 +36,19 @@ const ToastItem = ({ t, onClose }) => {
       transition={{ duration: 0.22, ease: EASE_EDITORIAL }}
       onMouseEnter={() => setPaused(true)}
       onMouseLeave={() => setPaused(false)}
-      className="pointer-events-auto relative w-full sm:w-[360px] overflow-hidden rounded-2xl glass shadow-large"
+      className="pointer-events-auto relative w-full sm:w-[360px] overflow-hidden rounded-2xl bg-[#fdfbf7] dark:bg-[#1c1a18] border border-[#1f1b16]/10 dark:border-[#efe9de]/10 shadow-medium"
     >
       <div className="flex items-start gap-3 p-4 pr-10">
         <Icon className={`w-5 h-5 mt-0.5 shrink-0 ${s.ring}`} />
         <div className="min-w-0">
-          <p className="text-sm font-semibold text-gray-900 dark:text-white">{t.title || s.title}</p>
-          <p className="text-[13px] text-gray-600 dark:text-gray-300 mt-0.5 leading-snug break-words">{t.message}</p>
+          <p className="text-sm font-medium text-[#1f1b16] dark:text-[#efe9de]">{t.title || s.title}</p>
+          <p className="text-[13px] text-[#5e554a] dark:text-[#aaa398] mt-0.5 leading-snug break-words">{t.message}</p>
         </div>
       </div>
       <button
         onClick={close}
         aria-label="Dismiss notification"
-        className="absolute top-3 right-3 p-1 rounded-full text-gray-400 hover:text-gray-700 dark:hover:text-white hover:bg-black/5 dark:hover:bg-white/10 transition-colors"
+        className="absolute top-3 right-3 p-1 rounded-lg text-[#7b7266] hover:text-[#1f1b16] dark:text-[#8a847a] dark:hover:text-[#efe9de] hover:bg-[#efe9df] dark:hover:bg-[#262421] transition-colors cursor-pointer"
       >
         <FiX className="w-4 h-4" />
       </button>

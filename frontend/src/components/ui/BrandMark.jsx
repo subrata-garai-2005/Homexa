@@ -7,7 +7,7 @@ const BrandMark = ({ size = 'md', showWordmark = true, className = '' }) => {
     <span className={`inline-flex items-center gap-2.5 select-none ${className}`}>
       <span
         aria-hidden="true"
-        className={`${tileSize} shrink-0 bg-gradient-to-b from-[#eb3b5c] to-[#cd2142] flex items-center justify-center text-white ring-1 ring-inset ring-white/20 shadow-[0_2px_8px_-2px_rgba(224,46,79,0.42)]`}
+        className={`${tileSize} shrink-0 bg-primary-500 flex items-center justify-center text-white`}
       >
         <svg
           viewBox="0 0 24 24"

@@ -239,7 +239,7 @@ const Navbar = () => {
                     aria-current={adminRouteActive ? 'page' : undefined}
                     className={`hidden sm:inline-flex items-center gap-1.5 h-9 px-3.5 rounded-full text-[13px] font-medium whitespace-nowrap border transition-colors ${
                       adminRouteActive
-                        ? 'bg-primary-500 text-white border-primary-500 shadow-[0_2px_8px_-2px_rgba(224,46,79,0.45)]'
+                        ? 'bg-primary-500 text-white border-primary-500'
                         : 'bg-primary-500/[0.09] text-primary-600 dark:text-primary-400 border-primary-500/20 hover:bg-primary-500/[0.16] hover:border-primary-500/35'
                     }`}
                   >
@@ -321,7 +321,7 @@ const Navbar = () => {
                                 {user?.email}
                               </p>
                               <span
-                                className={`inline-flex items-center gap-1 mt-1.5 px-2 py-0.5 rounded-full text-[10.5px] font-medium leading-tight ${
+                                className={`inline-flex items-center gap-1 mt-1.5 px-2 py-0.5 rounded-md text-[11px] font-medium leading-tight ${
                                   isAdmin
                                     ? 'bg-primary-500/12 text-primary-600 dark:text-primary-400 border border-primary-500/20'
                                     : 'bg-[#e7dfd3]/90 dark:bg-[#2f2b26] text-[#4e463d] dark:text-[#c7bfb2] border border-[#1f1b16]/8 dark:border-[#efe9de]/10'

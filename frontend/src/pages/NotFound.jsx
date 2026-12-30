@@ -17,7 +17,7 @@ const NotFound = () => (
           src={LOCAL_MEDIA.notFoundCabin}
           onError={handleImageFallback(LOCAL_MEDIA.defaultStay)}
           alt="Quiet timber cabin surrounded by pine trees at twilight"
-          className="w-full h-full object-cover hero-drone-float img-zoom"
+          className="w-full h-full object-cover img-zoom"
         />
       </div>
       <div className="p-8 sm:p-10 flex flex-col justify-center">

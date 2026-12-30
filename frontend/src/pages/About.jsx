@@ -68,7 +68,7 @@ const About = () => {
                   src={LOCAL_MEDIA.aboutJaipur}
                   onError={handleImageFallback(LOCAL_MEDIA.defaultStay)}
                   alt="Sunlit sandstone heritage hotel courtyard with arches and greenery in Jaipur"
-                  className="w-full h-full object-cover hero-drone-float img-zoom"
+                  className="w-full h-full object-cover img-zoom"
                 />
               </div>
             </TiltCard3D>

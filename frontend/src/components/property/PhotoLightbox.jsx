@@ -149,7 +149,7 @@ const PhotoLightbox = ({ images = [], initialIndex = 0, isOpen, onClose, title =
                 <FiX className="w-5 h-5" />
               </button>
               <div>
-                <p className="text-sm font-semibold tracking-wide line-clamp-1 max-w-[280px] sm:max-w-md">{safeTitle}</p>
+                <p className="text-sm font-medium line-clamp-1 max-w-[280px] sm:max-w-md">{safeTitle}</p>
                 <p className="text-xs text-white/60 tabular-nums">
                   {activeIndex + 1} / {total} photos
                 </p>
@@ -184,7 +184,7 @@ const PhotoLightbox = ({ images = [], initialIndex = 0, isOpen, onClose, title =
                   type="button"
                   onClick={goPrev}
                   aria-label="Previous photo"
-                  className="absolute left-3 sm:left-6 w-12 h-12 rounded-full bg-white/10 hover:bg-white/25 active:scale-95 text-white backdrop-blur flex items-center justify-center transition-[background-color,transform] z-20 shadow-xl cursor-pointer"
+                  className="absolute left-3 sm:left-6 w-12 h-12 rounded-full bg-white/10 hover:bg-white/25 active:scale-95 text-white backdrop-blur flex items-center justify-center transition-[background-color,transform] z-20 cursor-pointer"
                 >
                   <FiChevronLeft className="w-6 h-6" />
                 </button>
@@ -192,7 +192,7 @@ const PhotoLightbox = ({ images = [], initialIndex = 0, isOpen, onClose, title =
                   type="button"
                   onClick={goNext}
                   aria-label="Next photo"
-                  className="absolute right-3 sm:right-6 w-12 h-12 rounded-full bg-white/10 hover:bg-white/25 active:scale-95 text-white backdrop-blur flex items-center justify-center transition-[background-color,transform] z-20 shadow-xl cursor-pointer"
+                  className="absolute right-3 sm:right-6 w-12 h-12 rounded-full bg-white/10 hover:bg-white/25 active:scale-95 text-white backdrop-blur flex items-center justify-center transition-[background-color,transform] z-20 cursor-pointer"
                 >
                   <FiChevronRight className="w-6 h-6" />
                 </button>
@@ -210,7 +210,7 @@ const PhotoLightbox = ({ images = [], initialIndex = 0, isOpen, onClose, title =
                   animate={{ opacity: 1, scale: 1 }}
                   exit={{ opacity: 0, scale: 0.985 }}
                   transition={{ duration: 0.22, ease: EASE_EDITORIAL }}
-                  className="max-h-[75vh] max-w-full object-contain rounded-2xl shadow-2xl"
+                  className="max-h-[75vh] max-w-full object-contain rounded-xl"
                 />
               </AnimatePresence>
             </div>
@@ -233,10 +233,10 @@ const PhotoLightbox = ({ images = [], initialIndex = 0, isOpen, onClose, title =
                     onClick={() => setCurrentIndex(i)}
                     aria-label={`View photo ${i + 1}`}
                     aria-current={isActive ? 'true' : undefined}
-                    className={`relative shrink-0 w-16 h-12 rounded-xl overflow-hidden transition-[transform,opacity] duration-200 cursor-pointer ${
+                    className={`relative shrink-0 w-16 h-12 rounded-lg overflow-hidden transition-opacity duration-200 cursor-pointer ${
                       isActive
-                        ? 'ring-2 ring-primary-500 scale-105 opacity-100 shadow-lg'
-                        : 'opacity-55 hover:opacity-90 scale-95'
+                        ? 'ring-2 ring-primary-500 opacity-100'
+                        : 'opacity-50 hover:opacity-85'
                     }`}
                   >
                     <img

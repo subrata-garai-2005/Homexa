@@ -36,11 +36,11 @@ const ProtectedRoute = ({ allowedRoles, children }) => {
     return (
       <div className="min-h-[70vh] flex items-center justify-center px-4">
         <SeoHead title="Access Denied" canonicalPath={location.pathname} noindex />
-        <div className="max-w-md w-full p-8 text-center space-y-4 rounded-2xl bg-white/80 dark:bg-[#1c1a18]/80 backdrop-blur-md border border-[#1f1b16]/10 dark:border-[#efe9de]/10 shadow-large">
+        <div className="max-w-md w-full p-8 text-center space-y-4 card shadow-medium">
           <div className="w-12 h-12 rounded-xl bg-red-500/10 text-red-500 flex items-center justify-center mx-auto">
             <FiLock className="w-6 h-6" />
           </div>
-          <p className="text-xs font-medium tracking-wider uppercase text-red-500">403 Forbidden</p>
+          <p className="text-xs font-medium text-red-600 dark:text-red-400">403 Forbidden</p>
           <h1 className="font-display text-2xl font-medium text-[#1f1b16] dark:text-[#efe9de]">
             Access denied
           </h1>

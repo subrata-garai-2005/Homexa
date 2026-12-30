@@ -78,7 +78,7 @@ const Contact = () => {
                   src={LOCAL_MEDIA.keralaBackwater}
                   onError={handleImageFallback(LOCAL_MEDIA.defaultStay)}
                   alt="Traditional Kerala timber waterfront cottage surrounded by palms"
-                  className="w-full h-full object-cover hero-drone-float img-zoom"
+                  className="w-full h-full object-cover img-zoom"
                 />
               </div>
             </TiltCard3D>

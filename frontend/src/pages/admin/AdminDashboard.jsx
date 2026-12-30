@@ -234,7 +234,7 @@ const AdminDashboard = () => {
             { label: 'Bookings & refunds', value: stats.totalBookings ?? 0, meta: `${stats.refundPendingCount ?? 0} refunds pending` },
             { label: 'Confirmed revenue', value: `₹${(stats.totalRevenue ?? 0).toLocaleString('en-IN')}`, meta: `${stats.openContacts ?? 0} open complaints` }
           ].map(item => (
-            <div key={item.label} className="card p-5 bg-white/80 dark:bg-[#1c1a18]/75 backdrop-blur-md">
+            <div key={item.label} className="card p-5">
               <p className="text-xs text-[#7b7266] dark:text-[#8a847a]">{item.label}</p>
               <p className="text-2xl font-medium mt-2 text-[#1f1b16] dark:text-[#efe9de] tabular-nums">{item.value}</p>
               <p className="text-xs text-[#5e554a] dark:text-[#aaa398] mt-1 tabular-nums">{item.meta}</p>

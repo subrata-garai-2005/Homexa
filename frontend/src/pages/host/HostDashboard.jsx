@@ -282,7 +282,7 @@ const HostDashboard = () => {
                 const approval = property.approvalStatus || 'approved';
                 return (
                   <TiltCard3D key={property._id} maxTilt={3.2} glareOpacity={0.1} roundedClass="rounded-2xl" className="h-full">
-                    <div className="group card h-full bg-white/85 dark:bg-[#1c1a18]/75 backdrop-blur-md">
+                    <div className="group card h-full">
                       <div className="relative h-48 bg-[#efe9df] dark:bg-[#262421] overflow-hidden">
                         <img
                           src={coverUrl}
@@ -357,7 +357,7 @@ const HostDashboard = () => {
                 const fallbackImg = getFallbackImageByKey(booking.property?._id || booking._id);
                 const paymentStatus = booking.payment?.status || 'pending';
                 return (
-                  <div key={booking._id} className="group card card-3d-lift p-5 flex flex-col md:flex-row justify-between gap-4">
+                  <div key={booking._id} className="group card p-5 flex flex-col md:flex-row justify-between gap-4">
                     <div className="flex gap-4">
                       <div className="w-20 h-20 rounded-lg overflow-hidden shrink-0 bg-[#efe9df] dark:bg-[#262421]">
                         <img
@@ -366,7 +366,7 @@ const HostDashboard = () => {
                           alt={getListingImageAlt(booking.property, 0, 'reservation')}
                           loading="lazy"
                           decoding="async"
-                          className="w-full h-full object-cover img-3d-hover"
+                          className="w-full h-full object-cover img-zoom"
                         />
                       </div>
                       <div>

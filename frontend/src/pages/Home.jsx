@@ -104,7 +104,7 @@ const Home = () => {
               <Link
                 to="/properties"
                 id="hero-explore-btn"
-                className="bg-[#efe9de] text-[#1f1b16] hover:bg-white px-6 py-3 rounded-[10px] font-medium transition-[background-color,transform] active:scale-[0.98] inline-flex items-center justify-center gap-2 text-sm sm:text-base shadow-lg shadow-black/25"
+                className="bg-[#efe9de] text-[#1f1b16] hover:bg-white px-6 py-3 rounded-[10px] font-medium transition-[background-color,transform] active:scale-[0.98] inline-flex items-center justify-center gap-2 text-sm sm:text-base"
               >
                 Explore stays <FiArrowRight className="w-4 h-4" />
               </Link>

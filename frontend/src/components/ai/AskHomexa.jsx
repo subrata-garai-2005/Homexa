@@ -18,7 +18,8 @@ import {
   FiClock,
   FiArrowLeft,
   FiCheckSquare,
-  FiSquare
+  FiSquare,
+  FiStar
 } from 'react-icons/fi';
 import api from '../../api/axios';
 import { toast } from '../../utils/toast';
@@ -140,7 +141,7 @@ const generateClientTripPlan = ({
     duration: `${numDays} days`,
     travelers: travelers || '2 guests',
     budget: budgetLabel,
-    overview: `Your personalized ${numDays}-day getaway to ${destination || 'your dream destination'} is tailored for ${travelers}, focusing on ${selectedInterests.join(', ')}. Enjoy a balanced mix of iconic attractions, authentic flavors, and relaxing homestay stays!`,
+    overview: `A ${numDays}-day route for ${destination || 'your trip'} tailored for ${travelers}, focused on ${selectedInterests.join(', ')}. Balances local sights, regional food, and verified stays.`,
     itinerary,
     packingList: [
       'Comfortable walking footwear',
@@ -504,30 +505,30 @@ const AskHomexa = () => {
               </div>
 
               {/* Mode Tabs Switcher */}
-              <div className="flex items-center bg-white/10 p-1 rounded-2xl border border-white/10">
+              <div className="flex items-center bg-white/10 p-1 rounded-[10px] border border-white/10">
                 <button
                   type="button"
                   onClick={() => setActiveTab('chat')}
-                  className={`flex-1 flex items-center justify-center gap-1.5 py-1.5 px-3 rounded-xl text-xs font-semibold transition-colors cursor-pointer ${
+                  className={`flex-1 flex items-center justify-center gap-1.5 py-1.5 px-3 rounded-lg text-xs font-medium transition-colors cursor-pointer ${
                     activeTab === 'chat'
-                      ? 'bg-white text-stone-900 shadow-sm'
-                      : 'text-stone-300 hover:text-white hover:bg-white/10'
+                      ? 'bg-[#efe9de] text-[#1f1b16]'
+                      : 'text-[#d6cfc3] hover:text-white hover:bg-white/10'
                   }`}
                 >
                   <FiMessageSquare className="w-3.5 h-3.5" />
-                  Chat Concierge
+                  Chat concierge
                 </button>
                 <button
                   type="button"
                   onClick={() => setActiveTab('planner')}
-                  className={`flex-1 flex items-center justify-center gap-1.5 py-1.5 px-3 rounded-xl text-xs font-semibold transition-colors cursor-pointer ${
+                  className={`flex-1 flex items-center justify-center gap-1.5 py-1.5 px-3 rounded-lg text-xs font-medium transition-colors cursor-pointer ${
                     activeTab === 'planner'
-                      ? 'bg-white text-stone-900 shadow-sm'
-                      : 'text-stone-300 hover:text-white hover:bg-white/10'
+                      ? 'bg-[#efe9de] text-[#1f1b16]'
+                      : 'text-[#d6cfc3] hover:text-white hover:bg-white/10'
                   }`}
                 >
                   <FiZap className={`w-3.5 h-3.5 ${activeTab === 'planner' ? 'text-primary-500' : 'text-amber-300'}`} />
-                  AI Trip Planner
+                  Trip planner
                 </button>
               </div>
             </div>
@@ -603,10 +604,10 @@ const AskHomexa = () => {
                                   setCurrentPlan(msg.tripPlan);
                                   setActiveTab('planner');
                                 }}
-                                className="w-full inline-flex items-center justify-center gap-1.5 py-2 px-3 rounded-xl bg-primary-500 hover:bg-primary-600 text-white text-xs font-semibold transition-colors shadow-sm cursor-pointer"
+                                className="w-full inline-flex items-center justify-center gap-1.5 py-2 px-3 rounded-lg bg-primary-500 hover:bg-primary-600 text-white text-xs font-medium transition-colors cursor-pointer"
                               >
                                 <FiZap className="w-3.5 h-3.5" />
-                                View Full Day-by-Day Plan
+                                View full itinerary
                               </button>
                             </div>
                           )}
@@ -630,13 +631,13 @@ const AskHomexa = () => {
                                         alt={`${prop.title || 'Stay'}${prop.city ? ` in ${prop.city}` : ''} — recommended stay`}
                                         loading="lazy"
                                         decoding="async"
-                                        className="w-full h-full object-cover img-3d-hover"
+                                        className="w-full h-full object-cover img-zoom"
                                       />
                                     </div>
                                     <div className="flex-1 min-w-0">
-                                      <p className="text-xs font-semibold text-gray-900 dark:text-white truncate group-hover:text-primary-600 dark:group-hover:text-primary-400">{prop.title}</p>
-                                      <p className="text-[11px] text-gray-500 dark:text-gray-400">{prop.city} • ★ {prop.rating}</p>
-                                      <p className="text-xs font-bold text-primary-600 dark:text-primary-400 tabular-nums">₹{prop.price?.toLocaleString('en-IN')}<span className="text-[10px] font-normal text-gray-500 dark:text-gray-400">/night</span></p>
+                                      <p className="text-xs font-medium text-[#1f1b16] dark:text-[#efe9de] truncate group-hover:text-primary-600 dark:group-hover:text-primary-400">{prop.title}</p>
+                                      <p className="text-[11px] text-[#7b7266] dark:text-[#8a847a] flex items-center gap-1">{prop.city} · <FiStar className="w-3 h-3 text-amber-500 fill-amber-500" /> {prop.rating}</p>
+                                      <p className="text-xs font-medium text-primary-600 dark:text-primary-400 tabular-nums">₹{prop.price?.toLocaleString('en-IN')}<span className="text-[11px] font-normal text-[#7b7266] dark:text-[#8a847a]">/night</span></p>
                                     </div>
                                     <FiExternalLink className="w-3.5 h-3.5 text-gray-400 group-hover:text-primary-500 shrink-0" />
                                   </button>
@@ -667,7 +668,7 @@ const AskHomexa = () => {
                               key={index}
                               type="button"
                               onClick={() => handleSendMessage(reply)}
-                              className="text-xs bg-white dark:bg-gray-800 hover:bg-primary-50 dark:hover:bg-gray-700 text-gray-700 dark:text-gray-200 hover:text-primary-700 dark:hover:text-white font-medium px-3 py-1.5 rounded-full border border-gray-200 dark:border-gray-700 hover:border-primary-300 dark:hover:border-primary-500 transition-colors cursor-pointer"
+                              className="text-xs bg-[#fdfbf7] dark:bg-[#262421] hover:bg-[#efe9df] dark:hover:bg-[#312e2a] text-[#5e554a] dark:text-[#aaa398] hover:text-[#1f1b16] dark:hover:text-[#efe9de] font-medium px-3 py-1.5 rounded-lg border border-[#1f1b16]/10 dark:border-[#efe9de]/10 transition-colors cursor-pointer"
                             >
                               {reply}
                             </button>
@@ -705,15 +706,15 @@ const AskHomexa = () => {
                       type="text"
                       value={inputValue}
                       onChange={(e) => setInputValue(e.target.value)}
-                      placeholder="Ask Homexa about stays, trips, budget…"
+                      placeholder="Ask about stays, routes, or budget"
                       aria-label="Message Homexa Concierge"
-                      className="flex-1 bg-stone-50 dark:bg-gray-800 focus:bg-white dark:focus:bg-gray-800 text-gray-900 dark:text-white placeholder-gray-400 dark:placeholder-gray-500 text-sm px-4 py-2.5 rounded-full border border-gray-200 dark:border-gray-700 focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 outline-none transition-colors"
+                      className="flex-1 bg-[#f7f4ee] dark:bg-[#262421] text-[#1f1b16] dark:text-[#efe9de] placeholder-[#7b7266] dark:placeholder-[#8a847a] text-sm px-3.5 py-2.5 rounded-[10px] border border-[#1f1b16]/10 dark:border-[#efe9de]/10 focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 outline-none transition-colors"
                     />
                     <button
                       type="submit"
                       aria-label="Send message"
                       disabled={!inputValue.trim() || loading}
-                      className="w-10 h-10 rounded-full bg-primary-500 hover:bg-primary-600 disabled:opacity-40 disabled:cursor-not-allowed text-white flex items-center justify-center transition-colors shadow-sm active:scale-95 shrink-0 cursor-pointer"
+                      className="w-10 h-10 rounded-[10px] bg-primary-500 hover:bg-primary-600 disabled:opacity-40 disabled:cursor-not-allowed text-white flex items-center justify-center transition-colors active:scale-[0.98] shrink-0 cursor-pointer"
                     >
                       <FiSend className="w-4 h-4" />
                     </button>
@@ -761,10 +762,10 @@ const AskHomexa = () => {
                               key={city}
                               type="button"
                               onClick={() => setTripForm({ ...tripForm, destination: city })}
-                              className={`text-[11px] px-2.5 py-1 rounded-full border transition-colors cursor-pointer ${
+                              className={`text-[11px] px-2.5 py-1 rounded-md border transition-colors cursor-pointer ${
                                 tripForm.destination.toLowerCase() === city.toLowerCase()
-                                  ? 'bg-stone-900 dark:bg-white text-white dark:text-stone-900 border-stone-900 dark:border-white'
-                                  : 'bg-white dark:bg-gray-800 text-gray-600 dark:text-gray-300 border-gray-200 dark:border-gray-700 hover:border-primary-300 hover:text-primary-600 dark:hover:text-primary-400'
+                                  ? 'bg-[#1f1b16] dark:bg-[#efe9de] text-[#efe9de] dark:text-[#161513] border-[#1f1b16] dark:border-[#efe9de]'
+                                  : 'bg-[#fdfbf7] dark:bg-[#262421] text-[#5e554a] dark:text-[#aaa398] border-[#1f1b16]/10 dark:border-[#efe9de]/10 hover:border-[#1f1b16]/25 dark:hover:border-[#efe9de]/25'
                               }`}
                             >
                               {city}
@@ -855,17 +856,17 @@ const AskHomexa = () => {
                       <button
                         type="submit"
                         disabled={plannerLoading}
-                        className="w-full py-3 px-4 rounded-xl text-white font-semibold text-xs sm:text-sm bg-primary-500 hover:bg-primary-600 shadow-sm transition-colors flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60"
+                        className="w-full py-2.5 px-4 rounded-[10px] text-white font-medium text-xs sm:text-sm bg-primary-500 hover:bg-primary-600 transition-colors flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60"
                       >
                         {plannerLoading ? (
                           <>
                             <span className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin"></span>
-                            <span>Crafting your trip itinerary...</span>
+                            <span>Building itinerary...</span>
                           </>
                         ) : (
                           <>
-                            <FiZap className="w-4 h-4 text-amber-200" />
-                            <span>Generate AI Itinerary</span>
+                            <FiZap className="w-4 h-4" />
+                            <span>Generate itinerary</span>
                           </>
                         )}
                       </button>
@@ -926,29 +927,29 @@ const AskHomexa = () => {
                           </div>
 
                           {/* Activities */}
-                          <div className="space-y-2 pt-1 border-t border-gray-100 dark:border-gray-700">
+                          <div className="space-y-2 pt-2 border-t border-[#1f1b16]/10 dark:border-[#efe9de]/10">
                             {day.activities?.map((act, i) => (
-                              <div key={i} className="flex gap-2.5 p-2 rounded-xl bg-stone-50 dark:bg-gray-900 border border-stone-200/70 dark:border-gray-700 text-xs">
-                                <span className="text-[10px] font-semibold text-stone-700 dark:text-stone-300 bg-white dark:bg-gray-800 border border-stone-200 dark:border-gray-700 px-1.5 py-0.5 rounded-md h-fit shrink-0 tabular-nums">
+                              <div key={i} className="flex gap-2.5 p-2 rounded-lg bg-[#f7f4ee] dark:bg-[#1c1a18] border border-[#1f1b16]/10 dark:border-[#efe9de]/10 text-xs">
+                                <span className="text-[11px] font-medium text-[#5e554a] dark:text-[#aaa398] bg-[#fdfbf7] dark:bg-[#262421] border border-[#1f1b16]/10 dark:border-[#efe9de]/10 px-1.5 py-0.5 rounded h-fit shrink-0 tabular-nums">
                                   {act.time}
                                 </span>
                                 <div className="flex-1 min-w-0">
-                                  <p className="font-semibold text-gray-800 dark:text-gray-200 text-[12px]">{act.activity}</p>
-                                  <p className="text-[10px] text-gray-500 dark:text-gray-400 mt-0.5 flex items-center gap-1.5">
-                                    <FiClock className="w-3 h-3 text-gray-400" />
+                                  <p className="font-medium text-[#1f1b16] dark:text-[#efe9de] text-xs">{act.activity}</p>
+                                  <p className="text-[11px] text-[#7b7266] dark:text-[#8a847a] mt-0.5 flex items-center gap-1.5">
+                                    <FiClock className="w-3 h-3" />
                                     <span>{act.duration}</span>
-                                    <span>•</span>
+                                    <span>·</span>
                                     <span>{act.cost}</span>
                                   </p>
                                   {act.tip && (
-                                    <p className="text-[10px] text-emerald-700 dark:text-emerald-400 mt-0.5">{act.tip}</p>
+                                    <p className="text-[11px] text-emerald-700 dark:text-emerald-400 mt-0.5">{act.tip}</p>
                                   )}
                                 </div>
                               </div>
                             ))}
                           </div>
 
-                          <div className="text-[10px] text-gray-600 dark:text-gray-300 bg-amber-50/70 dark:bg-amber-950/30 border border-amber-200/70 dark:border-amber-900/40 p-2 rounded-xl">
+                          <div className="text-[11px] text-[#5e554a] dark:text-[#aaa398] bg-[#efe9df]/60 dark:bg-[#1c1a18] border border-[#1f1b16]/10 dark:border-[#efe9de]/10 p-2 rounded-lg">
                             Stay note: {day.staySuggestion}
                           </div>
                         </div>
@@ -957,15 +958,15 @@ const AskHomexa = () => {
 
                     {/* Budget Breakdown */}
                     {currentPlan.budgetBreakdown && (
-                      <div className="bg-white dark:bg-gray-800 rounded-2xl p-3.5 border border-gray-200 dark:border-gray-700 shadow-2xs">
-                        <h4 className="font-bold text-xs text-gray-900 dark:text-white mb-2 flex items-center gap-1.5">
-                          <FiDollarSign className="w-3.5 h-3.5 text-primary-500" /> Estimated Budget Breakdown
+                      <div className="bg-[#fdfbf7] dark:bg-[#262421] rounded-xl p-3.5 border border-[#1f1b16]/10 dark:border-[#efe9de]/10">
+                        <h4 className="font-medium text-xs text-[#1f1b16] dark:text-[#efe9de] mb-2 flex items-center gap-1.5">
+                          <FiDollarSign className="w-3.5 h-3.5 text-primary-500" /> Estimated budget
                         </h4>
                         <div className="space-y-1.5 text-xs">
                           {Object.entries(currentPlan.budgetBreakdown).map(([k, v]) => (
-                            <div key={k} className="flex justify-between items-center text-gray-600 dark:text-gray-400">
+                            <div key={k} className="flex justify-between items-center text-[#5e554a] dark:text-[#aaa398]">
                               <span className="capitalize">{k}</span>
-                              <span className={`font-semibold tabular-nums ${k === 'total' ? 'text-primary-600 dark:text-primary-400 font-bold' : 'text-gray-900 dark:text-white'}`}>{v}</span>
+                              <span className={`font-medium tabular-nums ${k === 'total' ? 'text-primary-600 dark:text-primary-400' : 'text-[#1f1b16] dark:text-[#efe9de]'}`}>{v}</span>
                             </div>
                           ))}
                         </div>
@@ -974,9 +975,9 @@ const AskHomexa = () => {
 
                     {/* Packing Checklist */}
                     {currentPlan.packingList && currentPlan.packingList.length > 0 && (
-                      <div className="bg-white dark:bg-gray-800 rounded-2xl p-3.5 border border-gray-200 dark:border-gray-700 shadow-2xs">
-                        <h4 className="font-bold text-xs text-gray-900 dark:text-white mb-2 flex items-center gap-1.5">
-                          <FiCheckSquare className="w-3.5 h-3.5 text-primary-500" /> Packing Essentials
+                      <div className="bg-[#fdfbf7] dark:bg-[#262421] rounded-xl p-3.5 border border-[#1f1b16]/10 dark:border-[#efe9de]/10">
+                        <h4 className="font-medium text-xs text-[#1f1b16] dark:text-[#efe9de] mb-2 flex items-center gap-1.5">
+                          <FiCheckSquare className="w-3.5 h-3.5 text-primary-500" /> Packing list
                         </h4>
                         <div className="space-y-1.5">
                           {currentPlan.packingList.map((item, i) => (
@@ -984,14 +985,14 @@ const AskHomexa = () => {
                               key={i}
                               type="button"
                               onClick={() => togglePackingCheck(item)}
-                              className="w-full flex items-center gap-2 text-left text-xs text-gray-700 dark:text-gray-300 p-1 rounded-lg hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors cursor-pointer"
+                              className="w-full flex items-center gap-2 text-left text-xs text-[#5e554a] dark:text-[#aaa398] p-1 rounded-lg hover:bg-[#efe9df]/60 dark:hover:bg-[#1c1a18] transition-colors cursor-pointer"
                             >
                               {packedItems[item] ? (
                                 <FiCheckSquare className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0" />
                               ) : (
-                                <FiSquare className="w-4 h-4 text-gray-400 shrink-0" />
+                                <FiSquare className="w-4 h-4 text-[#7b7266] shrink-0" />
                               )}
-                              <span className={packedItems[item] ? 'line-through text-gray-400 dark:text-gray-500' : ''}>{item}</span>
+                              <span className={packedItems[item] ? 'line-through text-[#7b7266]' : ''}>{item}</span>
                             </button>
                           ))}
                         </div>
@@ -1000,14 +1001,14 @@ const AskHomexa = () => {
 
                     {/* Local Tips */}
                     {currentPlan.localTips && currentPlan.localTips.length > 0 && (
-                      <div className="bg-white dark:bg-gray-800 rounded-2xl p-3.5 border border-gray-200 dark:border-gray-700 shadow-2xs">
-                        <h4 className="font-bold text-xs text-gray-900 dark:text-white mb-2 flex items-center gap-1.5">
-                          <FiCompass className="w-3.5 h-3.5 text-primary-500" /> Homexa Local Insights
+                      <div className="bg-[#fdfbf7] dark:bg-[#262421] rounded-xl p-3.5 border border-[#1f1b16]/10 dark:border-[#efe9de]/10">
+                        <h4 className="font-medium text-xs text-[#1f1b16] dark:text-[#efe9de] mb-2 flex items-center gap-1.5">
+                          <FiCompass className="w-3.5 h-3.5 text-primary-500" /> Local tips
                         </h4>
-                        <ul className="space-y-1.5 text-xs text-gray-600 dark:text-gray-400">
+                        <ul className="space-y-1.5 text-xs text-[#5e554a] dark:text-[#aaa398]">
                           {currentPlan.localTips.map((tip, i) => (
                             <li key={i} className="flex items-start gap-1.5">
-                              <span className="text-primary-500 font-bold">•</span>
+                              <span className="text-primary-500">·</span>
                               <span>{tip}</span>
                             </li>
                           ))}
@@ -1020,19 +1021,19 @@ const AskHomexa = () => {
                       <button
                         type="button"
                         onClick={() => handleActionClick({ link: `/properties?city=${currentPlan.destination}` })}
-                        className="w-full py-2.5 px-4 rounded-xl text-white font-semibold text-xs bg-primary-500 hover:bg-primary-600 transition-colors flex items-center justify-center gap-2 shadow-xs cursor-pointer"
+                        className="w-full py-2.5 px-4 rounded-lg text-white font-medium text-xs bg-primary-500 hover:bg-primary-600 transition-colors flex items-center justify-center gap-2 cursor-pointer"
                       >
                         <FiCompass className="w-3.5 h-3.5" />
-                        Explore Verified Stays in {currentPlan.destination}
+                        Explore stays in {currentPlan.destination}
                       </button>
 
                       <button
                         type="button"
                         onClick={() => openPlanInChat(currentPlan)}
-                        className="w-full py-2.5 px-4 rounded-xl text-stone-900 dark:text-white font-semibold text-xs bg-white dark:bg-gray-800 hover:bg-stone-50 dark:hover:bg-gray-700 border border-stone-200 dark:border-gray-700 transition-colors flex items-center justify-center gap-2 cursor-pointer"
+                        className="w-full py-2.5 px-4 rounded-lg text-[#1f1b16] dark:text-[#efe9de] font-medium text-xs bg-[#fdfbf7] dark:bg-[#262421] hover:bg-[#efe9df] dark:hover:bg-[#312e2a] border border-[#1f1b16]/10 dark:border-[#efe9de]/10 transition-colors flex items-center justify-center gap-2 cursor-pointer"
                       >
                         <FiMessageSquare className="w-3.5 h-3.5" />
-                        Discuss &amp; Refine this Trip with Homexa
+                        Discuss this trip in chat
                       </button>
                     </div>
                   </div>

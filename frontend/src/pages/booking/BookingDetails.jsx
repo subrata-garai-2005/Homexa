@@ -256,8 +256,8 @@ const BookingDetails = () => {
                 </div>
                 <div className="bg-[#f7f4ee] dark:bg-[#262421] rounded-lg p-4 border border-[#1f1b16]/10 dark:border-[#efe9de]/10">
                   <p className="text-xs text-[#7b7266] dark:text-[#8a847a] font-medium">Guests</p>
-                  <p className="font-semibold mt-1 text-gray-900 dark:text-white">{booking.totalGuests} guests</p>
-                  <p className="text-sm text-gray-600 dark:text-gray-400 mt-1">
+                  <p className="font-medium mt-1 text-[#1f1b16] dark:text-[#efe9de] tabular-nums">{booking.totalGuests} guests</p>
+                  <p className="text-sm text-[#5e554a] dark:text-[#aaa398] mt-1">
                     {booking.guests?.adults} adults{booking.guests?.children ? `, ${booking.guests.children} children` : ''}
                   </p>
                 </div>
@@ -266,7 +266,7 @@ const BookingDetails = () => {
 
             {/* General Booking details */}
             <div className="card p-6">
-              <h3 className="font-semibold mb-4">Booking &amp; payment details</h3>
+              <h3 className="font-medium text-[#1f1b16] dark:text-[#efe9de] mb-4">Booking &amp; payment details</h3>
               <div className="space-y-3 text-sm">
                 <div className="flex justify-between">
                   <span className="text-[#5e554a] dark:text-[#aaa398]">Booking ID</span>
@@ -282,7 +282,7 @@ const BookingDetails = () => {
                 </div>
                 <div className="flex justify-between items-center">
                   <span className="text-[#5e554a] dark:text-[#aaa398]">Payment status</span>
-                  <span className={`px-2.5 py-0.5 rounded-full text-xs font-medium ${paymentMeta.className}`}>
+                  <span className={`px-2.5 py-0.5 rounded-md text-xs font-medium ${paymentMeta.className}`}>
                     {paymentMeta.label}
                   </span>
                 </div>
@@ -331,7 +331,7 @@ const BookingDetails = () => {
 
           <div className="space-y-6">
             <div className="card p-6">
-              <h3 className="font-semibold mb-4">Price breakdown</h3>
+              <h3 className="font-medium text-[#1f1b16] dark:text-[#efe9de] mb-4">Price breakdown</h3>
               <div className="space-y-3 text-sm">
                 <div className="flex justify-between">
                   <span>₹{booking.pricing?.nightlyRate} x {booking.pricing?.nights} nights</span>
@@ -349,7 +349,7 @@ const BookingDetails = () => {
                   <span>Taxes</span>
                   <span>₹{booking.pricing?.taxes?.toLocaleString('en-IN')}</span>
                 </div>
-                <div className="border-t border-[#1f1b16]/10 dark:border-[#efe9de]/10 pt-3 flex justify-between font-bold text-base">
+                <div className="border-t border-[#1f1b16]/10 dark:border-[#efe9de]/10 pt-3 flex justify-between font-medium text-base text-[#1f1b16] dark:text-[#efe9de] tabular-nums">
                   <span>Total</span>
                   <span>₹{booking.pricing?.totalAmount?.toLocaleString('en-IN')}</span>
                 </div>
@@ -357,7 +357,7 @@ const BookingDetails = () => {
             </div>
 
             <div className="card p-6">
-              <h3 className="font-semibold mb-3">{isHost && !isGuest ? 'Guest' : 'Host'} info</h3>
+              <h3 className="font-medium text-[#1f1b16] dark:text-[#efe9de] mb-3">{isHost && !isGuest ? 'Guest' : 'Host'} info</h3>
               <div className="flex gap-3">
                 <Avatar
                   src={isHost && !isGuest ? booking.guest?.avatar : booking.host?.avatar}

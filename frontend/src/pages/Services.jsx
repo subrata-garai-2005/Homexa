@@ -128,7 +128,7 @@ const Services = () => {
                   src={LOCAL_MEDIA.servicesManali}
                   onError={handleImageFallback(LOCAL_MEDIA.defaultStay)}
                   alt="Cedar chalet living room with stone fireplace overlooking pine mountains in Manali"
-                  className="w-full h-full object-cover hero-drone-float img-zoom"
+                  className="w-full h-full object-cover img-zoom"
                 />
               </div>
             </TiltCard3D>

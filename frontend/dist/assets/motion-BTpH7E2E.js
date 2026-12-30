@@ -1,1 +1,0 @@
-var e=[.22,1,.36,1],t={type:`spring`,stiffness:420,damping:30,mass:.7},n={type:`spring`,stiffness:380,damping:32},r={once:!0,amount:`some`},i={duration:.22,ease:e},a={duration:.26,ease:e};export{t as a,n as i,i as n,r as o,a as r,e as t};
