@@ -539,7 +539,8 @@ test('sendContactNotificationEmail sends escaped HTML with replyTo, strips CRLF 
     ALLOW_TEST_EMAIL: process.env.ALLOW_TEST_EMAIL,
     RESEND_API_KEY: process.env.RESEND_API_KEY,
     CONTACT_EMAIL: process.env.CONTACT_EMAIL,
-    EMAIL_FROM: process.env.EMAIL_FROM
+    EMAIL_FROM: process.env.EMAIL_FROM,
+    FRONTEND_URL: process.env.FRONTEND_URL
   };
   const origFetch = globalThis.fetch;
   const captured = [];
@@ -561,6 +562,7 @@ test('sendContactNotificationEmail sends escaped HTML with replyTo, strips CRLF 
     process.env.ALLOW_TEST_EMAIL = 'true';
     process.env.RESEND_API_KEY = 're_test_dummy_key';
     process.env.EMAIL_FROM = 'Homexa <onboarding@resend.dev>';
+    process.env.FRONTEND_URL = 'https://homexa-bqs.pages.dev';
 
     globalThis.fetch = async (url, init) => {
       captured.push({ url, body: JSON.parse(init.body), headers: init.headers });
@@ -592,8 +594,12 @@ test('sendContactNotificationEmail sends escaped HTML with replyTo, strips CRLF 
     assert.equal(captured[0].body.html.includes('&lt;script&gt;'), true);
     assert.equal(captured[0].body.html.includes('&lt;b&gt;please&lt;/b&gt;'), true);
     assert.equal(captured[0].body.html.includes('Need villa info<br />'), true);
-    assert.equal(captured[0].body.html.includes('assets/logo.png'), true);
-    assert.equal(captured[0].body.html.includes('assets/og-cover.jpg'), true);
+    assert.equal(captured[0].body.html.includes('https://homexa.subratadev.workers.dev/assets/logo.png'), true);
+    assert.equal(captured[0].body.html.includes('https://homexa.subratadev.workers.dev/assets/og-cover.jpg'), true);
+    assert.equal(captured[0].body.html.includes('Contact Homexa Support &amp; Hospitality Desk'), true);
+    assert.equal(captured[0].body.html.includes('homexa-bqs.pages.dev'), false);
+    assert.equal(captured[0].body.html.includes('mailto:rohan@example.com'), true);
+    assert.equal(captured[0].body.html.includes('tel:+919820011223'), true);
 
     const fakeBooking = {
       _id: 'bk-123',

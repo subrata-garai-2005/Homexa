@@ -48,6 +48,12 @@
 /assets/*
   Cache-Control: public, max-age=86400, must-revalidate
 
+/assets/logo.png
+  Cross-Origin-Resource-Policy: cross-origin
+
+/assets/og-cover.jpg
+  Cross-Origin-Resource-Policy: cross-origin
+
 /assets/stays/*
   Cache-Control: public, max-age=86400, must-revalidate
 

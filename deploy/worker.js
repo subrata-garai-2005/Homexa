@@ -595,7 +595,8 @@ const applyStandardSecurityHeaders = (headers, pathname, env) => {
   out.set('Permissions-Policy', 'camera=(), microphone=(), geolocation=(self)');
   out.set('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');
   out.set('Cross-Origin-Opener-Policy', 'same-origin-allow-popups');
-  out.set('Cross-Origin-Resource-Policy', 'same-origin');
+  const isPublicEmailImage = /^\/assets\/.*\.(png|jpe?g|webp|gif|ico)$/i.test(pathname);
+  out.set('Cross-Origin-Resource-Policy', isPublicEmailImage ? 'cross-origin' : 'same-origin');
   out.set('Content-Security-Policy', buildContentSecurityPolicy(env));
   if (pathname.startsWith('/fonts/')) {
     out.set('Cache-Control', 'public, max-age=604800, stale-while-revalidate=86400');
