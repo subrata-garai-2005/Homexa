@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom';
 import { useSelector } from 'react-redux';
 import { FiGithub, FiTwitter, FiInstagram } from 'react-icons/fi';
+import BrandMark from '../ui/BrandMark';
 
 const Footer = () => {
   const { isAuthenticated, user } = useSelector(s => s.auth);
@@ -10,9 +11,8 @@ const Footer = () => {
       <div className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 py-12">
         <div className="grid grid-cols-2 md:grid-cols-5 gap-8">
           <div className="col-span-2">
-            <Link to="/" className="inline-flex items-center gap-2.5 mb-4">
-              <div className="w-8 h-8 rounded-lg bg-primary-500 flex items-center justify-center text-white font-semibold text-base">H</div>
-              <span className="font-display font-semibold text-lg text-[#1f1b16] dark:text-[#efe9de]">Homexa</span>
+            <Link to="/" className="inline-flex items-center mb-4 rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500/60 focus-visible:ring-offset-2 dark:focus-visible:ring-offset-[#1c1a18]">
+              <BrandMark />
             </Link>
             <p className="text-sm text-[#5e554a] dark:text-[#aaa398] leading-relaxed max-w-xs">
               Curated villas, heritage courtyards, and mountain cabins across India, managed by Homexa with instant Razorpay booking.
