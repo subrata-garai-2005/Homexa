@@ -600,6 +600,9 @@ test('sendContactNotificationEmail sends escaped HTML with replyTo, strips CRLF 
     assert.equal(captured[0].body.html.includes('homexa-bqs.pages.dev'), false);
     assert.equal(captured[0].body.html.includes('mailto:rohan@example.com'), true);
     assert.equal(captured[0].body.html.includes('tel:+919820011223'), true);
+    assert.equal(captured[0].body.html.includes('Reference ID'), false);
+    assert.equal(captured[0].body.html.includes('ticket-99'), false);
+    assert.equal(captured[0].body.subject.includes('Ref:'), false);
 
     const fakeBooking = {
       _id: 'bk-123',

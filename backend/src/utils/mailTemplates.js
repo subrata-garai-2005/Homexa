@@ -162,6 +162,7 @@ const renderHomexaEmail = ({
   heroCaption = 'Homexa Curated Stays',
   heroLinkLabel = '',
   heroLinkUrl = '',
+  ticketLabel = 'Booking ID',
   ticketId = '',
   ticketStatus = '',
   ticketStatusColor = '#d9264a',
@@ -196,7 +197,7 @@ const renderHomexaEmail = ({
     ? `<table role="presentation" cellpadding="0" cellspacing="0" width="100%" style="margin: 0 0 20px; background-color: #faf7f2; border: 1px solid #e6ddd0; border-radius: 12px;">
         <tr>
           <td style="padding: 13px 16px; vertical-align: middle;">
-            <div style="font-size: 10.5px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: #7b7266; margin-bottom: 3px;">Reference ID</div>
+            <div style="font-size: 10.5px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: #7b7266; margin-bottom: 3px;">${escapeHtml(ticketLabel)}</div>
             <div style="font-family: 'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace; font-size: 13px; font-weight: 700; color: #1f1b16; word-break: break-all;">${escapeHtml(ticketId)}</div>
           </td>
           ${ticketStatus ? `
@@ -652,9 +653,6 @@ export const sendContactNotificationEmail = async (entry) => {
     heroCaption: DEFAULT_SITE_LINK_LABEL,
     heroLinkLabel: getSiteDisplayHost(siteUrl),
     heroLinkUrl: siteUrl,
-    ticketId: String(entry._id || ''),
-    ticketStatus: 'Action Needed',
-    ticketStatusColor: '#d9264a',
     detailsTitle: 'Sender Details',
     rows: [
       { label: 'Name', value: entry.name || '' },
@@ -675,7 +673,6 @@ export const sendContactNotificationEmail = async (entry) => {
 
   const text = [
     'New Contact Inquiry - Homexa',
-    `Reference ID: ${entry._id || ''}`,
     `Received: ${receivedAt}`,
     `Name: ${entry.name || ''}`,
     `Email: ${entry.email || ''}`,
@@ -692,7 +689,7 @@ export const sendContactNotificationEmail = async (entry) => {
   return sendEmail({
     to: recipient,
     replyTo: entry.email,
-    subject: `[Homexa Contact] ${entry.subject} (Ref: ${entry._id})`,
+    subject: `[Homexa Contact] ${entry.subject}`,
     html,
     text
   });
@@ -704,7 +701,7 @@ export const sendContactAutoReplyEmail = async (entry) => {
   const receivedAt = formatTimestampIST(entry?.createdAt || new Date());
 
   const html = renderHomexaEmail({
-    previewText: `Thanks for contacting Homexa — we received your inquiry (Ref: ${entry._id}).`,
+    previewText: 'Thanks for contacting Homexa — we received your inquiry and will reply soon.',
     badge: 'MESSAGE RECEIVED',
     badgeBg: '#ecfdf5',
     badgeColor: '#047857',
@@ -718,9 +715,6 @@ export const sendContactAutoReplyEmail = async (entry) => {
     heroCaption: DEFAULT_SITE_LINK_LABEL,
     heroLinkLabel: getSiteDisplayHost(siteUrl),
     heroLinkUrl: siteUrl,
-    ticketId: String(entry._id || ''),
-    ticketStatus: 'Logged',
-    ticketStatusColor: '#047857',
     detailsTitle: 'Your Inquiry Summary',
     rows: [
       { label: 'Name', value: entry.name || '' },
@@ -735,14 +729,13 @@ export const sendContactAutoReplyEmail = async (entry) => {
     secondaryCtaLabel: 'Visit Homexa',
     secondaryCtaUrl: siteUrl,
     showWebsiteCard: true,
-    outro: 'If you have urgent details to share, simply reply to this email quoting your Reference ID.'
+    outro: 'If you have any extra details to share, simply reply directly to this email.'
   });
 
   const text = [
     `Hi ${entry.name || 'Traveler'},`,
     '',
     'Thank you for reaching out to Homexa. We received your inquiry and will reply within one business day.',
-    `Reference ID: ${entry._id || ''}`,
     `Subject: ${entry.subject || ''}`,
     '',
     'Your message:',
@@ -754,7 +747,7 @@ export const sendContactAutoReplyEmail = async (entry) => {
 
   return sendEmail({
     to: entry.email,
-    subject: `We received your inquiry (Ref: ${entry._id}) | Homexa`,
+    subject: 'We received your inquiry | Homexa',
     html,
     text
   });
