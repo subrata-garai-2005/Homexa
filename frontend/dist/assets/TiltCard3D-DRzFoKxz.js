@@ -1,0 +1,1 @@
+import{t as e}from"./jsx-runtime-Cx0BB4qO.js";var t=e(),n=({children:e,className:n=``,roundedClass:r=`rounded-xl`})=>(0,t.jsx)(`div`,{className:`relative ${r} ${n}`,children:e});export{n as t};

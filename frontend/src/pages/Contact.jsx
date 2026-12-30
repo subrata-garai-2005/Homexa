@@ -5,7 +5,6 @@ import { toast } from '../utils/toast';
 import { LOCAL_MEDIA, handleImageFallback } from '../utils/media';
 import { SITE_CONTACT } from '../data/siteInfo';
 import SeoHead from '../components/seo/SeoHead';
-import TiltCard3D from '../components/ui/TiltCard3D';
 import { getSiteOrigin } from '../utils/seo';
 import { FiMail, FiPhone, FiMapPin, FiClock, FiSend, FiCheckCircle } from 'react-icons/fi';
 
@@ -69,50 +68,48 @@ const Contact = () => {
           </p>
         </div>
 
-        <div className="grid lg:grid-cols-12 gap-8">
+        <div className="grid lg:grid-cols-12 gap-8 items-start">
           {/* Contact Details + Regional Photo */}
-          <div className="lg:col-span-5 space-y-6">
-            <TiltCard3D maxTilt={4.5} glareOpacity={0.14} roundedClass="rounded-2xl">
-              <div className="group rounded-2xl overflow-hidden border border-[#1f1b16]/10 dark:border-[#efe9de]/10 aspect-[16/10] bg-[#efe9df] dark:bg-[#1c1a18]">
-                <img
-                  src={LOCAL_MEDIA.keralaBackwater}
-                  onError={handleImageFallback(LOCAL_MEDIA.defaultStay)}
-                  alt="Traditional Kerala timber waterfront cottage surrounded by palms"
-                  className="w-full h-full object-cover img-zoom"
-                />
-              </div>
-            </TiltCard3D>
+          <div className="lg:col-span-5 flex flex-col gap-6">
+            <div className="group rounded-2xl overflow-hidden border border-[#1f1b16]/10 dark:border-[#efe9de]/10 aspect-[16/10] bg-[#efe9df] dark:bg-[#1c1a18]">
+              <img
+                src={LOCAL_MEDIA.keralaBackwater}
+                onError={handleImageFallback(LOCAL_MEDIA.defaultStay)}
+                alt="Traditional Kerala timber waterfront cottage surrounded by palms"
+                className="w-full h-full object-cover img-zoom"
+              />
+            </div>
 
-            <div className="card p-6 space-y-5">
-              <div className="flex items-start gap-3.5">
+            <div className="card divide-y divide-[#1f1b16]/10 dark:divide-[#efe9de]/10">
+              <div className="p-5 flex items-start gap-3.5">
                 <div className="w-9 h-9 rounded-lg bg-[#efe9df] dark:bg-[#262421] text-[#5e554a] dark:text-[#aaa398] flex items-center justify-center shrink-0">
                   <FiMail className="w-4 h-4" />
                 </div>
-                <div>
+                <div className="min-w-0">
                   <p className="text-xs text-[#7b7266] dark:text-[#8a847a]">Email</p>
-                  <a href={`mailto:${SITE_CONTACT.email}`} className="text-sm font-medium text-[#1f1b16] dark:text-[#efe9de] hover:text-primary-600 break-all">
+                  <a href={`mailto:${SITE_CONTACT.email}`} className="text-sm font-medium text-[#1f1b16] dark:text-[#efe9de] hover:text-primary-600 dark:hover:text-primary-400 transition-colors break-all">
                     {SITE_CONTACT.email}
                   </a>
                 </div>
               </div>
 
-              <div className="flex items-start gap-3.5">
+              <div className="p-5 flex items-start gap-3.5">
                 <div className="w-9 h-9 rounded-lg bg-[#efe9df] dark:bg-[#262421] text-[#5e554a] dark:text-[#aaa398] flex items-center justify-center shrink-0">
                   <FiPhone className="w-4 h-4" />
                 </div>
-                <div>
+                <div className="min-w-0">
                   <p className="text-xs text-[#7b7266] dark:text-[#8a847a]">Phone</p>
-                  <a href={`tel:${SITE_CONTACT.phone}`} className="text-sm font-medium text-[#1f1b16] dark:text-[#efe9de] tabular-nums hover:text-primary-600">
+                  <a href={`tel:${SITE_CONTACT.phone}`} className="text-sm font-medium text-[#1f1b16] dark:text-[#efe9de] tabular-nums hover:text-primary-600 dark:hover:text-primary-400 transition-colors">
                     {SITE_CONTACT.phone}
                   </a>
                 </div>
               </div>
 
-              <div className="flex items-start gap-3.5">
+              <div className="p-5 flex items-start gap-3.5">
                 <div className="w-9 h-9 rounded-lg bg-[#efe9df] dark:bg-[#262421] text-[#5e554a] dark:text-[#aaa398] flex items-center justify-center shrink-0">
                   <FiMapPin className="w-4 h-4" />
                 </div>
-                <div>
+                <div className="min-w-0">
                   <p className="text-xs text-[#7b7266] dark:text-[#8a847a]">Office address</p>
                   <p className="text-sm text-[#1f1b16] dark:text-[#efe9de] leading-relaxed">
                     {SITE_CONTACT.address}
@@ -120,11 +117,11 @@ const Contact = () => {
                 </div>
               </div>
 
-              <div className="flex items-start gap-3.5">
+              <div className="p-5 flex items-start gap-3.5">
                 <div className="w-9 h-9 rounded-lg bg-[#efe9df] dark:bg-[#262421] text-[#5e554a] dark:text-[#aaa398] flex items-center justify-center shrink-0">
                   <FiClock className="w-4 h-4" />
                 </div>
-                <div>
+                <div className="min-w-0">
                   <p className="text-xs text-[#7b7266] dark:text-[#8a847a]">Support hours</p>
                   <p className="text-sm text-[#1f1b16] dark:text-[#efe9de]">{SITE_CONTACT.supportHours}</p>
                 </div>
@@ -225,7 +222,7 @@ const Contact = () => {
                     value={form.message}
                     onChange={e => setForm({ ...form, message: e.target.value })}
                     placeholder="Share stay dates, property name, or how we can help"
-                    className="input-field resize-none"
+                    className="input-field resize-y min-h-[128px]"
                   />
                 </div>
 

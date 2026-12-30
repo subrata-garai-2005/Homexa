@@ -4,7 +4,7 @@ const TiltCard3D = ({
   roundedClass = 'rounded-xl'
 }) => {
   return (
-    <div className={`relative h-full ${roundedClass} ${className}`}>
+    <div className={`relative ${roundedClass} ${className}`}>
       {children}
     </div>
   );
