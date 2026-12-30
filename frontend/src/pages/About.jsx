@@ -3,7 +3,7 @@ import { LOCAL_MEDIA, handleImageFallback } from '../utils/media';
 import SeoHead from '../components/seo/SeoHead';
 import TiltCard3D from '../components/ui/TiltCard3D';
 import { getSiteOrigin } from '../utils/seo';
-import { FiArrowRight, FiCheck, FiCompass, FiShield, FiHome } from 'react-icons/fi';
+import { FiArrowRight, FiCompass, FiShield, FiHome } from 'react-icons/fi';
 
 const principles = [
   {
@@ -124,24 +124,6 @@ const About = () => {
               <p className="mt-2 text-sm text-[#5e554a] dark:text-[#aaa398] leading-relaxed">{item.desc}</p>
             </div>
           ))}
-        </div>
-
-        <div className="mt-12 card p-8 flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
-          <div className="space-y-2">
-            <h3 className="font-display text-xl font-medium text-[#1f1b16] dark:text-[#efe9de]">
-              Regional coverage across India
-            </h3>
-            <div className="flex flex-wrap gap-x-6 gap-y-2 text-sm text-[#5e554a] dark:text-[#aaa398]">
-              {['Goa & Konkan Coast', 'Jaipur & Udaipur Heritage', 'Manali & Shimla Cabins', 'Kerala Backwaters'].map((region) => (
-                <span key={region} className="inline-flex items-center gap-1.5">
-                  <FiCheck className="w-4 h-4 text-primary-500" /> {region}
-                </span>
-              ))}
-            </div>
-          </div>
-          <Link to="/services" className="btn-secondary shrink-0 text-sm">
-            Explore services &amp; pricing
-          </Link>
         </div>
       </section>
     </div>

@@ -1,5 +1,5 @@
 import { Link, useNavigate } from 'react-router-dom';
-import { FiHeart, FiStar, FiMapPin, FiChevronLeft, FiChevronRight, FiAward, FiZap } from 'react-icons/fi';
+import { FiHeart, FiStar, FiMapPin, FiChevronLeft, FiChevronRight } from 'react-icons/fi';
 import { useState, useRef } from 'react';
 import { useSelector, useDispatch } from 'react-redux';
 import { m } from 'motion/react';
@@ -80,7 +80,6 @@ const PropertyCard = ({ property, onWishlistToggle }) => {
 
   const rating = Number(property.rating?.average) || 4.8;
   const reviewCount = property.rating?.count || 0;
-  const isGuestFavourite = rating >= 4.8;
   const city = property.location?.city || 'India';
 
   return (
@@ -122,24 +121,6 @@ const PropertyCard = ({ property, onWishlistToggle }) => {
         </div>
 
         <div className="absolute inset-0 bg-gradient-to-t from-[#141311]/45 via-transparent to-[#141311]/10 pointer-events-none" />
-
-        {/* Top labels */}
-        <div className="absolute top-3 left-3 flex flex-wrap gap-1.5 pr-11">
-          {isGuestFavourite ? (
-            <span className="inline-flex items-center gap-1 px-2 py-1 rounded-md bg-[#fdfbf7]/95 dark:bg-[#1c1a18]/95 text-[11px] font-medium text-[#1f1b16] dark:text-[#efe9de] border border-[#1f1b16]/10 dark:border-[#efe9de]/10">
-              <FiAward className="w-3 h-3 text-amber-600 dark:text-amber-400" /> Guest favourite
-            </span>
-          ) : (
-            <span className="px-2 py-1 rounded-md bg-[#fdfbf7]/95 dark:bg-[#1c1a18]/95 text-[11px] font-medium text-[#1f1b16] dark:text-[#efe9de] capitalize border border-[#1f1b16]/10 dark:border-[#efe9de]/10">
-              {property.propertyType || 'Stay'}
-            </span>
-          )}
-          {property.instantBook && (
-            <span className="inline-flex items-center gap-1 px-2 py-1 rounded-md bg-[#161513]/90 text-[#efe9de] text-[11px] font-medium">
-              <FiZap className="w-3 h-3 text-amber-300" /> Instant
-            </span>
-          )}
-        </div>
 
         {/* Wishlist toggle */}
         <m.button
