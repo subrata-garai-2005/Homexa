@@ -7,6 +7,7 @@ import { sendWelcomeEmail } from '../utils/mailTemplates.js';
 import { uploadToImageKit, deleteFromImageKit } from '../config/imagekit.js';
 import { logger } from '../utils/logger.js';
 import { sendAlert } from '../utils/monitor.js';
+import { generateAccessToken } from '../middleware/auth.js';
 import {
   REFRESH_COOKIE_NAME,
   hashRefreshToken,
@@ -246,6 +247,7 @@ export const logout = async (req, res) => {
 
 export const logoutAll = async (req, res) => {
   try {
+    await User.updateOne({ _id: req.user._id }, { $inc: { tokenVersion: 1 } });
     await RefreshToken.updateMany(
       { user: req.user._id, revokedAt: null },
       { $set: { revokedAt: new Date(), revokedReason: 'logout_all' } }
@@ -258,11 +260,21 @@ export const logoutAll = async (req, res) => {
   }
 };
 
+const PUBLIC_APPROVED_PROPERTY_MATCH = {
+  isAvailable: true,
+  $or: [{ approvalStatus: 'approved' }, { approvalStatus: { $exists: false } }]
+};
+
 export const getProfile = async (req, res) => {
   try {
-    const user = await User.findById(req.user._id).select('-password').populate('wishlist');
+    const user = await User.findById(req.user._id)
+      .select('-password')
+      .populate({ path: 'wishlist', match: PUBLIC_APPROVED_PROPERTY_MATCH });
     if (!user) {
       return res.status(404).json({ success: false, message: 'User not found' });
+    }
+    if (Array.isArray(user.wishlist)) {
+      user.wishlist = user.wishlist.filter(Boolean);
     }
     res.json({ success: true, user: formatUserPayload(user) });
   } catch (error) {
@@ -397,6 +409,7 @@ export const changePassword = async (req, res) => {
     }
 
     user.password = newPassword;
+    user.tokenVersion = Number(user.tokenVersion || 0) + 1;
     await user.save();
 
     // Revoke other active refresh sessions while keeping the current cookie session if present
@@ -411,9 +424,12 @@ export const changePassword = async (req, res) => {
       { $set: { revokedAt: new Date(), revokedReason: 'password_changed' } }
     );
 
+    const accessToken = generateAccessToken(user._id, user.tokenVersion);
     res.json({
       success: true,
-      message: 'Password updated successfully'
+      message: 'Password updated successfully',
+      accessToken,
+      token: accessToken
     });
   } catch (error) {
     logger.error('Password change error', { errMessage: error.message });
@@ -443,12 +459,16 @@ export const toggleWishlist = async (req, res) => {
     if (index > -1) {
       user.wishlist.splice(index, 1);
     } else {
+      const isApproved = !propertyExists.approvalStatus || propertyExists.approvalStatus === 'approved';
+      if (!isApproved || propertyExists.isAvailable === false) {
+        return res.status(404).json({ success: false, message: 'Property not found' });
+      }
       user.wishlist.push(propertyId);
     }
     await user.save();
-    await user.populate('wishlist');
+    await user.populate({ path: 'wishlist', match: PUBLIC_APPROVED_PROPERTY_MATCH });
 
-    res.json({ success: true, wishlist: user.wishlist });
+    res.json({ success: true, wishlist: (user.wishlist || []).filter(Boolean) });
   } catch (error) {
     res.status(500).json({ success: false, message: 'Wishlist update failed' });
   }
@@ -492,12 +512,13 @@ export const getWishlist = async (req, res) => {
   try {
     const user = await User.findById(req.user._id).populate({
       path: 'wishlist',
+      match: PUBLIC_APPROVED_PROPERTY_MATCH,
       populate: { path: 'host', select: 'name avatar' }
     });
     if (!user) {
       return res.status(404).json({ success: false, message: 'User not found' });
     }
-    res.json({ success: true, wishlist: user.wishlist });
+    res.json({ success: true, wishlist: (user.wishlist || []).filter(Boolean) });
   } catch (error) {
     res.status(500).json({ success: false, message: 'Failed to fetch wishlist' });
   }

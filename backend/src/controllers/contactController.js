@@ -7,7 +7,15 @@ import { logger } from '../utils/logger.js';
 
 export const submitContactMessage = async (req, res) => {
   try {
-    const { name, email, phone, subject, message } = req.body || {};
+    const { name, email, phone, subject, message, website } = req.body || {};
+
+    // Silent honeypot drop for automated spam bots
+    if (typeof website === 'string' && website.trim()) {
+      return res.status(201).json({
+        success: true,
+        message: 'Message received. Our support team will respond within 24 hours.'
+      });
+    }
 
     if (!name || !email || !subject || !message) {
       return res.status(400).json({
@@ -49,10 +57,17 @@ export const submitContactMessage = async (req, res) => {
 
     logger.info('Contact message submitted', { contactId: entry._id, email: trimmedEmail });
 
-    const [notifyResult, replyResult] = await Promise.allSettled([
-      sendContactNotificationEmail(entry),
-      sendContactAutoReplyEmail(entry)
-    ]);
+    // Only auto-reply to an authenticated user's own verified account email to prevent third-party email-bombing
+    const shouldSendAutoReply = Boolean(
+      req.user?.email && String(req.user.email).trim().toLowerCase() === trimmedEmail
+    );
+
+    const emailTasks = [sendContactNotificationEmail(entry)];
+    if (shouldSendAutoReply) {
+      emailTasks.push(sendContactAutoReplyEmail(entry));
+    }
+
+    const [notifyResult, replyResult] = await Promise.allSettled(emailTasks);
 
     if (notifyResult.status === 'rejected' || notifyResult.value?.failed || notifyResult.value?.mocked) {
       logger.warn('Contact notification email not delivered', {
@@ -62,7 +77,7 @@ export const submitContactMessage = async (req, res) => {
       });
     }
 
-    if (replyResult.status === 'rejected' || replyResult.value?.failed) {
+    if (shouldSendAutoReply && (replyResult?.status === 'rejected' || replyResult?.value?.failed)) {
       logger.warn('Contact auto-reply email failed', {
         contactId: entry._id,
         errMessage: replyResult.reason?.message || replyResult.value?.error || null

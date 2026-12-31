@@ -15,12 +15,23 @@ export const setAccessToken = (token) => {
 
 export const getAccessToken = () => inMemoryAccessToken;
 
+export const sanitizeCachedUser = (user) => {
+  if (!user || typeof user !== 'object') return null;
+  return {
+    _id: user._id || null,
+    name: typeof user.name === 'string' ? user.name : '',
+    avatar: typeof user.avatar === 'string' ? user.avatar : '',
+    theme: user.theme === 'dark' || user.theme === 'light' ? user.theme : ''
+  };
+};
+
 export const clearAuthTokens = () => {
   inMemoryAccessToken = null;
   if (typeof localStorage !== 'undefined') {
     localStorage.removeItem('homely_token');
     localStorage.removeItem('homely_user');
     localStorage.removeItem('homely_has_session');
+    localStorage.removeItem('homexa_cached_properties_v1');
   }
 };
 
@@ -57,7 +68,7 @@ const isAuthControlRoute = (url = '') =>
   url.includes('/auth/logout');
 
 const isAuthEntryRoute = (url = '') =>
-  url.includes('/auth/login') || url.includes('/auth/register');
+  url.includes('/auth/login');
 
 const isIdempotentMethod = (method = 'get') => {
   const m = String(method).toLowerCase();
@@ -85,7 +96,8 @@ export const refreshAccessToken = async (httpClient = api) => {
       }
       setAccessToken(nextToken);
       if (typeof localStorage !== 'undefined' && res.data?.user) {
-        localStorage.setItem('homely_user', JSON.stringify(res.data.user));
+        const safeUser = sanitizeCachedUser(res.data.user);
+        if (safeUser) localStorage.setItem('homely_user', JSON.stringify(safeUser));
         localStorage.setItem('homely_has_session', '1');
       }
       if (storeInstance && res.data?.user) {
@@ -168,7 +180,7 @@ export const attachRecoveryInterceptors = (client, options = {}) => {
         error.message = 'Request timed out. The server may be waking up — please try again.';
       }
 
-      // 2. Safe retry / backoff for idempotent GET/HEAD/OPTIONS, plus auth login/register ONLY when upstream proxy hasn't booted yet
+      // 2. Safe retry / backoff for idempotent GET/HEAD/OPTIONS, plus auth login ONLY when upstream proxy hasn't booted yet
       const isTransientColdStart = !error?.response || status === 502 || status === 503 || status === 504;
       const isProxyWakeup429 = status === 429 && error?.response?.data?.code === 'RATE_LIMITED';
       const canRetryColdStart = isIdempotentMethod(config?.method) || (isProd && isAuthEntryRoute(config?.url || ''));

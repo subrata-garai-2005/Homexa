@@ -127,12 +127,33 @@ def fetch_json(url: str, headers: Optional[Dict[str, str]] = None) -> dict:
         return json.loads(resp.read().decode("utf-8"))
 
 
+class _HttpsOnlyRedirectHandler(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        if urllib.parse.urlparse(newurl).scheme != "https":
+            raise ValueError(f"Refusing non-HTTPS redirect target: {newurl}")
+        return super().redirect_request(req, fp, code, msg, headers, newurl)
+
+
+def _safe_child_path(base_dir: Path, *parts: str) -> Path:
+    base = base_dir.resolve()
+    for part in parts:
+        if not part or Path(part).is_absolute() or ".." in Path(part).parts:
+            raise ValueError(f"Unsafe path component in catalog: {part!r}")
+    candidate = base.joinpath(*parts).resolve()
+    try:
+        candidate.relative_to(base)
+    except ValueError as exc:
+        raise ValueError(f"Path escapes base directory: {candidate}") from exc
+    return candidate
+
+
 def download_bytes(url: str) -> bytes:
     parsed = urllib.parse.urlparse(url)
     if parsed.scheme != "https":
         raise ValueError(f"Refusing non-HTTPS download URL: {url}")
+    opener = urllib.request.build_opener(_HttpsOnlyRedirectHandler)
     req = urllib.request.Request(url, headers={"User-Agent": "HomexaImagePipeline/1.0"})
-    with urllib.request.urlopen(req, timeout=30) as resp:
+    with opener.open(req, timeout=30) as resp:
         content_type = (resp.headers.get("Content-Type") or "").lower()
         if "svg" in content_type or not content_type.startswith("image/"):
             raise ValueError(f"Rejected Content-Type {content_type!r} for {url}")
@@ -215,15 +236,15 @@ def process_local_dir(input_dir: Path, out_dir: Path, listings: List[dict]) -> N
             stem = Path(target_name).stem
             candidates = []
             for ext in raw_exts:
-                candidates.append(input_dir / category / slug / f"{stem}{ext}")
-                candidates.append(input_dir / f"{stem}{ext}")
+                candidates.append(_safe_child_path(input_dir, category, slug, f"{stem}{ext}"))
+                candidates.append(_safe_child_path(input_dir, f"{stem}{ext}"))
             source = next((c for c in candidates if c.is_file()), None)
             if not source:
                 print(f"[MISSING] {category}/{slug}/{target_name}")
                 missing += 1
                 continue
 
-            dest = out_dir / category / slug / target_name
+            dest = _safe_child_path(out_dir, category, slug, target_name)
             size_bytes, quality = encode_webp_target_size(source.read_bytes(), dest)
             processed += 1
             print(f"[OK] {dest.relative_to(out_dir)} ({size_bytes // 1024} KB, q={quality})")
@@ -265,7 +286,7 @@ def fetch_from_apis(out_dir: Path, listings: List[dict]) -> None:
         category = listing["category"]
         slug = listing["slug"]
         for photo in listing["photos"]:
-            dest = out_dir / category / slug / photo["fileName"]
+            dest = _safe_child_path(out_dir, category, slug, photo["fileName"])
             if dest.is_file() and dest.stat().st_size > 1024:
                 skipped += 1
                 continue

@@ -121,12 +121,12 @@ const corsOptions = {
 app.use(cors(corsOptions));
 app.options('*', cors(corsOptions));
 app.use(express.json({ 
-  limit: '10mb',
+  limit: '1mb',
   verify: (req, res, buf) => {
     req.rawBody = buf;
   }
 }));
-app.use(express.urlencoded({ extended: true, limit: '10mb' }));
+app.use(express.urlencoded({ extended: true, limit: '1mb' }));
 app.use(cookieParser());
 
 // Apply X-Robots-Tag: noindex, nofollow and gzip/brotli compression on API responses
@@ -153,15 +153,18 @@ app.use('/api', (req, res, next) => {
     const buf = Buffer.isBuffer(body) ? body : Buffer.from(String(body));
     if (buf.length < 1024) return origSend(body);
 
-    try {
-      const compressed = useBrotli ? zlib.brotliCompressSync(buf) : zlib.gzipSync(buf);
+    const compress = useBrotli ? zlib.brotliCompress : zlib.gzip;
+    compress(buf, (err, compressed) => {
+      if (res.headersSent) return;
+      if (err || !compressed) {
+        return origSend(body);
+      }
       res.setHeader('Content-Encoding', useBrotli ? 'br' : 'gzip');
       res.setHeader('Vary', 'Accept-Encoding');
       res.removeHeader('Content-Length');
       return origSend(compressed);
-    } catch {
-      return origSend(body);
-    }
+    });
+    return res;
   };
   next();
 });
@@ -259,7 +262,11 @@ if (fs.existsSync(frontendDistPath)) {
           const dbReady =
             mongoose.connection.readyState === 1 || (await ensureDBConnected().catch(() => false));
           if (dbReady) {
-            property = await Property.findOne({ _id: propId, isAvailable: true })
+            property = await Property.findOne({
+              _id: propId,
+              isAvailable: true,
+              $or: [{ approvalStatus: 'approved' }, { approvalStatus: { $exists: false } }]
+            })
               .select('_id title description price priceUnit propertyType location images rating')
               .lean();
           }

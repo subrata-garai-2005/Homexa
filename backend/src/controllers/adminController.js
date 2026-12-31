@@ -4,11 +4,12 @@ import Booking from '../models/Booking.js';
 import ContactMessage from '../models/ContactMessage.js';
 import RefreshToken from '../models/RefreshToken.js';
 import { escapeRegex } from '../services/propertyService.js';
+import { deleteFromImageKit } from '../config/imagekit.js';
 import { logger } from '../utils/logger.js';
 
 const escapeCsvCell = (val) => {
   let str = String(val ?? '').replace(/\r?\n/g, ' ');
-  if (/^[=+\-@\t\r]/.test(str)) {
+  if (/^\s*[=+\-@\t\r]/.test(str)) {
     str = `'${str}`;
   }
   if (str.includes(',') || str.includes('"')) {
@@ -168,18 +169,29 @@ export const updateUserRole = async (req, res) => {
       return res.status(404).json({ success: false, message: 'User not found' });
     }
 
+    const previousRole = user.role;
     user.role = role;
     user.isHost = role === 'admin';
     if (role === 'guest') {
       user.hostVerified = false;
       user.hostVerifiedAt = null;
       user.hostVerifiedBy = null;
+      if (previousRole === 'admin') {
+        user.tokenVersion = Number(user.tokenVersion || 0) + 1;
+      }
     } else if (role === 'admin') {
       user.hostVerified = true;
       user.hostVerifiedAt = new Date();
       user.hostVerifiedBy = req.user._id;
     }
     await user.save();
+
+    if (role === 'guest' && previousRole === 'admin') {
+      await RefreshToken.updateMany(
+        { user: user._id, revokedAt: null },
+        { $set: { revokedAt: new Date(), revokedReason: 'role_demoted' } }
+      );
+    }
 
     res.json({ success: true, message: 'User role updated', user });
   } catch (error) {
@@ -244,6 +256,9 @@ export const toggleBlockUser = async (req, res) => {
     }
 
     user.isBlocked = isBlocked;
+    if (isBlocked) {
+      user.tokenVersion = Number(user.tokenVersion || 0) + 1;
+    }
     await user.save();
 
     if (isBlocked) {
@@ -272,16 +287,21 @@ export const deleteUser = async (req, res) => {
       return res.status(400).json({ success: false, message: 'You cannot delete your own account' });
     }
 
-    const user = await User.findById(id);
+    const user = await User.findById(id).select('+avatarFileId');
     if (!user) {
       return res.status(404).json({ success: false, message: 'User not found' });
     }
+    const avatarFileId = user.avatarFileId || '';
 
     await RefreshToken.updateMany(
       { user: user._id, revokedAt: null },
       { $set: { revokedAt: new Date(), revokedReason: 'account_deleted' } }
     );
     await user.deleteOne();
+
+    if (avatarFileId) {
+      await deleteFromImageKit(avatarFileId).catch(() => {});
+    }
 
     res.json({ success: true, message: 'User deleted successfully', deletedUserId: id });
   } catch (error) {
@@ -441,7 +461,11 @@ export const deleteAdminProperty = async (req, res) => {
       });
     }
 
+    const fileIds = (property.images || []).map((img) => img?.fileId).filter(Boolean);
     await property.deleteOne();
+    if (fileIds.length > 0) {
+      await Promise.allSettled(fileIds.map((fid) => deleteFromImageKit(fid)));
+    }
     res.json({ success: true, message: 'Property deleted', deletedPropertyId: id });
   } catch (error) {
     logger.error('Admin deleteProperty failed', { errMessage: error.message });

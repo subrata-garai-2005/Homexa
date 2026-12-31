@@ -10,8 +10,30 @@ const dotenv = (await import(pathToFileURL(path.join(ROOT, 'backend', 'node_modu
 dotenv.config({ path: path.join(ROOT, 'backend', '.env') });
 
 const API_BASE = (process.env.HOMEXA_API_BASE || 'https://homexa.subratadev.workers.dev').replace(/\/+$/, '');
+const parsedApiBase = new URL(API_BASE);
+const isLocalHttp =
+  parsedApiBase.protocol === 'http:' &&
+  (parsedApiBase.hostname === 'localhost' || parsedApiBase.hostname === '127.0.0.1');
+if (parsedApiBase.protocol !== 'https:' && !isLocalHttp) {
+  throw new Error(`Refusing non-HTTPS HOMEXA_API_BASE: ${API_BASE}`);
+}
+const REQUEST_TIMEOUT_MS = 30000;
 const STAGING_DIR = path.resolve(process.argv[2] || path.join(ROOT, 'staging', 'stays'));
 const CATALOG_PATH = path.join(ROOT, 'scripts', 'property-image-catalog.json');
+
+const resolveInsideDir = (baseDir, ...parts) => {
+  const base = path.resolve(baseDir);
+  for (const part of parts) {
+    if (!part || typeof part !== 'string' || path.isAbsolute(part) || part.split(/[\\/]+/).includes('..')) {
+      throw new Error(`Unsafe catalog path segment: ${String(part)}`);
+    }
+  }
+  const target = path.resolve(base, ...parts);
+  if (target !== base && !target.startsWith(`${base}${path.sep}`)) {
+    throw new Error(`Catalog path escapes staging directory: ${target}`);
+  }
+  return target;
+};
 
 const loginAsAdminHost = async () => {
   const email = String(process.env.ADMIN_EMAIL || '').trim();
@@ -22,7 +44,8 @@ const loginAsAdminHost = async () => {
   const res = await fetch(`${API_BASE}/api/auth/login`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ email, password })
+    body: JSON.stringify({ email, password }),
+    signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS)
   });
   const data = await res.json().catch(() => ({}));
   if (!res.ok || !data.accessToken) {
@@ -36,7 +59,8 @@ const fetchExistingTitles = async (token) => {
   let page = 1;
   while (page <= 10) {
     const res = await fetch(`${API_BASE}/api/properties?limit=50&page=${page}`, {
-      headers: { Authorization: `Bearer ${token}` }
+      headers: { Authorization: `Bearer ${token}` },
+      signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS)
     });
     const data = await res.json().catch(() => ({}));
     if (!res.ok || !Array.isArray(data.properties)) break;
@@ -68,7 +92,7 @@ const main = async () => {
 
     const files = [];
     for (const photo of listing.photos) {
-      const fp = path.join(STAGING_DIR, listing.category, listing.slug, photo.fileName);
+      const fp = resolveInsideDir(STAGING_DIR, listing.category, listing.slug, photo.fileName);
       if (!fs.existsSync(fp)) {
         console.warn(`[MISSING] ${listing.category}/${listing.slug}/${photo.fileName}`);
         continue;
@@ -108,7 +132,8 @@ const main = async () => {
     const res = await fetch(`${API_BASE}/api/properties`, {
       method: 'POST',
       headers: { Authorization: `Bearer ${token}` },
-      body: formData
+      body: formData,
+      signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS)
     });
     const data = await res.json().catch(() => ({}));
     if (!res.ok || !data.success) {
@@ -127,7 +152,9 @@ const main = async () => {
   console.log('\nLive filter-bar verification:');
   const categories = ['apartment', 'house', 'villa', 'cabin', 'beachfront', 'luxury', 'unique'];
   for (const cat of categories) {
-    const res = await fetch(`${API_BASE}/api/properties?propertyType=${cat}&limit=50`);
+    const res = await fetch(`${API_BASE}/api/properties?propertyType=${cat}&limit=50`, {
+      signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS)
+    });
     const data = await res.json().catch(() => ({}));
     const list = Array.isArray(data.properties) ? data.properties : [];
     const totalImages = list.reduce((sum, p) => sum + (p.images?.length || 0), 0);

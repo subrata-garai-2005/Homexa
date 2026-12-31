@@ -1,6 +1,7 @@
 import crypto from 'crypto';
 import RefreshToken from '../models/RefreshToken.js';
 import { generateAccessToken, ACCESS_TOKEN_EXPIRE } from '../middleware/auth.js';
+import { getClientIp } from '../middleware/rateLimiter.js';
 
 export const REFRESH_COOKIE_NAME = 'homexa_refresh';
 
@@ -72,7 +73,7 @@ export const formatUserPayload = (user) => ({
 });
 
 export const issueSession = async ({ user, req, res, familyId = crypto.randomUUID() }) => {
-  const accessToken = generateAccessToken(user._id);
+  const accessToken = generateAccessToken(user._id, user.tokenVersion);
   const rawRefresh = crypto.randomBytes(48).toString('hex');
   const tokenHash = hashRefreshToken(rawRefresh);
   const expiresAt = new Date(Date.now() + getRefreshTtlDays() * 24 * 60 * 60 * 1000);
@@ -82,7 +83,7 @@ export const issueSession = async ({ user, req, res, familyId = crypto.randomUUI
     tokenHash,
     familyId,
     expiresAt,
-    createdByIp: req.headers['x-homexa-client-ip'] || req.ip || '',
+    createdByIp: getClientIp(req) || '',
     userAgent: String(req.headers['user-agent'] || '').slice(0, 250)
   });
 

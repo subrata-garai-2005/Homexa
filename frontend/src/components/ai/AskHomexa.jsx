@@ -418,12 +418,20 @@ const AskHomexa = () => {
       return;
     }
 
-    if (action.link) {
+    if (action.link && typeof action.link === 'string') {
+      const target = action.link.trim();
       setIsOpen(false);
-      if (action.link.startsWith('http')) {
-        window.open(action.link, '_blank');
-      } else {
-        navigate(action.link);
+      if (target.startsWith('/') && !target.startsWith('//')) {
+        navigate(target);
+        return;
+      }
+      try {
+        const parsed = new URL(target, window.location.origin);
+        if (parsed.protocol === 'https:' && parsed.origin === window.location.origin) {
+          window.open(parsed.toString(), '_blank', 'noopener,noreferrer');
+        }
+      } catch {
+        // Ignore malformed or disallowed action links
       }
     }
   };
@@ -1020,7 +1028,7 @@ const AskHomexa = () => {
                     <div className="pt-2 space-y-2">
                       <button
                         type="button"
-                        onClick={() => handleActionClick({ link: `/properties?city=${currentPlan.destination}` })}
+                        onClick={() => handleActionClick({ link: `/properties?city=${encodeURIComponent(currentPlan.destination || '')}` })}
                         className="w-full py-2.5 px-4 rounded-lg text-white font-medium text-xs bg-primary-500 hover:bg-primary-600 transition-colors flex items-center justify-center gap-2 cursor-pointer"
                       >
                         <FiCompass className="w-3.5 h-3.5" />

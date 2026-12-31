@@ -1,4 +1,5 @@
 import { SITE_CONTACT_INFO } from './siteSeoConfig.js';
+import { isTrustedWorkerProxy } from '../middleware/rateLimiter.js';
 
 export const DEFAULT_SITE_URL = 'https://homexa-bqs.pages.dev';
 export const DEFAULT_HOME_TITLE = 'Homexa - Vacation Rentals and Verified Stays in India';
@@ -43,24 +44,57 @@ export const STATIC_INDEXABLE_PATHS = [
 export const isNoindexPath = (pathname = '/') =>
   NOINDEX_PREFIXES.some((prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`));
 
+const HOSTNAME_PORT_RE = /^[a-z0-9.-]+(:\d{1,5})?$/i;
+
+const getAllowedSeoHosts = () => {
+  const hosts = new Set();
+  const addUrlHost = (raw) => {
+    const val = String(raw || '').trim();
+    if (!val) return;
+    try {
+      const parsed = new URL(val.includes('://') ? val : `https://${val}`);
+      if (parsed.host) hosts.add(parsed.host.toLowerCase());
+    } catch {}
+  };
+  addUrlHost(DEFAULT_SITE_URL);
+  addUrlHost(process.env.FRONTEND_URL);
+  for (const origin of String(process.env.ALLOWED_ORIGINS || '').split(',')) {
+    addUrlHost(origin);
+  }
+  for (const h of String(process.env.ALLOWED_SEO_HOSTS || '').split(',')) {
+    addUrlHost(h);
+  }
+  return hosts;
+};
+
 export const getSiteUrl = (req) => {
   const configured = (process.env.FRONTEND_URL || '').trim().replace(/\/+$/, '');
   const hasPublicConfigured =
     configured && !/^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/i.test(configured);
 
   if (req) {
+    const rawProto = String(req.get?.('x-forwarded-proto') || req.protocol || 'https').split(',')[0].trim().toLowerCase();
+    const proto = rawProto === 'http' ? 'http' : 'https';
     const rawForwardedHost = req.get?.('x-forwarded-host');
-    const forwardedHost = rawForwardedHost ? String(rawForwardedHost).split(',')[0].trim() : '';
-    const proto = (req.get?.('x-forwarded-proto') || req.protocol || 'https').split(',')[0].trim();
+    const forwardedHost = rawForwardedHost ? String(rawForwardedHost).split(',')[0].trim().toLowerCase() : '';
+    const allowedHosts = getAllowedSeoHosts();
 
-    if (forwardedHost && !/^(localhost|127\.0\.0\.1)(:\d+)?$/i.test(forwardedHost) && !/\.onrender\.com$/i.test(forwardedHost)) {
+    if (
+      forwardedHost &&
+      HOSTNAME_PORT_RE.test(forwardedHost) &&
+      !/^(localhost|127\.0\.0\.1)(:\d+)?$/i.test(forwardedHost) &&
+      !/\.onrender\.com$/i.test(forwardedHost) &&
+      isTrustedWorkerProxy(req) &&
+      allowedHosts.has(forwardedHost)
+    ) {
       return `${proto}://${forwardedHost}`.replace(/\/+$/, '');
     }
     if (hasPublicConfigured) {
       return configured;
     }
-    const host = req.get?.('host');
-    if (host) {
+    const rawHost = req.get?.('host');
+    const host = rawHost ? String(rawHost).trim().toLowerCase() : '';
+    if (host && HOSTNAME_PORT_RE.test(host) && (allowedHosts.has(host) || /^(localhost|127\.0\.0\.1)(:\d+)?$/i.test(host))) {
       return `${proto}://${host}`.replace(/\/+$/, '');
     }
   }

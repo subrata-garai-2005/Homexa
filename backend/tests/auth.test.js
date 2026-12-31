@@ -68,6 +68,7 @@ const setupInMemoryAuthModels = () => {
   const origUserFindOne = User.findOne;
   const origUserFindById = User.findById;
   const origUserCreate = User.create;
+  const origUserUpdateOne = User.updateOne;
   const origTokenCreate = RefreshToken.create;
   const origTokenFindOne = RefreshToken.findOne;
   const origTokenUpdateOne = RefreshToken.updateOne;
@@ -115,6 +116,15 @@ const setupInMemoryAuthModels = () => {
     };
   };
 
+  User.updateOne = async (filter, update) => {
+    const target = users.get(String(filter._id));
+    if (target && update?.$inc?.tokenVersion) {
+      target.tokenVersion = Number(target.tokenVersion || 0) + Number(update.$inc.tokenVersion);
+      return { modifiedCount: 1 };
+    }
+    return { modifiedCount: 0 };
+  };
+
   RefreshToken.create = async (doc) => {
     const stored = makeTokenDoc({ ...doc, revokedAt: null, revokedReason: null, replacedByHash: null });
     tokens.set(stored.tokenHash, stored);
@@ -155,6 +165,7 @@ const setupInMemoryAuthModels = () => {
       User.findOne = origUserFindOne;
       User.findById = origUserFindById;
       User.create = origUserCreate;
+      User.updateOne = origUserUpdateOne;
       RefreshToken.create = origTokenCreate;
       RefreshToken.findOne = origTokenFindOne;
       RefreshToken.updateOne = origTokenUpdateOne;

@@ -1,5 +1,24 @@
+import crypto from 'crypto';
 import mongoose from 'mongoose';
 import bcrypt from 'bcryptjs';
+
+export const encryptAccountNumber = (plaintext) => {
+  const raw = String(plaintext || '').trim();
+  if (!raw || raw.startsWith('enc:v1:')) return raw;
+  const secret = String(process.env.PAYOUT_ENCRYPTION_KEY || process.env.JWT_SECRET || '').trim();
+  if (!secret) {
+    if (process.env.NODE_ENV === 'production') {
+      throw new Error('PAYOUT_ENCRYPTION_KEY or JWT_SECRET is required to encrypt bank account numbers');
+    }
+    return raw;
+  }
+  const key = crypto.createHash('sha256').update(secret).digest();
+  const iv = crypto.randomBytes(12);
+  const cipher = crypto.createCipheriv('aes-256-gcm', key, iv);
+  const encrypted = Buffer.concat([cipher.update(raw, 'utf8'), cipher.final()]);
+  const tag = cipher.getAuthTag();
+  return `enc:v1:${iv.toString('base64')}:${tag.toString('base64')}:${encrypted.toString('base64')}`;
+};
 
 const userSchema = new mongoose.Schema({
   name: {
@@ -53,6 +72,10 @@ const userSchema = new mongoose.Schema({
     type: Boolean,
     default: false
   },
+  tokenVersion: {
+    type: Number,
+    default: 0
+  },
   hostVerified: {
     type: Boolean,
     default: false
@@ -71,7 +94,7 @@ const userSchema = new mongoose.Schema({
     accountHolderName: { type: String, trim: true, maxlength: 80, default: '' },
     bankName: { type: String, trim: true, maxlength: 80, default: '' },
     accountNumberLast4: { type: String, trim: true, maxlength: 4, default: '' },
-    accountNumber: { type: String, trim: true, maxlength: 24, default: '', select: false },
+    accountNumber: { type: String, trim: true, maxlength: 256, default: '', select: false },
     ifscCode: { type: String, trim: true, uppercase: true, maxlength: 11, default: '' },
     upiId: { type: String, trim: true, maxlength: 80, default: '' },
     updatedAt: { type: Date, default: null }
@@ -95,10 +118,17 @@ const userSchema = new mongoose.Schema({
 });
 
 userSchema.pre('save', async function(next) {
-  if (!this.isModified('password')) return next();
-  const salt = await bcrypt.genSalt(12);
-  this.password = await bcrypt.hash(this.password, salt);
-  next();
+  try {
+    if (this.isModified('payoutDetails.accountNumber') && this.payoutDetails?.accountNumber) {
+      this.payoutDetails.accountNumber = encryptAccountNumber(this.payoutDetails.accountNumber);
+    }
+    if (!this.isModified('password')) return next();
+    const salt = await bcrypt.genSalt(12);
+    this.password = await bcrypt.hash(this.password, salt);
+    next();
+  } catch (err) {
+    next(err);
+  }
 });
 
 userSchema.methods.comparePassword = async function(candidatePassword) {

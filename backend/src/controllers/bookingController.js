@@ -67,7 +67,7 @@ export const getBookedDates = async (req, res) => {
     await expireStalePendingBookings(propertyId);
 
     const today = new Date();
-    today.setHours(0, 0, 0, 0);
+    today.setUTCHours(0, 0, 0, 0);
 
     const bookings = await Booking.find({
       property: propertyId,
@@ -155,7 +155,7 @@ export const createBooking = async (req, res) => {
       return res.status(400).json({ success: false, message: `Maximum ${property.maxGuests} guests allowed` });
     }
 
-    const pricing = calculatePricing(property.price, checkIn, checkOut, property.priceUnit);
+    const pricing = calculatePricing(property.price, start, end, property.priceUnit);
 
     const booking = await Booking.create({
       property: propertyId,
@@ -290,8 +290,8 @@ export const updateBookingStatus = async (req, res) => {
       }
       booking.status = 'completed';
     } else if (status === 'cancelled') {
-      if (booking.status === 'cancelled') {
-        return res.status(400).json({ success: false, message: 'Booking is already cancelled' });
+      if (booking.status === 'cancelled' || booking.status === 'rejected') {
+        return res.status(400).json({ success: false, message: `Booking is already ${booking.status}` });
       }
       if (booking.status === 'completed') {
         return res.status(400).json({ success: false, message: 'Cannot cancel a completed stay' });
@@ -301,11 +301,14 @@ export const updateBookingStatus = async (req, res) => {
       }
 
       const refundAmount = computeRefundAmount(booking, { isHost, isAdmin });
+      const reason = typeof req.body?.reason === 'string' && req.body.reason.trim()
+        ? req.body.reason.trim().slice(0, 500)
+        : (isHost ? 'Cancelled by host' : 'Cancelled by user');
       booking.status = 'cancelled';
       booking.cancellation = {
         cancelledAt: new Date(),
         cancelledBy: req.user._id,
-        reason: req.body.reason || (isHost ? 'Cancelled by host' : 'Cancelled by user'),
+        reason,
         refundAmount
       };
       if (booking.payment?.status === 'paid') {
@@ -490,7 +493,9 @@ export const cancelBooking = async (req, res) => {
     }
 
     const refundAmount = computeRefundAmount(booking, { isHost, isAdmin });
-    const reason = req.body?.reason || (isHost ? 'Cancelled by host' : 'Cancelled by user');
+    const reason = typeof req.body?.reason === 'string' && req.body.reason.trim()
+      ? req.body.reason.trim().slice(0, 500)
+      : (isHost ? 'Cancelled by host' : 'Cancelled by user');
 
     booking.status = 'cancelled';
     booking.cancellation = {

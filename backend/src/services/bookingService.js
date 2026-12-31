@@ -1,10 +1,11 @@
 import Booking from '../models/Booking.js';
+import { normalizeToUtcMidnight } from '../validators/bookingValidator.js';
 
 export const calculatePricing = (rate, checkIn, checkOut, priceUnit = 'night') => {
-  const start = new Date(checkIn);
-  const end = new Date(checkOut);
+  const start = normalizeToUtcMidnight(checkIn) || new Date(checkIn);
+  const end = normalizeToUtcMidnight(checkOut) || new Date(checkOut);
   const diffMs = end.getTime() - start.getTime();
-  const nights = Math.max(1, Math.ceil(diffMs / (1000 * 60 * 60 * 24)));
+  const nights = Math.max(1, Math.round(diffMs / (1000 * 60 * 60 * 24)));
 
   let subtotal = 0;
   if (priceUnit === 'month') {

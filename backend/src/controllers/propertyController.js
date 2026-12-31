@@ -411,19 +411,29 @@ export const getHostProperties = async (req, res) => {
 
 export const createPropertyReview = async (req, res) => {
   try {
-    const { rating, comment } = req.body;
+    const { rating, comment } = req.body || {};
     const propertyId = req.params.id;
+    const numericRating = Number(rating);
 
-    if (!rating || rating < 1 || rating > 5) {
+    if (!Number.isFinite(numericRating) || numericRating < 1 || numericRating > 5) {
       return res.status(400).json({ success: false, message: 'Please provide a rating between 1 and 5' });
     }
 
-    if (!comment || !comment.trim()) {
+    if (typeof comment !== 'string' || !comment.trim()) {
       return res.status(400).json({ success: false, message: 'Please provide a review comment' });
+    }
+
+    const cleanComment = comment.trim();
+    if (cleanComment.length > 2000) {
+      return res.status(400).json({ success: false, message: 'Review comment cannot exceed 2000 characters' });
     }
 
     const property = await Property.findById(propertyId);
     if (!property) {
+      return res.status(404).json({ success: false, message: 'Property not found' });
+    }
+
+    if (property.approvalStatus && property.approvalStatus !== 'approved') {
       return res.status(404).json({ success: false, message: 'Property not found' });
     }
 
@@ -435,14 +445,14 @@ export const createPropertyReview = async (req, res) => {
     );
 
     if (existingIndex !== -1) {
-      property.reviews[existingIndex].rating = Number(rating);
-      property.reviews[existingIndex].comment = comment.trim();
+      property.reviews[existingIndex].rating = numericRating;
+      property.reviews[existingIndex].comment = cleanComment;
       property.reviews[existingIndex].createdAt = new Date();
     } else {
       property.reviews.push({
         user: req.user._id,
-        rating: Number(rating),
-        comment: comment.trim(),
+        rating: numericRating,
+        comment: cleanComment,
         createdAt: new Date()
       });
     }
@@ -457,11 +467,6 @@ export const createPropertyReview = async (req, res) => {
       average: avgRating,
       count: totalReviews
     };
-
-    if (req.user.role !== 'admin' && property.approvalStatus === 'rejected') {
-      property.approvalStatus = 'pending';
-      property.rejectionReason = '';
-    }
 
     await property.save();
 
@@ -489,6 +494,10 @@ export const deletePropertyReview = async (req, res) => {
       return res.status(404).json({ success: false, message: 'Property not found' });
     }
 
+    if (property.approvalStatus && property.approvalStatus !== 'approved' && req.user.role !== 'admin') {
+      return res.status(404).json({ success: false, message: 'Property not found' });
+    }
+
     const reviewIndex = property.reviews.findIndex(r => 
       r._id?.toString() === reviewId
     );
@@ -498,7 +507,8 @@ export const deletePropertyReview = async (req, res) => {
     }
 
     const review = property.reviews[reviewIndex];
-    if (review.user && review.user.toString() !== req.user._id.toString() && req.user.role !== 'admin') {
+    const isOwner = Boolean(review.user && review.user.toString() === req.user._id.toString());
+    if (!isOwner && req.user.role !== 'admin') {
       return res.status(403).json({ success: false, message: 'Not authorized to delete this review' });
     }
 
@@ -514,11 +524,6 @@ export const deletePropertyReview = async (req, res) => {
       average: avgRating,
       count: totalReviews
     };
-
-    if (req.user.role !== 'admin' && property.approvalStatus === 'rejected') {
-      property.approvalStatus = 'pending';
-      property.rejectionReason = '';
-    }
 
     await property.save();
 
@@ -546,6 +551,10 @@ export const toggleReviewHelpful = async (req, res) => {
       return res.status(404).json({ success: false, message: 'Property not found' });
     }
 
+    if (property.approvalStatus && property.approvalStatus !== 'approved') {
+      return res.status(404).json({ success: false, message: 'Property not found' });
+    }
+
     const review = property.reviews.id(reviewId) || property.reviews.find(r => r._id?.toString() === reviewId);
     if (!review) {
       return res.status(404).json({ success: false, message: 'Review not found' });
@@ -562,11 +571,6 @@ export const toggleReviewHelpful = async (req, res) => {
       review.likes.splice(existingIndex, 1);
     } else {
       review.likes.push(req.user._id);
-    }
-
-    if (req.user.role !== 'admin' && property.approvalStatus === 'rejected') {
-      property.approvalStatus = 'pending';
-      property.rejectionReason = '';
     }
 
     await property.save();

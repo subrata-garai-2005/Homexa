@@ -48,8 +48,11 @@ export const createRazorpayOrder = async (req, res) => {
     if (!booking.payment) booking.payment = {};
 
     // 1. Booking Status Guard
-    if (booking.status === 'cancelled') {
-      return res.status(409).json({ success: false, message: 'This booking has been cancelled and cannot be paid' });
+    if (['cancelled', 'rejected', 'completed'].includes(booking.status)) {
+      return res.status(409).json({
+        success: false,
+        message: `This booking is ${booking.status} and cannot be paid`
+      });
     }
     if (booking.status === 'confirmed' || booking.payment.status === 'paid') {
       return res.status(400).json({ success: false, message: 'This booking is already paid and confirmed' });
@@ -218,8 +221,17 @@ export const verifyPayment = async (req, res) => {
     }
 
     // 3. Status checks
-    if (booking.status === 'cancelled') {
-      return res.status(409).json({ success: false, message: 'Cannot verify payment for a cancelled booking' });
+    if (['cancelled', 'rejected'].includes(booking.status)) {
+      return res.status(409).json({
+        success: false,
+        message: `Cannot verify payment for a ${booking.status} booking`
+      });
+    }
+    if (booking.status === 'completed' && booking.payment?.status !== 'paid') {
+      return res.status(409).json({
+        success: false,
+        message: 'Cannot verify payment for a completed booking'
+      });
     }
 
     if (booking.payment?.status === 'paid') {
@@ -294,17 +306,14 @@ export const handleRazorpayWebhook = async (req, res) => {
     const signature = req.headers['x-razorpay-signature'];
     const secret = String(process.env.RAZORPAY_WEBHOOK_SECRET || '').trim();
 
-    if (!secret && !isMockPaymentsAllowed()) {
-      console.error('⚠️ Razorpay Webhook Error: RAZORPAY_WEBHOOK_SECRET is not configured!');
-      return res.status(500).json({ success: false, message: 'Webhook secret is not configured on server' });
-    }
-
-    const effectiveSecret = secret || 'homexa_dev_secret';
-
     // Only internal simulateWebhook sets req._isSimulatedWebhook (never trust req.body flags!)
     const isMock = isMockPaymentsAllowed() && req._isSimulatedWebhook === true;
 
     if (!isMock) {
+      if (!secret) {
+        console.error('⚠️ Razorpay Webhook Error: RAZORPAY_WEBHOOK_SECRET is not configured!');
+        return res.status(500).json({ success: false, message: 'Webhook secret is not configured on server' });
+      }
       // MUST use the original raw bytes — JSON.stringify re-serializes and can produce a different string,
       // causing HMAC mismatch. Reject the webhook if rawBody is unavailable.
       if (!req.rawBody && !isMockPaymentsAllowed()) {
@@ -313,7 +322,7 @@ export const handleRazorpayWebhook = async (req, res) => {
       }
       const rawPayload = req.rawBody ? req.rawBody.toString('utf8') : JSON.stringify(req.body);
       const expectedSignature = crypto
-        .createHmac('sha256', effectiveSecret)
+        .createHmac('sha256', secret)
         .update(rawPayload)
         .digest('hex');
 
@@ -401,19 +410,22 @@ export const handleRazorpayWebhook = async (req, res) => {
             return res.status(400).json({ success: false, message: 'Payment amount mismatch' });
           }
 
-          if (booking.status === 'cancelled') {
-            // Do not resurrect a cancelled booking; queue/initiate refund and acknowledge webhook
+          if (
+            ['cancelled', 'rejected'].includes(booking.status) ||
+            (booking.status === 'completed' && booking.payment.status !== 'paid')
+          ) {
+            // Do not resurrect/reopen a cancelled, rejected, or unpaid completed booking; queue/initiate refund and acknowledge webhook
             if (paymentId) booking.payment.razorpayPaymentId = paymentId;
             booking.payment.webhookVerified = true;
             booking.payment.webhookReceivedAt = new Date();
             if (booking.payment.status !== 'refunded') {
               await initiateRazorpayRefund(booking, {
                 amount: booking.pricing?.totalAmount || 0,
-                reason: 'Late payment capture on cancelled booking'
+                reason: `Late payment capture on ${booking.status} booking`
               });
             }
             await booking.save();
-            log.error = 'Booking was already cancelled; refund initiated/queued';
+            log.error = `Booking was already ${booking.status}; refund initiated/queued`;
             break;
           }
 
@@ -667,7 +679,11 @@ export const getWebhookAuditLogs = async (req, res) => {
       return res.status(403).json({ success: false, message: 'Not authorized to view webhook audit logs for this booking' });
     }
 
-    const logs = await PaymentWebhookLog.find({ bookingId })
+    let query = PaymentWebhookLog.find({ bookingId });
+    if (req.user.role !== 'admin' && typeof query?.select === 'function') {
+      query = query.select('eventId event orderId paymentId bookingId status signatureVerified error processedAt createdAt');
+    }
+    const logs = await query
       .sort({ createdAt: -1 })
       .limit(10);
 

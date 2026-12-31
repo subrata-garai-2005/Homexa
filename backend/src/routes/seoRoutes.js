@@ -80,7 +80,10 @@ router.get('/sitemap.xml', async (req, res) => {
       mongoose.connection.readyState === 1 || (await ensureDBConnected().catch(() => false));
 
     if (isConnected) {
-      properties = await Property.find({ isAvailable: true })
+      properties = await Property.find({
+        isAvailable: true,
+        $or: [{ approvalStatus: 'approved' }, { approvalStatus: { $exists: false } }]
+      })
         .select('_id images updatedAt createdAt')
         .sort({ updatedAt: -1 })
         .limit(45000)
@@ -134,7 +137,11 @@ router.get('/api/seo/property/:id', validateObjectId('id'), async (req, res) => 
         return res.status(503).json({ success: false, message: 'Database unavailable' });
       }
     }
-    const property = await Property.findOne({ _id: req.params.id, isAvailable: true })
+    const property = await Property.findOne({
+      _id: req.params.id,
+      isAvailable: true,
+      $or: [{ approvalStatus: 'approved' }, { approvalStatus: { $exists: false } }]
+    })
       .select('_id title description price priceUnit propertyType location images rating updatedAt')
       .lean();
 

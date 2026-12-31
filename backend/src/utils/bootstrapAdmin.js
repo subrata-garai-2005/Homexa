@@ -40,6 +40,16 @@ export const bootstrapAdmin = async ({
     return { status: 'created', email: user.email };
   }
 
+  // Security: never auto-promote a pre-existing non-admin account or unblock an account
+  // unless forcePasswordSync explicitly resets the password at the same time.
+  if ((user.role !== 'admin' || user.isBlocked) && !forcePasswordSync) {
+    logger.warn(
+      'Skipping automatic admin promotion/unblock: existing account requires explicit ADMIN_SYNC_PASSWORD=true or seedAdmin.js',
+      { email: user.email, role: user.role, isBlocked: Boolean(user.isBlocked) }
+    );
+    return { status: 'skipped', reason: 'existing_account_requires_password_sync', email: user.email };
+  }
+
   let changed = false;
   if (user.role !== 'admin') {
     user.role = 'admin';

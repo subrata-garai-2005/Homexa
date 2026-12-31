@@ -107,15 +107,26 @@ test('Express /robots.txt and /sitemap.xml emit valid SEO directives and live pr
     assert.match(sitemapRes.text, /<loc>https:\/\/homexa-bqs\.pages\.dev\/properties\/507f1f77bcf86cd799439011<\/loc>/);
     assert.match(sitemapRes.text, /<image:loc>https:\/\/ik\.imagekit\.io\/demo\/goa-villa\.webp<\/image:loc>/);
 
-    // X-Forwarded-Host from Worker overrides stale FRONTEND_URL
+    // X-Forwarded-Host from trusted Worker overrides stale FRONTEND_URL when host is allowlisted
     process.env.FRONTEND_URL = 'https://homexa.pages.dev';
-    const forwardedSitemapRes = await invokeExpress(app, {
-      url: '/sitemap.xml',
-      headers: { 'x-forwarded-host': 'homexa-bqs.pages.dev', 'x-forwarded-proto': 'https' }
-    });
-    assert.equal(forwardedSitemapRes.status, 200);
-    assert.match(forwardedSitemapRes.text, /<loc>https:\/\/homexa-bqs\.pages\.dev\/<\/loc>/);
-    assert.equal(forwardedSitemapRes.text.includes('https://homexa.pages.dev/'), false);
+    const prevProxySecret = process.env.PROXY_SECRET;
+    process.env.PROXY_SECRET = 'test-seo-worker-secret';
+    try {
+      const forwardedSitemapRes = await invokeExpress(app, {
+        url: '/sitemap.xml',
+        headers: {
+          'x-forwarded-host': 'homexa-bqs.pages.dev',
+          'x-forwarded-proto': 'https',
+          'x-homexa-proxy-secret': 'test-seo-worker-secret'
+        }
+      });
+      assert.equal(forwardedSitemapRes.status, 200);
+      assert.match(forwardedSitemapRes.text, /<loc>https:\/\/homexa-bqs\.pages\.dev\/<\/loc>/);
+      assert.equal(forwardedSitemapRes.text.includes('https://homexa.pages.dev/'), false);
+    } finally {
+      if (prevProxySecret === undefined) delete process.env.PROXY_SECRET;
+      else process.env.PROXY_SECRET = prevProxySecret;
+    }
   } finally {
     Property.find = origFind;
     if (origDescriptor) Object.defineProperty(mongoose.connection, 'readyState', origDescriptor);

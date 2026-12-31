@@ -88,7 +88,10 @@ export const validateRegisterPayload = ({ name, email, password, phone, role } =
 };
 
 export const validateLoginPayload = ({ email, password } = {}) => {
-  if (!email || !password) {
+  if (typeof email !== 'string' || typeof password !== 'string') {
+    return { valid: false, message: 'Email and password are required' };
+  }
+  if (!email.trim() || !password) {
     return { valid: false, message: 'Email and password are required' };
   }
 

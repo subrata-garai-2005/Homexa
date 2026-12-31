@@ -1,11 +1,12 @@
 import { createSlice, createAsyncThunk } from '@reduxjs/toolkit';
-import api, { setAccessToken, clearAuthTokens } from '../../api/axios.js';
+import api, { setAccessToken, clearAuthTokens, sanitizeCachedUser } from '../../api/axios.js';
 
 const persistSessionHint = (user) => {
   if (typeof localStorage === 'undefined') return;
   localStorage.removeItem('homely_token'); // Never persist tokens in localStorage
-  if (user) {
-    localStorage.setItem('homely_user', JSON.stringify(user));
+  const safeUser = sanitizeCachedUser(user);
+  if (safeUser) {
+    localStorage.setItem('homely_user', JSON.stringify(safeUser));
     localStorage.setItem('homely_has_session', '1');
   }
 };
@@ -128,6 +129,10 @@ export const changePassword = createAsyncThunk('auth/changePassword', async ({ c
     const res = await api.put('/auth/password', payload);
     if (res.data?.success === false) {
       return rejectWithValue(res.data?.message || 'Password update failed');
+    }
+    const nextToken = res.data?.accessToken || res.data?.token;
+    if (nextToken) {
+      setAccessToken(nextToken);
     }
     return res.data;
   } catch (err) {

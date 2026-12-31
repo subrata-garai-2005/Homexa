@@ -18,7 +18,7 @@ import {
 import { protect, authorizeHost } from '../middleware/auth.js';
 import { avatarUpload, validateUploadedImages } from '../middleware/upload.js';
 import { validateObjectId } from '../middleware/validateObjectId.js';
-import { authLimiter } from '../middleware/rateLimiter.js';
+import { authLimiter, passwordLimiter, refreshLimiter } from '../middleware/rateLimiter.js';
 
 const router = express.Router();
 
@@ -27,7 +27,7 @@ router.post('/register', authLimiter, register);
 router.post('/login', authLimiter, login);
 
 // Refresh token rotation & session revocation (uses HttpOnly cookie)
-router.post('/refresh', refreshSession);
+router.post('/refresh', refreshLimiter, refreshSession);
 router.post('/logout', logout);
 router.post('/logout-all', protect, logoutAll);
 
@@ -36,7 +36,7 @@ router.get('/me', protect, getMe);
 router.get('/profile', protect, getProfile);
 router.put('/profile', protect, updateProfile);
 router.post('/avatar', protect, avatarUpload.single('avatar'), validateUploadedImages, uploadAvatar);
-router.put('/password', protect, changePassword);
+router.put('/password', protect, passwordLimiter, changePassword);
 router.post('/become-host', protect, becomeHost);
 router.put('/payout-details', protect, authorizeHost, updatePayoutDetails);
 router.get('/wishlist', protect, getWishlist);

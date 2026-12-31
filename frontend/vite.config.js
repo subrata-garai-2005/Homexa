@@ -13,7 +13,12 @@ export default defineConfig(({ mode }) => {
         name: 'homexa-seo-env-tags',
         transformIndexHtml(html) {
           if (!googleVerification) return html
-          const escaped = googleVerification.replace(/"/g, '&quot;')
+          const escaped = googleVerification
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;')
+            .replace(/'/g, '&#39;')
           const tag = `<meta name="google-site-verification" content="${escaped}" />`
           if (/<meta\s+name=["']google-site-verification["']/i.test(html)) {
             return html.replace(/<meta\s+name=["']google-site-verification["'][^>]*>/i, tag)

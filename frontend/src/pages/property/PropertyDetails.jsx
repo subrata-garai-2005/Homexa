@@ -106,7 +106,7 @@ const PropertyDetails = () => {
 
   const handleWhatsAppShare = () => {
     const text = `Check out this stay on Homexa: ${property?.title} in ${property?.location?.city}\n${window.location.href}`;
-    window.open(`https://api.whatsapp.com/send?text=${encodeURIComponent(text)}`, '_blank');
+    window.open(`https://api.whatsapp.com/send?text=${encodeURIComponent(text)}`, '_blank', 'noopener,noreferrer');
   };
 
   const handleNativeShare = () => {

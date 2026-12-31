@@ -7,7 +7,14 @@ export const PASSWORD_MIN_LENGTH = 6;
 export const PASSWORD_MAX_LENGTH = 128;
 export const AVATAR_URL_MAX_LENGTH = 2048;
 const DISALLOWED_AVATAR_SCHEME_RE = /^(javascript|vbscript|data|blob|file|ftp):/i;
-const CONTROL_OR_WS_RE = /[\u0000-\u001f\u007f\s]/;
+const hasControlOrWhitespace = (str) => {
+  if (/\s/.test(str)) return true;
+  for (let i = 0; i < str.length; i++) {
+    const code = str.charCodeAt(i);
+    if (code <= 0x1f || code === 0x7f) return true;
+  }
+  return false;
+};
 const BLOCKED_SVG_PATH_RE = /\.svgz?$/i;
 
 export const sanitizePhoneInput = (raw = '') =>
@@ -52,7 +59,7 @@ export const validateAvatarUrl = (value) => {
   if (trimmed.length > AVATAR_URL_MAX_LENGTH) {
     return `Avatar URL cannot exceed ${AVATAR_URL_MAX_LENGTH} characters.`;
   }
-  if (CONTROL_OR_WS_RE.test(trimmed) || trimmed.includes('\\')) {
+  if (hasControlOrWhitespace(trimmed) || trimmed.includes('\\')) {
     return 'Avatar URL contains invalid characters.';
   }
   if (DISALLOWED_AVATAR_SCHEME_RE.test(trimmed)) {

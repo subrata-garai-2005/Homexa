@@ -15,10 +15,10 @@ const stripPort = (rawIp) => {
   return ip;
 };
 
-const isTrustedWorkerProxy = (req) => {
-  const expectedSecret = process.env.PROXY_SECRET;
-  if (!expectedSecret) return true;
-  const provided = String(req.headers?.['x-homexa-proxy-secret'] || '');
+export const isTrustedWorkerProxy = (req) => {
+  const expectedSecret = String(process.env.PROXY_SECRET || '').trim();
+  if (!expectedSecret) return false;
+  const provided = String(req.headers?.['x-homexa-proxy-secret'] || '').trim();
   if (!provided || provided.length !== expectedSecret.length) return false;
   try {
     return crypto.timingSafeEqual(Buffer.from(provided, 'utf8'), Buffer.from(expectedSecret, 'utf8'));
@@ -29,7 +29,7 @@ const isTrustedWorkerProxy = (req) => {
 
 /**
  * Extracts real client IP address across various proxies (Cloudflare Worker, Render, AWS ALB, Nginx).
- * Prefers X-Homexa-Client-IP forwarded by our Cloudflare Pages Worker (verified with PROXY_SECRET when configured),
+ * Trusts X-Homexa-Client-IP ONLY when PROXY_SECRET is configured and X-Homexa-Proxy-Secret matches;
  * otherwise falls back to Express req.ip (derived from trust proxy: 1).
  */
 export const getClientIp = (req) => {
@@ -119,5 +119,75 @@ export const authLimiter = rateLimit({
   message: {
     success: false,
     message: 'Too many login or registration attempts. Please try again after 15 minutes.'
+  }
+});
+
+/**
+ * 3. Contact Form Limiter (Prevents email-bombing / Resend quota exhaustion)
+ */
+export const contactLimiter = rateLimit({
+  windowMs: 60 * 60 * 1000,
+  max: isDev ? 100 : 5,
+  standardHeaders: true,
+  legacyHeaders: false,
+  keyGenerator: safeIpKey,
+  validate: { xForwardedForHeader: false, default: true },
+  skip: (req) => {
+    if (req.method === 'OPTIONS') return true;
+    if (isDev && isLoopbackIp(getClientIp(req))) {
+      return true;
+    }
+    return false;
+  },
+  message: {
+    success: false,
+    message: 'Too many contact messages submitted. Please try again later.'
+  }
+});
+
+/**
+ * 4. Password Change Limiter (Prevents guessing currentPassword using a stolen token)
+ */
+export const passwordLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: isDev ? 200 : 10,
+  standardHeaders: true,
+  legacyHeaders: false,
+  skipSuccessfulRequests: true,
+  keyGenerator: safeIpKey,
+  validate: { xForwardedForHeader: false, default: true },
+  skip: (req) => {
+    if (req.method === 'OPTIONS') return true;
+    if (isDev && isLoopbackIp(getClientIp(req))) {
+      return true;
+    }
+    return false;
+  },
+  message: {
+    success: false,
+    message: 'Too many password change attempts. Please try again after 15 minutes.'
+  }
+});
+
+/**
+ * 5. Refresh Session Limiter (Prevents abusive hammering of /api/auth/refresh)
+ */
+export const refreshLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: isDev ? 500 : 60,
+  standardHeaders: true,
+  legacyHeaders: false,
+  keyGenerator: safeIpKey,
+  validate: { xForwardedForHeader: false, default: true },
+  skip: (req) => {
+    if (req.method === 'OPTIONS') return true;
+    if (isDev && isLoopbackIp(getClientIp(req))) {
+      return true;
+    }
+    return false;
+  },
+  message: {
+    success: false,
+    message: 'Too many session refresh attempts. Please wait a few minutes and try again.'
   }
 });

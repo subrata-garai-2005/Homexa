@@ -848,7 +848,7 @@ export default {
         if (requestOrigin && !allowedOrigin) {
           return new Response(JSON.stringify({ success: false, message: 'Origin not allowed' }), {
             status: 403,
-            headers: { 'Content-Type': 'application/json', 'Vary': 'Origin' },
+            headers: applyStandardSecurityHeaders({ 'Content-Type': 'application/json', 'Vary': 'Origin' }, normalizedPath, env),
           });
         }
         const preflightHeaders = {
@@ -912,7 +912,11 @@ export default {
           }),
           {
             status: 503,
-            headers: withCorsHeaders({ 'Content-Type': 'application/json', 'X-Robots-Tag': 'noindex, nofollow' }, allowedOrigin),
+            headers: applyStandardSecurityHeaders(
+              withCorsHeaders({ 'Content-Type': 'application/json', 'X-Robots-Tag': 'noindex, nofollow' }, allowedOrigin),
+              normalizedPath,
+              env
+            ),
           }
         );
       }
@@ -1016,7 +1020,7 @@ export default {
             }),
             {
               status: response.status,
-              headers: errHeaders,
+              headers: applyStandardSecurityHeaders(errHeaders, normalizedPath, env),
             }
           );
         }
@@ -1067,7 +1071,11 @@ export default {
           }),
           {
             status: 502,
-            headers: withCorsHeaders({ 'Content-Type': 'application/json', 'X-Robots-Tag': 'noindex, nofollow' }, allowedOrigin),
+            headers: applyStandardSecurityHeaders(
+              withCorsHeaders({ 'Content-Type': 'application/json', 'X-Robots-Tag': 'noindex, nofollow' }, allowedOrigin),
+              normalizedPath,
+              env
+            ),
           }
         );
       }
@@ -1076,7 +1084,11 @@ export default {
     if (isSensitiveStaticPath(normalizedPath)) {
       return new Response(JSON.stringify({ success: false, message: 'Access forbidden' }), {
         status: 403,
-        headers: { 'Content-Type': 'application/json' },
+        headers: applyStandardSecurityHeaders(
+          { 'Content-Type': 'application/json', 'X-Robots-Tag': 'noindex, nofollow' },
+          normalizedPath,
+          env
+        ),
       });
     }
 

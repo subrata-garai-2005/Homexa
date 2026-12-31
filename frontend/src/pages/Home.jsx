@@ -53,8 +53,8 @@ const features = [
 const Home = () => {
   const dispatch = useDispatch();
   const { properties, loading } = useSelector(s => s.properties);
-  const { user } = useSelector(s => s.auth);
-  const isAdmin = user?.role === 'admin';
+  const { user, isAuthenticated } = useSelector(s => s.auth);
+  const isAdmin = isAuthenticated && user?.role === 'admin';
 
   useEffect(() => {
     dispatch(fetchProperties({ limit: 8 }));

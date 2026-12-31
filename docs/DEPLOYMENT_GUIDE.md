@@ -67,6 +67,7 @@ Cloudflare Workers serverless V8 isolates par chalta hai jisme persistent MongoD
    * `REQUEST_TIMEOUT_MS`: `25000`
    * `ALERT_WEBHOOK_URL`: (Optional Slack/Discord webhook for DB & error alerts)
    * `FRONTEND_URL`: `https://homexa-bqs.pages.dev` (ya aapka domain)
+   * `PROXY_SECRET`: (Required in production — strong random secret matching Cloudflare Worker `PROXY_SECRET`)
    * `IMAGEKIT_PUBLIC_KEY`: `your_imagekit_public_key`
    * `IMAGEKIT_PRIVATE_KEY`: `your_imagekit_private_key`
    * `IMAGEKIT_URL_ENDPOINT`: `https://ik.imagekit.io/...`
@@ -108,6 +109,7 @@ Cloudflare Workers serverless V8 isolates par chalta hai jisme persistent MongoD
        - **Build output directory**: `dist`
 6. **Environment Variables (Cloudflare Pages)**:
    * `BACKEND_URL`: `https://homely-backend.onrender.com` (Aapka STEP 2 me mila hua backend URL)
+   * `PROXY_SECRET`: (Same secret as backend `PROXY_SECRET`, Worker secret ke taur par set karein)
    * `VITE_API_URL`: `/api`
 7. **Save and Deploy** par click karein!
    * Cloudflare automatically aapka project build karega.

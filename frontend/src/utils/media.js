@@ -11,7 +11,14 @@ export const MAX_PROPERTY_IMAGES = 10;
 
 const BLOCKED_UPLOAD_EXT_RE = /\.(svgz?|xml|x?html?|js|mjs|cjs|php|asp|aspx|jsp)$/i;
 const DISALLOWED_URL_SCHEME_RE = /^(javascript|vbscript|data|blob|file|ftp):/i;
-const CONTROL_OR_WS_RE = /[\u0000-\u001f\u007f\s]/;
+const hasControlOrWhitespace = (str) => {
+  if (/\s/.test(str)) return true;
+  for (let i = 0; i < str.length; i++) {
+    const code = str.charCodeAt(i);
+    if (code <= 0x1f || code === 0x7f) return true;
+  }
+  return false;
+};
 const SAFE_LOCAL_ASSET_RE = /^\/assets\/[a-zA-Z0-9/_\-.]+$/;
 const BLOCKED_SVG_PATH_RE = /\.svgz?$/i;
 
@@ -60,7 +67,7 @@ export const isSafeImageUrl = (value, { allowLocalAsset = true } = {}) => {
   if (typeof value !== 'string') return false;
   const trimmed = value.trim();
   if (!trimmed || trimmed.length > 2048) return false;
-  if (CONTROL_OR_WS_RE.test(trimmed) || trimmed.includes('\\')) return false;
+  if (hasControlOrWhitespace(trimmed) || trimmed.includes('\\')) return false;
   if (DISALLOWED_URL_SCHEME_RE.test(trimmed)) return false;
   if (trimmed.startsWith('//')) return false;
 

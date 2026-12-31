@@ -1,6 +1,52 @@
 import crypto from 'crypto';
+import mongoose from 'mongoose';
 import Booking from '../models/Booking.js';
+import Property from '../models/Property.js';
 import { getRazorpay } from '../config/razorpay.js';
+
+const propertyConfirmLocks = new Map();
+
+const withPropertyLock = async (propertyKey, fn) => {
+  const key = String(propertyKey || 'global');
+  const prev = propertyConfirmLocks.get(key) || Promise.resolve();
+  let release;
+  const next = new Promise((resolve) => {
+    release = resolve;
+  });
+  const tail = prev.then(() => next);
+  propertyConfirmLocks.set(key, tail);
+  await prev;
+  try {
+    return await fn();
+  } finally {
+    release();
+    if (propertyConfirmLocks.get(key) === tail) {
+      propertyConfirmLocks.delete(key);
+    }
+  }
+};
+
+const isStandaloneMongoError = (err) =>
+  err?.code === 20 ||
+  /Transaction numbers are only allowed on a replica set member or mongos|replica set/i.test(err?.message || '');
+
+const applyPaymentMetadata = (target, { razorpayPaymentId, razorpaySignature, method, webhookVerified }) => {
+  if (!target.payment) target.payment = {};
+  if (razorpayPaymentId) target.payment.razorpayPaymentId = razorpayPaymentId;
+  if (razorpaySignature) target.payment.razorpaySignature = razorpaySignature;
+  if (method) target.payment.method = method;
+  if (webhookVerified) {
+    target.payment.webhookVerified = true;
+    target.payment.webhookReceivedAt = new Date();
+  }
+};
+
+const createConflictError = (message) => {
+  const err = new Error(message);
+  err.statusCode = 409;
+  err.isConflict = true;
+  return err;
+};
 
 /**
  * Check if mock payments are allowed in the current environment
@@ -112,86 +158,187 @@ export const confirmBookingPayment = async (
 ) => {
   if (!booking.payment) booking.payment = {};
 
-  if (booking.payment.status === 'paid' && booking.status === 'confirmed') {
+  if (booking.payment.status === 'paid' && ['confirmed', 'completed'].includes(booking.status)) {
     return booking;
   }
 
-  // Never resurrect an already-cancelled booking when a late capture arrives
-  if (booking.status === 'cancelled') {
-    if (razorpayPaymentId) booking.payment.razorpayPaymentId = razorpayPaymentId;
-    if (razorpaySignature) booking.payment.razorpaySignature = razorpaySignature;
-    if (webhookVerified) {
-      booking.payment.webhookVerified = true;
-      booking.payment.webhookReceivedAt = new Date();
-    }
-    booking.payment.method = method;
-    if (booking.payment.status !== 'refunded') {
-      await initiateRazorpayRefund(booking, {
-        amount: booking.pricing?.totalAmount || 0,
-        reason: 'Payment captured after booking was cancelled'
+  const propertyId = booking.property?._id || booking.property;
+  const paymentMeta = { razorpayPaymentId, razorpaySignature, method, webhookVerified };
+
+  const finalizeRefundAndThrow = async (target, { reason, message }) => {
+    if (target.payment.status !== 'refunded') {
+      await initiateRazorpayRefund(target, {
+        amount: target.pricing?.totalAmount || 0,
+        reason
       });
     }
-    await booking.save();
-    const cancelledErr = new Error(
-      'This booking was already cancelled. Your payment has been queued for an automatic refund.'
-    );
-    cancelledErr.statusCode = 409;
-    cancelledErr.isConflict = true;
-    throw cancelledErr;
-  }
+    await target.save();
+    throw createConflictError(message);
+  };
 
-  const propertyId = booking.property?._id || booking.property;
-  const conflict = await Booking.findOne({
-    property: propertyId,
-    status: 'confirmed',
-    _id: { $ne: booking._id },
-    checkIn: { $lt: booking.checkOut },
-    checkOut: { $gt: booking.checkIn }
-  });
+  let confirmedDoc = null;
+  let usedTransaction = false;
 
-  if (conflict) {
-    booking.status = 'cancelled';
-    booking.cancellation = {
-      cancelledAt: new Date(),
-      reason: 'Dates were confirmed by another guest concurrently; automatic refund required',
-      refundAmount: booking.pricing?.totalAmount || 0
-    };
-    if (razorpayPaymentId) booking.payment.razorpayPaymentId = razorpayPaymentId;
-    if (razorpaySignature) booking.payment.razorpaySignature = razorpaySignature;
-    if (webhookVerified) {
-      booking.payment.webhookVerified = true;
-      booking.payment.webhookReceivedAt = new Date();
+  const canUseTransaction =
+    mongoose.connection.readyState === 1 &&
+    typeof mongoose.startSession === 'function' &&
+    typeof booking.$session === 'function' &&
+    typeof Property.updateOne === 'function';
+
+  if (canUseTransaction) {
+    const session = await mongoose.startSession();
+    try {
+      let txResult = null;
+      await session.withTransaction(async () => {
+        const current = await Booking.findById(booking._id).session(session);
+        if (!current) {
+          const notFoundErr = new Error('Booking not found');
+          notFoundErr.statusCode = 404;
+          throw notFoundErr;
+        }
+        if (!current.payment) current.payment = {};
+
+        if (current.payment.status === 'paid' && ['confirmed', 'completed'].includes(current.status)) {
+          txResult = { outcome: 'already_paid', doc: current };
+          return;
+        }
+
+        if (['cancelled', 'rejected', 'completed'].includes(current.status)) {
+          const priorStatus = current.status;
+          applyPaymentMetadata(current, paymentMeta);
+          current.payment.payoutStatus = 'not_applicable';
+          if (current.payment.status !== 'refunded') {
+            current.payment.status = 'refund_pending';
+          }
+          await current.save({ session });
+          txResult = { outcome: 'terminal', priorStatus, doc: current };
+          return;
+        }
+
+        // Write-lock parent property inside the transaction to prevent MongoDB snapshot write skew
+        await Property.updateOne(
+          { _id: propertyId },
+          { $inc: { bookingLockVersion: 1 } },
+          { session }
+        );
+
+        const conflict = await Booking.findOne({
+          property: propertyId,
+          status: 'confirmed',
+          _id: { $ne: current._id },
+          checkIn: { $lt: current.checkOut },
+          checkOut: { $gt: current.checkIn }
+        }).session(session);
+
+        if (conflict) {
+          current.status = 'cancelled';
+          current.cancellation = {
+            cancelledAt: new Date(),
+            reason: 'Dates were confirmed by another guest concurrently; automatic refund required',
+            refundAmount: current.pricing?.totalAmount || 0
+          };
+          applyPaymentMetadata(current, paymentMeta);
+          current.payment.payoutStatus = 'not_applicable';
+          if (current.payment.status !== 'refunded') {
+            current.payment.status = 'refund_pending';
+          }
+          await current.save({ session });
+          txResult = { outcome: 'conflict', doc: current };
+          return;
+        }
+
+        current.payment.status = 'paid';
+        applyPaymentMetadata(current, paymentMeta);
+        current.payment.paidAt = new Date();
+        current.payment.failureReason = '';
+        if (!current.payment.payoutStatus || current.payment.payoutStatus === 'not_applicable') {
+          current.payment.payoutStatus = 'pending';
+        }
+        current.status = 'confirmed';
+        await current.save({ session });
+        txResult = { outcome: 'confirmed', doc: current };
+      });
+
+      usedTransaction = true;
+      if (txResult?.outcome === 'already_paid') {
+        return txResult.doc;
+      }
+      if (txResult?.outcome === 'terminal') {
+        await finalizeRefundAndThrow(txResult.doc, {
+          reason: `Payment captured after booking was ${txResult.priorStatus}`,
+          message: `This booking was already ${txResult.priorStatus}. Your payment has been queued for an automatic refund.`
+        });
+      }
+      if (txResult?.outcome === 'conflict') {
+        await finalizeRefundAndThrow(txResult.doc, {
+          reason: 'Concurrent date conflict auto-refund',
+          message: 'Selected dates are no longer available. This reservation has been cancelled and your refund has been initiated.'
+        });
+      }
+      confirmedDoc = txResult.doc;
+    } catch (txErr) {
+      if (!isStandaloneMongoError(txErr)) {
+        throw txErr;
+      }
+    } finally {
+      await session.endSession().catch(() => {});
     }
-    await initiateRazorpayRefund(booking, {
-      amount: booking.pricing?.totalAmount || 0,
-      reason: 'Concurrent date conflict auto-refund'
+  }
+
+  if (!usedTransaction) {
+    confirmedDoc = await withPropertyLock(propertyId, async () => {
+      if (booking.payment.status === 'paid' && ['confirmed', 'completed'].includes(booking.status)) {
+        return booking;
+      }
+
+      // Never resurrect a cancelled, rejected, or unpaid completed booking when a late capture arrives
+      if (['cancelled', 'rejected', 'completed'].includes(booking.status)) {
+        const priorStatus = booking.status;
+        applyPaymentMetadata(booking, paymentMeta);
+        booking.payment.payoutStatus = 'not_applicable';
+        await finalizeRefundAndThrow(booking, {
+          reason: `Payment captured after booking was ${priorStatus}`,
+          message: `This booking was already ${priorStatus}. Your payment has been queued for an automatic refund.`
+        });
+      }
+
+      const conflict = await Booking.findOne({
+        property: propertyId,
+        status: 'confirmed',
+        _id: { $ne: booking._id },
+        checkIn: { $lt: booking.checkOut },
+        checkOut: { $gt: booking.checkIn }
+      });
+
+      if (conflict) {
+        booking.status = 'cancelled';
+        booking.cancellation = {
+          cancelledAt: new Date(),
+          reason: 'Dates were confirmed by another guest concurrently; automatic refund required',
+          refundAmount: booking.pricing?.totalAmount || 0
+        };
+        applyPaymentMetadata(booking, paymentMeta);
+        booking.payment.payoutStatus = 'not_applicable';
+        await finalizeRefundAndThrow(booking, {
+          reason: 'Concurrent date conflict auto-refund',
+          message: 'Selected dates are no longer available. This reservation has been cancelled and your refund has been initiated.'
+        });
+      }
+
+      booking.payment.status = 'paid';
+      applyPaymentMetadata(booking, paymentMeta);
+      booking.payment.paidAt = new Date();
+      booking.payment.failureReason = '';
+      if (!booking.payment.payoutStatus || booking.payment.payoutStatus === 'not_applicable') {
+        booking.payment.payoutStatus = 'pending';
+      }
+      booking.status = 'confirmed';
+      await booking.save();
+      return booking;
     });
-    await booking.save();
-    const conflictErr = new Error(
-      'Selected dates are no longer available. This reservation has been cancelled and your refund has been initiated.'
-    );
-    conflictErr.statusCode = 409;
-    conflictErr.isConflict = true;
-    throw conflictErr;
   }
 
-  booking.payment.status = 'paid';
-  if (razorpayPaymentId) booking.payment.razorpayPaymentId = razorpayPaymentId;
-  if (razorpaySignature) booking.payment.razorpaySignature = razorpaySignature;
-  booking.payment.method = method;
-  booking.payment.paidAt = new Date();
-  booking.payment.failureReason = '';
-  if (!booking.payment.payoutStatus || booking.payment.payoutStatus === 'not_applicable') {
-    booking.payment.payoutStatus = 'pending';
-  }
-  if (webhookVerified) {
-    booking.payment.webhookVerified = true;
-    booking.payment.webhookReceivedAt = new Date();
-  }
-  booking.status = 'confirmed';
-  await booking.save();
-
-  const populated = await booking.populate([
+  const populated = await confirmedDoc.populate([
     { path: 'property', select: 'title location images' },
     { path: 'guest', select: 'name email notificationPrefs' },
     { path: 'host', select: 'name email notificationPrefs' }

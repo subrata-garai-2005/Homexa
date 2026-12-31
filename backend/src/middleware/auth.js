@@ -41,6 +41,16 @@ export const protect = async (req, res, next) => {
         });
       }
 
+      const tokenVer = Number(decoded.tv ?? 0);
+      const currentVer = Number(user.tokenVersion ?? 0);
+      if (!Number.isFinite(tokenVer) || tokenVer !== currentVer) {
+        return res.status(401).json({
+          success: false,
+          code: 'TOKEN_REVOKED',
+          message: 'Session has been revoked. Please log in again.'
+        });
+      }
+
       req.user = user;
       next();
     } catch (err) {
@@ -66,7 +76,11 @@ export const optionalAuth = async (req, res, next) => {
       try {
         const decoded = jwt.verify(token, process.env.JWT_SECRET);
         const user = await User.findById(decoded.id).select('-password');
-        if (user) req.user = user;
+        const tokenVer = Number(decoded.tv ?? 0);
+        const currentVer = Number(user?.tokenVersion ?? 0);
+        if (user && !user.isBlocked && Number.isFinite(tokenVer) && tokenVer === currentVer) {
+          req.user = user;
+        }
       } catch {}
     }
     next();
@@ -101,8 +115,8 @@ export const authorizeHost = authorizeRoles('admin');
 
 export const authorizeAdmin = authorizeRoles('admin');
 
-export const generateAccessToken = (id) => {
-  return jwt.sign({ id, type: 'access' }, process.env.JWT_SECRET, {
+export const generateAccessToken = (id, tokenVersion = 0) => {
+  return jwt.sign({ id, tv: Number(tokenVersion || 0), type: 'access' }, process.env.JWT_SECRET, {
     expiresIn: ACCESS_TOKEN_EXPIRE()
   });
 };

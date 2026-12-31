@@ -201,15 +201,23 @@ test('ensureDBConnected deduplicates concurrent connect attempts and handles mis
 });
 
 test('getClientIp prioritizes X-Homexa-Client-IP over overwritten proxy CF-Connecting-IP', () => {
-  const ip = getClientIp({
-    headers: {
-      'x-homexa-client-ip': '203.0.113.55',
-      'cf-connecting-ip': '172.70.10.2',
-      'x-forwarded-for': '10.0.0.1'
-    },
-    ip: '127.0.0.1'
-  });
-  assert.equal(ip, '203.0.113.55');
+  const prevSecret = process.env.PROXY_SECRET;
+  process.env.PROXY_SECRET = 'test-worker-secret';
+  try {
+    const ip = getClientIp({
+      headers: {
+        'x-homexa-client-ip': '203.0.113.55',
+        'x-homexa-proxy-secret': 'test-worker-secret',
+        'cf-connecting-ip': '172.70.10.2',
+        'x-forwarded-for': '10.0.0.1'
+      },
+      ip: '127.0.0.1'
+    });
+    assert.equal(ip, '203.0.113.55');
+  } finally {
+    if (prevSecret === undefined) delete process.env.PROXY_SECRET;
+    else process.env.PROXY_SECRET = prevSecret;
+  }
 });
 
 test('Cloudflare Worker retries cold-start 502/503 on GET and converts raw HTML 502 into clean JSON', async () => {
@@ -284,9 +292,22 @@ test('Cloudflare Worker retries cold-start 502/503 on GET and converts raw HTML 
 });
 
 test('apiLimiter skips public property catalog GETs so browsing never triggers 429', () => {
-  assert.equal(typeof apiLimiter, 'function');
-  const ip = getClientIp({ headers: { 'x-homexa-client-ip': '203.0.113.55:44321' }, ip: '127.0.0.1' });
-  assert.equal(ip, '203.0.113.55');
+  const prevSecret = process.env.PROXY_SECRET;
+  process.env.PROXY_SECRET = 'test-worker-secret';
+  try {
+    assert.equal(typeof apiLimiter, 'function');
+    const ip = getClientIp({
+      headers: {
+        'x-homexa-client-ip': '203.0.113.55:44321',
+        'x-homexa-proxy-secret': 'test-worker-secret'
+      },
+      ip: '127.0.0.1'
+    });
+    assert.equal(ip, '203.0.113.55');
+  } finally {
+    if (prevSecret === undefined) delete process.env.PROXY_SECRET;
+    else process.env.PROXY_SECRET = prevSecret;
+  }
 });
 
 test('Cloudflare Worker strips CF-internal headers, serves stale edge cache on 429, and sets Retry-After on fallback 429', async () => {

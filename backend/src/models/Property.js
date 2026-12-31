@@ -91,7 +91,7 @@ const propertySchema = new mongoose.Schema({
   reviews: [{
     user: { type: mongoose.Schema.Types.ObjectId, ref: 'User' },
     rating: { type: Number, min: 1, max: 5 },
-    comment: { type: String },
+    comment: { type: String, trim: true, maxlength: [2000, 'Review comment cannot exceed 2000 characters'] },
     likes: [{ type: mongoose.Schema.Types.ObjectId, ref: 'User' }],
     createdAt: { type: Date, default: Date.now }
   }],
@@ -108,6 +108,11 @@ const propertySchema = new mongoose.Schema({
     type: String,
     maxlength: 500,
     default: ''
+  },
+  bookingLockVersion: {
+    type: Number,
+    default: 0,
+    select: false
   },
   instantBook: {
     type: Boolean,
