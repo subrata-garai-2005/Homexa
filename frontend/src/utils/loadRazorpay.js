@@ -19,3 +19,11 @@ export const loadRazorpayCheckout = () => {
 
   return razorpayPromise;
 };
+
+export const formatRazorpayFailureMessage = (error) => {
+  const reason = error?.description || error?.reason || 'Payment failed';
+  if (/international/i.test(reason)) {
+    return 'International cards are not enabled on this checkout yet. Please pay with UPI, QR code, net banking, or an Indian debit/credit card.';
+  }
+  return `Payment attempt failed: ${reason}. You can try again or choose another payment method.`;
+};

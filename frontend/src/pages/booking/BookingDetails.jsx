@@ -3,7 +3,7 @@ import { useParams, Link, useSearchParams } from 'react-router-dom';
 import { useDispatch, useSelector } from 'react-redux';
 import { fetchBookingById, cancelBooking, updateBookingStatus } from '../../store/slices/bookingSlice';
 import api from '../../api/axios';
-import { loadRazorpayCheckout } from '../../utils/loadRazorpay';
+import { loadRazorpayCheckout, formatRazorpayFailureMessage } from '../../utils/loadRazorpay';
 import {
   FiMapPin,
   FiCheckCircle,
@@ -160,8 +160,7 @@ const BookingDetails = () => {
         };
         const rzp = new window.Razorpay(options);
         rzp.on('payment.failed', (response) => {
-          const reason = response.error?.description || response.error?.reason || 'Payment failed';
-          toast.warning(`Payment failed: ${reason}. Please try again.`);
+          toast.warning(formatRazorpayFailureMessage(response.error));
         });
         razorpayHandedOff = true;
         rzp.open();

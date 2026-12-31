@@ -12,7 +12,7 @@ import DateRangePicker from '../../components/property/DateRangePicker';
 const PropertyMap = lazy(() => import('../../components/map/PropertyMap'));
 import SeoHead from '../../components/seo/SeoHead';
 import { buildPropertyJsonLd, formatPropertyLocation, truncateMetaDescription } from '../../utils/seo';
-import { loadRazorpayCheckout } from '../../utils/loadRazorpay';
+import { loadRazorpayCheckout, formatRazorpayFailureMessage } from '../../utils/loadRazorpay';
 import { toast } from '../../utils/toast';
 import {
   extractImageUrl,
@@ -464,8 +464,7 @@ const PropertyDetails = () => {
 
         // Handle payment failure without immediately nuking booking so user can retry in modal
         rzp.on('payment.failed', (response) => {
-          const reason = response.error?.description || response.error?.reason || 'Payment failed';
-          toast.warning(`Payment attempt failed: ${reason}. You can try again or choose another payment method.`);
+          toast.warning(formatRazorpayFailureMessage(response.error));
         });
 
         razorpayHandedOff = true; // prevent finally from resetting loading
@@ -1286,8 +1285,9 @@ const PropertyDetails = () => {
                 </div>
               )}
 
-              <div className="mt-6 flex items-center justify-center gap-2 text-sm text-gray-600 dark:text-gray-400">
-                <FiShield className="w-4 h-4 text-emerald-500" /> Payment is securely processed via Razorpay
+              <div className="mt-6 flex items-center justify-center gap-2 text-center text-xs text-gray-600 dark:text-gray-400">
+                <FiShield className="w-4 h-4 shrink-0 text-emerald-500" />
+                <span>Secure INR checkout via Razorpay · UPI, QR, Indian cards &amp; net banking</span>
               </div>
             </div>
           </div>

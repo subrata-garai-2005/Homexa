@@ -1,4 +1,3 @@
-import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { LOCAL_MEDIA, handleImageFallback } from '../utils/media';
 import SeoHead from '../components/seo/SeoHead';
@@ -44,17 +43,15 @@ const collections = [
 const plans = [
   {
     name: 'Guest Explorer',
-    monthly: '₹0',
-    annual: '₹0',
+    price: '₹0',
     unit: '/ booking',
     billingNote: 'Free forever for travelers',
-    annualNote: 'Free forever for travelers',
     featureHeading: 'Included features',
-    desc: 'Everything travelers need to browse, compare, and book verified stays.',
+    desc: 'Free registration and hotel booking with zero hidden charges.',
     features: [
-      'Instant availability & calendar lock',
-      'UPI, QR, and card checkout via Razorpay',
-      'Trip planner & wishlist sync',
+      'Free registration and hotel booking',
+      'No hidden charges',
+      'UPI, QR, Indian cards, and net banking via Razorpay',
       'Tiered cancellation refunds (90% at 7+ days, 50% at 2–6 days)'
     ],
     cta: 'Browse stays',
@@ -63,18 +60,16 @@ const plans = [
   },
   {
     name: 'Host Standard',
-    monthly: '5%',
-    annual: '4%',
-    unit: '/ confirmed stay',
-    billingNote: 'Host service fee per booking',
-    annualNote: 'Annual host commitment rate',
+    price: '3%',
+    unit: '/ confirmed booking',
+    billingNote: 'Commission only on confirmed bookings',
     featureHeading: 'Included for hosts',
-    desc: 'Built for independent homeowners managing one to three properties.',
+    desc: 'Low-commission hosting with no joining fee, no monthly fee, and free property listing.',
     features: [
-      'Zero upfront listing or setup cost',
-      'Up to 10 high-resolution property photos',
-      'Automated Razorpay booking settlement',
-      'Host dashboard with calendar & guest records'
+      'No joining fee',
+      'No monthly fee',
+      'Free property listing',
+      '3% commission per confirmed booking'
     ],
     cta: 'Contact us',
     to: '/contact',
@@ -82,18 +77,16 @@ const plans = [
   },
   {
     name: 'Portfolio Managed',
-    monthly: '₹4,999',
-    annual: '₹3,999',
-    unit: '/ month',
-    billingNote: 'For multi-home hospitality operators',
-    annualNote: 'Billed annually (₹47,988 / year)',
+    price: '₹999',
+    unit: '/ year',
+    billingNote: 'Simple annual plan for multi-property owners',
     featureHeading: 'Included for portfolios',
-    desc: 'Dedicated onboarding, dynamic rate review, and priority support for operators.',
+    desc: 'Unlimited property listings, priority support, and monthly reports at a low yearly price.',
     features: [
-      'Unlimited property listings under one team',
-      'Priority support & dispute mediation',
-      'Monthly occupancy and payout CSV exports',
-      'Custom check-in & house-rule templates'
+      'Unlimited property listings',
+      'Priority support',
+      'Monthly reports',
+      'Dedicated multi-property management'
     ],
     cta: 'Contact sales',
     to: '/contact',
@@ -102,13 +95,11 @@ const plans = [
 ];
 
 const Services = () => {
-  const [annualBilling, setAnnualBilling] = useState(false);
-
   return (
     <div className="min-h-screen transition-colors">
       <SeoHead
         title="Services, Stay Collections & Hosting Pricing"
-        description="Discover curated stay collections across India and transparent hosting plans with zero upfront listing fees and automated Razorpay settlement."
+        description="Discover curated stay collections across India and transparent pricing: free for guests, 3% commission per confirmed booking for hosts, and ₹999/year for unlimited portfolio listings."
         canonicalPath="/services"
         image={LOCAL_MEDIA.servicesManali}
         jsonLd={buildServicesJsonLd()}
@@ -198,144 +189,98 @@ const Services = () => {
 
       {/* Pricing plans */}
       <section className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 py-16 sm:py-20">
-        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-6 mb-10">
-          <div className="max-w-xl">
-            <h2 className="font-display text-2xl sm:text-3xl font-medium tracking-[-0.02em] text-[#1f1b16] dark:text-[#efe9de]">
-              Platform pricing
-            </h2>
-            <p className="text-sm sm:text-base text-[#5e554a] dark:text-[#aaa398] mt-1.5">
-              Free for guests to browse and plan. Predictable fees for hosts.
-            </p>
-          </div>
-
-          <div
-            role="group"
-            aria-label="Billing cycle"
-            className="inline-flex items-center gap-1 bg-[#efe9df] dark:bg-[#1c1a18] p-1 rounded-[12px] border border-[#1f1b16]/10 dark:border-[#efe9de]/10 w-fit"
-          >
-            <button
-              type="button"
-              aria-pressed={!annualBilling}
-              onClick={() => setAnnualBilling(false)}
-              className={`px-3.5 py-2 rounded-[8px] text-xs font-medium transition-colors cursor-pointer ${
-                !annualBilling
-                  ? 'bg-[#fdfbf7] dark:bg-[#2a2622] text-[#1f1b16] dark:text-[#efe9de] shadow-soft'
-                  : 'text-[#5e554a] dark:text-[#aaa398] hover:text-[#1f1b16] dark:hover:text-[#efe9de]'
-              }`}
-            >
-              Standard
-            </button>
-            <button
-              type="button"
-              aria-pressed={annualBilling}
-              onClick={() => setAnnualBilling(true)}
-              className={`inline-flex items-center gap-2 px-3.5 py-2 rounded-[8px] text-xs font-medium transition-colors cursor-pointer ${
-                annualBilling
-                  ? 'bg-[#fdfbf7] dark:bg-[#2a2622] text-[#1f1b16] dark:text-[#efe9de] shadow-soft'
-                  : 'text-[#5e554a] dark:text-[#aaa398] hover:text-[#1f1b16] dark:hover:text-[#efe9de]'
-              }`}
-            >
-              <span>Annual host rate</span>
-              <span className="px-1.5 py-0.5 rounded bg-primary-500/12 dark:bg-primary-500/20 text-primary-700 dark:text-primary-300 text-[11px] font-medium leading-none tabular-nums">
-                -20%
-              </span>
-            </button>
-          </div>
+        <div className="max-w-xl mb-10">
+          <h2 className="font-display text-2xl sm:text-3xl font-medium tracking-[-0.02em] text-[#1f1b16] dark:text-[#efe9de]">
+            Platform pricing
+          </h2>
+          <p className="text-sm sm:text-base text-[#5e554a] dark:text-[#aaa398] mt-1.5">
+            Simple, low pricing built to welcome more guests and property owners with zero hidden charges.
+          </p>
         </div>
 
         <div className="grid md:grid-cols-3 gap-6 items-stretch">
-          {plans.map((plan) => {
-            const hasDiscount = annualBilling && plan.annual !== plan.monthly;
-            const activePrice = annualBilling ? plan.annual : plan.monthly;
+          {plans.map((plan) => (
+            <div
+              key={plan.name}
+              className={`relative rounded-2xl p-6 sm:p-8 flex flex-col border transition-colors ${
+                plan.featured
+                  ? 'bg-[#fdfbf7] dark:bg-[#221f1c] border-primary-500/50 dark:border-primary-500/45 border-t-2 border-t-primary-500'
+                  : 'bg-[#fdfbf7] dark:bg-[#1c1a18] border-[#1f1b16]/10 dark:border-[#efe9de]/10 hover:border-[#1f1b16]/20 dark:hover:border-[#efe9de]/20'
+              }`}
+            >
+              {/* Plan title + status badge */}
+              <div className="flex items-center justify-between gap-3">
+                <h3 className="font-display font-medium text-lg text-[#1f1b16] dark:text-[#efe9de]">
+                  {plan.name}
+                </h3>
+                {plan.featured && (
+                  <span className="inline-flex items-center px-2.5 py-1 rounded-md bg-primary-500/12 dark:bg-primary-500/15 text-primary-700 dark:text-primary-300 border border-primary-500/25 text-[11px] font-medium leading-none shrink-0">
+                    Most popular
+                  </span>
+                )}
+              </div>
 
-            return (
-              <div
-                key={plan.name}
-                className={`relative rounded-2xl p-6 sm:p-8 flex flex-col border transition-colors ${
+              {/* Description aligned across cards */}
+              <p className="text-sm text-[#5e554a] dark:text-[#aaa398] leading-relaxed mt-2 md:min-h-[44px]">
+                {plan.desc}
+              </p>
+
+              {/* Price + inline billing cadence */}
+              <div className="mt-6">
+                <div className="flex items-baseline gap-2 flex-wrap">
+                  <span className="font-display text-4xl font-medium tracking-[-0.03em] text-[#1f1b16] dark:text-[#efe9de] tabular-nums leading-none">
+                    {plan.price}
+                  </span>
+                  <span className="text-sm text-[#7b7266] dark:text-[#8a847a]">
+                    {plan.unit}
+                  </span>
+                </div>
+                <p className="text-xs text-[#7b7266] dark:text-[#8a847a] mt-2 tabular-nums">
+                  {plan.billingNote}
+                </p>
+              </div>
+
+              {/* Primary CTA directly below price (standard SaaS subscription pattern) */}
+              <Link
+                to={plan.to}
+                className={`mt-6 w-full h-11 px-5 rounded-[10px] text-sm font-medium inline-flex items-center justify-center gap-2 transition-colors active:scale-[0.98] ${
                   plan.featured
-                    ? 'bg-[#fdfbf7] dark:bg-[#221f1c] border-primary-500/50 dark:border-primary-500/45 border-t-2 border-t-primary-500'
-                    : 'bg-[#fdfbf7] dark:bg-[#1c1a18] border-[#1f1b16]/10 dark:border-[#efe9de]/10 hover:border-[#1f1b16]/20 dark:hover:border-[#efe9de]/20'
+                    ? 'bg-primary-500 hover:bg-primary-600 text-white'
+                    : 'bg-[#efe9df]/80 hover:bg-[#e7dfd3] dark:bg-[#2a2622] dark:hover:bg-[#34302b] text-[#1f1b16] dark:text-[#efe9de] border border-[#1f1b16]/10 dark:border-[#efe9de]/10'
                 }`}
               >
-                {/* Plan title + status badge */}
-                <div className="flex items-center justify-between gap-3">
-                  <h3 className="font-display font-medium text-lg text-[#1f1b16] dark:text-[#efe9de]">
-                    {plan.name}
-                  </h3>
-                  {plan.featured && (
-                    <span className="inline-flex items-center px-2.5 py-1 rounded-md bg-primary-500/12 dark:bg-primary-500/15 text-primary-700 dark:text-primary-300 border border-primary-500/25 text-[11px] font-medium leading-none shrink-0">
-                      Most popular
-                    </span>
-                  )}
-                </div>
+                <span>{plan.cta}</span>
+                <FiArrowRight className="w-4 h-4" aria-hidden="true" />
+              </Link>
 
-                {/* Description aligned across cards */}
-                <p className="text-sm text-[#5e554a] dark:text-[#aaa398] leading-relaxed mt-2 md:min-h-[44px]">
-                  {plan.desc}
+              {/* Feature checklist */}
+              <div className="mt-6 pt-6 border-t border-[#1f1b16]/10 dark:border-[#efe9de]/10 flex-1">
+                <p className="text-xs font-medium text-[#7b7266] dark:text-[#8a847a] mb-4">
+                  {plan.featureHeading}
                 </p>
-
-                {/* Price + inline billing cadence */}
-                <div className="mt-6">
-                  <div className="flex items-baseline gap-2 flex-wrap">
-                    <span className="font-display text-4xl font-medium tracking-[-0.03em] text-[#1f1b16] dark:text-[#efe9de] tabular-nums leading-none">
-                      {activePrice}
-                    </span>
-                    <span className="text-sm text-[#7b7266] dark:text-[#8a847a]">
-                      {plan.unit}
-                    </span>
-                    {hasDiscount && (
-                      <span className="text-xs text-[#7b7266] dark:text-[#8a847a] line-through tabular-nums">
-                        {plan.monthly}
+                <ul className="space-y-3">
+                  {plan.features.map((feat) => (
+                    <li key={feat} className="flex items-start gap-2.5 text-sm text-[#5e554a] dark:text-[#c7bfb2] leading-snug">
+                      <span
+                        className={`w-4 h-4 mt-0.5 rounded flex items-center justify-center shrink-0 ${
+                          plan.featured
+                            ? 'bg-primary-500/15 text-primary-600 dark:text-primary-400'
+                            : 'bg-[#efe9df] dark:bg-[#2a2622] text-[#5e554a] dark:text-[#aaa398]'
+                        }`}
+                      >
+                        <FiCheck className="w-3 h-3" aria-hidden="true" />
                       </span>
-                    )}
-                  </div>
-                  <p className="text-xs text-[#7b7266] dark:text-[#8a847a] mt-2 tabular-nums">
-                    {annualBilling ? plan.annualNote : plan.billingNote}
-                  </p>
-                </div>
-
-                {/* Primary CTA directly below price (standard SaaS subscription pattern) */}
-                <Link
-                  to={plan.to}
-                  className={`mt-6 w-full h-11 px-5 rounded-[10px] text-sm font-medium inline-flex items-center justify-center gap-2 transition-colors active:scale-[0.98] ${
-                    plan.featured
-                      ? 'bg-primary-500 hover:bg-primary-600 text-white'
-                      : 'bg-[#efe9df]/80 hover:bg-[#e7dfd3] dark:bg-[#2a2622] dark:hover:bg-[#34302b] text-[#1f1b16] dark:text-[#efe9de] border border-[#1f1b16]/10 dark:border-[#efe9de]/10'
-                  }`}
-                >
-                  <span>{plan.cta}</span>
-                  <FiArrowRight className="w-4 h-4" aria-hidden="true" />
-                </Link>
-
-                {/* Feature checklist */}
-                <div className="mt-6 pt-6 border-t border-[#1f1b16]/10 dark:border-[#efe9de]/10 flex-1">
-                  <p className="text-xs font-medium text-[#7b7266] dark:text-[#8a847a] mb-4">
-                    {plan.featureHeading}
-                  </p>
-                  <ul className="space-y-3">
-                    {plan.features.map((feat) => (
-                      <li key={feat} className="flex items-start gap-2.5 text-sm text-[#5e554a] dark:text-[#c7bfb2] leading-snug">
-                        <span
-                          className={`w-4 h-4 mt-0.5 rounded flex items-center justify-center shrink-0 ${
-                            plan.featured
-                              ? 'bg-primary-500/15 text-primary-600 dark:text-primary-400'
-                              : 'bg-[#efe9df] dark:bg-[#2a2622] text-[#5e554a] dark:text-[#aaa398]'
-                          }`}
-                        >
-                          <FiCheck className="w-3 h-3" aria-hidden="true" />
-                        </span>
-                        <span>{feat}</span>
-                      </li>
-                    ))}
-                  </ul>
-                </div>
+                      <span>{feat}</span>
+                    </li>
+                  ))}
+                </ul>
               </div>
-            );
-          })}
+            </div>
+          ))}
         </div>
 
         <p className="mt-6 text-xs text-[#7b7266] dark:text-[#8a847a]">
-          All booking payments are processed in INR via Razorpay. No upfront listing fees for hosts.
+          All booking payments are processed in INR via Razorpay. No joining fees, no monthly fees, and no hidden charges.
         </p>
       </section>
     </div>
