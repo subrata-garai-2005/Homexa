@@ -21,9 +21,12 @@ export const loadRazorpayCheckout = () => {
 };
 
 export const formatRazorpayFailureMessage = (error) => {
-  const reason = error?.description || error?.reason || 'Payment failed';
-  if (/international/i.test(reason)) {
+  const description = error?.description || '';
+  const reason = error?.reason || '';
+  const combined = `${description} ${reason}`.trim();
+  if (/international/i.test(combined)) {
     return 'International cards are not enabled on this checkout yet. Please pay with UPI, QR code, net banking, or an Indian debit/credit card.';
   }
-  return `Payment attempt failed: ${reason}. You can try again or choose another payment method.`;
+  const detail = description || reason || 'Payment failed';
+  return `Payment attempt failed: ${detail}. You can try again or choose another payment method.`;
 };

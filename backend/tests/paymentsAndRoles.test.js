@@ -22,6 +22,7 @@ import {
   confirmBookingPayment,
   getPaymentErrorMessage
 } from '../src/services/paymentService.js';
+import { getRazorpay } from '../src/config/razorpay.js';
 import { buildPropertyQuery } from '../src/services/propertyService.js';
 import {
   createRazorpayOrder,
@@ -736,5 +737,86 @@ test('bootstrapAdmin skips when unconfigured, creates missing admin, and syncs p
   } finally {
     User.findOne = origFindOne;
     User.create = origCreate;
+  }
+});
+
+test('getRazorpay trims credentials and refreshes instance on key rotation', () => {
+  const prevId = process.env.RAZORPAY_KEY_ID;
+  const prevSecret = process.env.RAZORPAY_KEY_SECRET;
+  try {
+    process.env.RAZORPAY_KEY_ID = '  rzp_test_firstkey12345  ';
+    process.env.RAZORPAY_KEY_SECRET = '  firstsecret123456789012  ';
+    const client1 = getRazorpay();
+    assert.ok(client1);
+    assert.equal(client1.key_id, 'rzp_test_firstkey12345');
+
+    process.env.RAZORPAY_KEY_ID = 'rzp_test_firstkey12345';
+    process.env.RAZORPAY_KEY_SECRET = 'secondsecret12345678901';
+    const client2 = getRazorpay();
+    assert.ok(client2);
+    assert.notEqual(client2, client1);
+    assert.equal(client2.key_secret, 'secondsecret12345678901');
+  } finally {
+    if (prevId === undefined) delete process.env.RAZORPAY_KEY_ID;
+    else process.env.RAZORPAY_KEY_ID = prevId;
+    if (prevSecret === undefined) delete process.env.RAZORPAY_KEY_SECRET;
+    else process.env.RAZORPAY_KEY_SECRET = prevSecret;
+  }
+});
+
+test('handleRazorpayWebhook rejects non-INR currency mismatch on payment.captured', async () => {
+  const bookingId = new mongoose.Types.ObjectId();
+  const pendingBooking = {
+    _id: bookingId,
+    status: 'pending',
+    pricing: { totalAmount: 4500 },
+    payment: { status: 'pending', razorpayOrderId: 'order_usd_mismatch' },
+    save: async () => {
+      throw new Error('Should not confirm booking with mismatched currency');
+    }
+  };
+
+  const payload = {
+    id: 'evt_currency_mismatch_1',
+    event: 'payment.captured',
+    payload: {
+      payment: {
+        entity: {
+          id: 'pay_usd_1',
+          order_id: 'order_usd_mismatch',
+          amount: 450000,
+          currency: 'USD',
+          notes: { bookingId: bookingId.toString() }
+        }
+      }
+    }
+  };
+  const rawBody = Buffer.from(JSON.stringify(payload));
+  const sig = crypto
+    .createHmac('sha256', process.env.RAZORPAY_WEBHOOK_SECRET)
+    .update(rawBody)
+    .digest('hex');
+
+  const origFindOneLog = PaymentWebhookLog.findOne;
+  const origFindById = Booking.findById;
+  const origLogSave = PaymentWebhookLog.prototype.save;
+  let savedLog = null;
+  PaymentWebhookLog.findOne = async () => null;
+  PaymentWebhookLog.prototype.save = async function () { savedLog = this; return this; };
+  Booking.findById = async () => pendingBooking;
+
+  try {
+    const res = createMockRes();
+    await handleRazorpayWebhook(
+      { headers: { 'x-razorpay-signature': sig }, body: payload, rawBody },
+      res
+    );
+    assert.equal(res.statusCode, 400);
+    assert.match(res.body.message, /currency mismatch/i);
+    assert.equal(savedLog.status, 'failed');
+  } finally {
+    PaymentWebhookLog.findOne = origFindOneLog;
+    PaymentWebhookLog.prototype.save = origLogSave;
+    Booking.findById = origFindById;
   }
 });

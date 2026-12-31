@@ -115,6 +115,13 @@ const BookingDetails = () => {
         toast.success('Payment verified and booking confirmed');
         dispatch(fetchBookingById(booking._id));
       } else {
+        const checkoutKey = String(orderRes.data?.key || '').trim();
+        const checkoutOrder = orderRes.data?.order;
+        if (!checkoutKey || !checkoutOrder?.id || !checkoutOrder?.amount) {
+          toast.error('Payment gateway returned an incomplete order. Please try again.');
+          setPaying(false);
+          return;
+        }
         const loaded = await loadRazorpayCheckout();
         if (!loaded || !window.Razorpay) {
           toast.error('Payment gateway could not be loaded. Please check your internet connection.');
@@ -122,12 +129,12 @@ const BookingDetails = () => {
           return;
         }
         const options = {
-          key: orderRes.data.key,
-          amount: orderRes.data.order.amount,
-          currency: 'INR',
+          key: checkoutKey,
+          amount: checkoutOrder.amount,
+          currency: checkoutOrder.currency || 'INR',
           name: 'Homexa',
           description: `Booking for ${booking.property?.title || 'Homexa Stay'}`,
-          order_id: orderRes.data.order.id,
+          order_id: checkoutOrder.id,
           handler: async (response) => {
             setPaying(true);
             try {

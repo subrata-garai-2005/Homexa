@@ -364,6 +364,8 @@ test('Express & Worker emit restrictive CSP without data: SVG and avoid immutabl
   const csp = apiRes.headers['content-security-policy'];
   assert.ok(csp, 'Expected CSP header on Express response');
   assert.match(csp, /img-src 'self' https:\/\/ik\.imagekit\.io/);
+  assert.match(csp, /script-src 'self' https:\/\/checkout\.razorpay\.com https:\/\/cdn\.razorpay\.com/);
+  assert.match(csp, /connect-src [^;]*https:\/\/\*\.razorpay\.com/);
   assert.equal(/data:/i.test(csp), false);
   assert.equal(/unsplash/i.test(csp), false);
   assert.equal(apiRes.headers['cross-origin-opener-policy'], 'same-origin-allow-popups');
@@ -379,6 +381,8 @@ test('Express & Worker emit restrictive CSP without data: SVG and avoid immutabl
   const unhashed = await worker.fetch(new Request('https://homexa-bqs.pages.dev/assets/stays/goa-infinity-villa.webp'), env);
   assert.equal(unhashed.headers.get('Cache-Control'), 'public, max-age=86400, must-revalidate');
   assert.match(unhashed.headers.get('Content-Security-Policy'), /img-src 'self' https:\/\/ik\.imagekit\.io/);
+  assert.match(unhashed.headers.get('Content-Security-Policy'), /script-src 'self' https:\/\/checkout\.razorpay\.com https:\/\/cdn\.razorpay\.com/);
+  assert.match(unhashed.headers.get('Content-Security-Policy'), /connect-src [^;]*https:\/\/\*\.razorpay\.com/);
   assert.equal(/data:/i.test(unhashed.headers.get('Content-Security-Policy')), false);
 
   const hashed = await worker.fetch(new Request('https://homexa-bqs.pages.dev/assets/index-AbCdEf12.js'), env);

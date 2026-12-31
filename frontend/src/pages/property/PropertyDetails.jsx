@@ -411,14 +411,23 @@ const PropertyDetails = () => {
           }
         };
 
+        const checkoutKey = String(orderRes.data?.key || '').trim();
+        const checkoutOrder = orderRes.data?.order;
+        if (!checkoutKey || !checkoutOrder?.id || !checkoutOrder?.amount) {
+          await cancelPendingBooking('Payment order configuration missing');
+          toast.error('Payment gateway returned an incomplete order. Please try again.');
+          setBookingLoading(false);
+          return;
+        }
+
         let paymentSucceeded = false;
         const options = {
-          key: orderRes.data.key,
-          amount: orderRes.data.order.amount,
-          currency: 'INR',
+          key: checkoutKey,
+          amount: checkoutOrder.amount,
+          currency: checkoutOrder.currency || 'INR',
           name: 'Homexa',
           description: `Booking for ${property.title}`,
-          order_id: orderRes.data.order.id,
+          order_id: checkoutOrder.id,
           handler: async function (response) {
             paymentSucceeded = true;
             setBookingLoading(true);

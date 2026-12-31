@@ -94,6 +94,8 @@ export const createRazorpayOrder = async (req, res) => {
     }
 
     // 5. Idempotency check: if an order exists with this key for this booking, return it cleanly
+    const configuredKeyId = String(process.env.RAZORPAY_KEY_ID || '').trim();
+    const orderCurrency = 'INR';
     if (clientKey && booking.payment.idempotencyKey === clientKey && booking.payment.razorpayOrderId) {
       const reusedMocked = isMockPaymentId(booking.payment.razorpayOrderId);
       if (reusedMocked && !isMockPaymentsAllowed()) {
@@ -104,9 +106,9 @@ export const createRazorpayOrder = async (req, res) => {
           order: {
             id: booking.payment.razorpayOrderId,
             amount: amountPaise,
-            currency: 'INR'
+            currency: orderCurrency
           },
-          key: reusedMocked ? 'rzp_test_mock_key' : process.env.RAZORPAY_KEY_ID,
+          key: reusedMocked ? 'rzp_test_mock_key' : configuredKeyId,
           mocked: reusedMocked,
           idempotentReused: true,
           booking
@@ -145,7 +147,7 @@ export const createRazorpayOrder = async (req, res) => {
     // Razorpay enforces max 40 chars on `receipt`
     const options = {
       amount: amountPaise,
-      currency: 'INR',
+      currency: orderCurrency,
       receipt: buildRazorpayReceipt(booking._id),
       notes: {
         bookingId: booking._id.toString(),
@@ -163,12 +165,13 @@ export const createRazorpayOrder = async (req, res) => {
     res.json({
       success: true,
       order,
-      key: process.env.RAZORPAY_KEY_ID,
+      key: configuredKeyId,
       booking
     });
   } catch (error) {
     const gatewayMsg = getPaymentErrorMessage(error, 'Failed to create payment order');
-    console.error('Razorpay order error:', gatewayMsg);
+    const gatewayCode = error?.error?.code || error?.code || '';
+    console.error('Razorpay order error:', { statusCode: error?.statusCode, code: gatewayCode, message: gatewayMsg });
     const isAuthErr = error?.statusCode === 401 || /authentication failed/i.test(gatewayMsg);
     const isBadReq = error?.statusCode === 400;
     const status = isAuthErr ? 502 : isBadReq ? 400 : 500;
@@ -240,7 +243,7 @@ export const verifyPayment = async (req, res) => {
       }
       isValid = (razorpay_signature === 'mock_signature');
     } else {
-      const keySecret = process.env.RAZORPAY_KEY_SECRET;
+      const keySecret = String(process.env.RAZORPAY_KEY_SECRET || '').trim();
       if (!keySecret) {
         return res.status(500).json({ success: false, message: 'Server payment configuration missing' });
       }
@@ -289,7 +292,7 @@ export const verifyPayment = async (req, res) => {
 export const handleRazorpayWebhook = async (req, res) => {
   try {
     const signature = req.headers['x-razorpay-signature'];
-    const secret = process.env.RAZORPAY_WEBHOOK_SECRET;
+    const secret = String(process.env.RAZORPAY_WEBHOOK_SECRET || '').trim();
 
     if (!secret && !isMockPaymentsAllowed()) {
       console.error('⚠️ Razorpay Webhook Error: RAZORPAY_WEBHOOK_SECRET is not configured!');
@@ -380,6 +383,15 @@ export const handleRazorpayWebhook = async (req, res) => {
       case 'payment.captured':
       case 'order.paid': {
         if (booking) {
+          const expectedCurrency = 'INR';
+          if (paymentEntity.currency && String(paymentEntity.currency).toUpperCase() !== expectedCurrency) {
+            console.warn(`Webhook currency mismatch for booking ${booking._id}: expected ${expectedCurrency}, received ${paymentEntity.currency}`);
+            log.error = `Currency mismatch: expected ${expectedCurrency}, received ${paymentEntity.currency}`;
+            log.status = 'failed';
+            await log.save();
+            return res.status(400).json({ success: false, message: 'Payment currency mismatch' });
+          }
+
           const expectedAmount = Math.round(Number(booking.pricing?.totalAmount || 0) * 100);
           if (paymentEntity.amount && paymentEntity.amount < expectedAmount) {
             console.warn(`Webhook amount mismatch for booking ${booking._id}: expected ${expectedAmount}, received ${paymentEntity.amount}`);

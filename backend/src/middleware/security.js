@@ -6,11 +6,11 @@ export const buildContentSecurityPolicy = () => {
   const imageKitOrigin = getImageKitOrigin();
   const directives = [
     "default-src 'self'",
-    "script-src 'self' https://checkout.razorpay.com",
+    "script-src 'self' https://checkout.razorpay.com https://cdn.razorpay.com",
     "style-src 'self' 'unsafe-inline'",
     "font-src 'self'",
     `img-src 'self' ${imageKitOrigin} blob: https://*.tile.openstreetmap.org https://*.razorpay.com`,
-    "connect-src 'self' https://api.razorpay.com https://checkout.razorpay.com https://lumberjack.razorpay.com https://*.tile.openstreetmap.org",
+    "connect-src 'self' https://api.razorpay.com https://checkout.razorpay.com https://lumberjack.razorpay.com https://*.razorpay.com https://*.tile.openstreetmap.org",
     "frame-src https://api.razorpay.com https://checkout.razorpay.com",
     "object-src 'none'",
     "base-uri 'self'",
