@@ -694,3 +694,47 @@ export const getPaymentStatus = async (req, res) => {
     res.status(500).json({ success: false, message: 'Failed to get payment status' });
   }
 };
+
+/**
+ * Record client-side Razorpay payment.failed reason on a pending booking
+ * Never downgrades already-paid, confirmed, cancelled, or refunded bookings.
+ */
+export const recordPaymentFailure = async (req, res) => {
+  try {
+    const { bookingId, razorpay_order_id, reason, description } = req.body || {};
+    if (!isValidObjectId(bookingId)) {
+      return res.status(400).json({ success: false, message: 'Valid bookingId is required' });
+    }
+
+    const booking = await Booking.findById(bookingId);
+    if (!booking) {
+      return res.status(404).json({ success: false, message: 'Booking not found' });
+    }
+
+    if (booking.guest?.toString() !== req.user._id.toString() && req.user.role !== 'admin') {
+      return res.status(403).json({ success: false, message: 'Not authorized for this booking' });
+    }
+
+    if (!booking.payment) booking.payment = {};
+    if (
+      booking.status !== 'pending' ||
+      ['paid', 'refund_pending', 'refunded'].includes(booking.payment.status)
+    ) {
+      return res.json({ success: true, booking, ignored: true });
+    }
+
+    if (razorpay_order_id && booking.payment.razorpayOrderId && booking.payment.razorpayOrderId !== razorpay_order_id) {
+      return res.status(400).json({ success: false, message: 'Order ID does not match this booking' });
+    }
+
+    const rawReason = String(description || reason || 'Payment failed').trim().slice(0, 300);
+    booking.payment.status = 'failed';
+    booking.payment.failureReason = rawReason || 'Payment failed';
+    await booking.save();
+
+    res.json({ success: true, booking });
+  } catch (error) {
+    console.error('Record payment failure error:', error);
+    res.status(500).json({ success: false, message: 'Failed to record payment failure' });
+  }
+};

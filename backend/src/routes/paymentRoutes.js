@@ -2,6 +2,7 @@ import express from 'express';
 import {
   createRazorpayOrder,
   verifyPayment,
+  recordPaymentFailure,
   getPaymentStatus,
   getHostPayouts,
   handleRazorpayWebhook,
@@ -16,6 +17,7 @@ const router = express.Router();
 // Order creation & Client verification
 router.post('/create-order', protect, createRazorpayOrder);
 router.post('/verify', protect, verifyPayment);
+router.post('/failure', protect, recordPaymentFailure);
 router.get('/host-payouts', protect, authorizeHost, getHostPayouts);
 router.get('/status/:bookingId', protect, validateObjectId('bookingId'), getPaymentStatus);
 

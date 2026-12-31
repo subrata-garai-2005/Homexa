@@ -278,7 +278,7 @@ const ROUTE_META = {
     title: 'Services, Stay Collections & Hosting Pricing | Homexa',
     h1: 'Stay collections and transparent hosting plans',
     description:
-      'Discover curated stay collections across India and transparent hosting plans with zero upfront listing fees and automated Razorpay settlement.',
+      'Discover curated stay collections across India and transparent pricing: free for guests, 3% commission per confirmed booking for hosts, and ₹999/year for unlimited portfolio listings.',
     canonicalPath: '/services',
     image: '/assets/services-manali-chalet.webp',
     type: 'website',

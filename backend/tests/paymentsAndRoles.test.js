@@ -27,6 +27,7 @@ import { buildPropertyQuery } from '../src/services/propertyService.js';
 import {
   createRazorpayOrder,
   verifyPayment,
+  recordPaymentFailure,
   handleRazorpayWebhook
 } from '../src/controllers/paymentController.js';
 import { updateBookingStatus, respondToBooking, cancelBooking } from '../src/controllers/bookingController.js';
@@ -299,6 +300,68 @@ test('handleRazorpayWebhook blocks external isMockWebhook bypass and ignores lat
   } finally {
     PaymentWebhookLog.findOne = origFindOneLog;
     PaymentWebhookLog.prototype.save = origLogSave;
+    Booking.findById = origFindById;
+  }
+});
+
+test('recordPaymentFailure persists failure reason for pending booking and ignores paid bookings', async () => {
+  const guestId = new mongoose.Types.ObjectId();
+  const pendingBooking = {
+    _id: new mongoose.Types.ObjectId(),
+    guest: guestId,
+    status: 'pending',
+    payment: { status: 'pending', razorpayOrderId: 'order_fail_1' },
+    save: async function () { this._saved = true; return this; }
+  };
+  const paidBooking = {
+    _id: new mongoose.Types.ObjectId(),
+    guest: guestId,
+    status: 'confirmed',
+    payment: { status: 'paid', razorpayOrderId: 'order_paid_2' },
+    save: async () => { throw new Error('Should not overwrite paid booking'); }
+  };
+
+  const origFindById = Booking.findById;
+  try {
+    Booking.findById = async () => pendingBooking;
+    const res1 = createMockRes();
+    await recordPaymentFailure(
+      {
+        body: {
+          bookingId: pendingBooking._id.toString(),
+          razorpay_order_id: 'order_fail_1',
+          description: 'International cards are not supported. Please contact our support team for help'
+        },
+        user: { _id: guestId, role: 'guest' }
+      },
+      res1
+    );
+    assert.equal(res1.statusCode, 200);
+    assert.equal(pendingBooking.payment.status, 'failed');
+    assert.match(pendingBooking.payment.failureReason, /International cards/i);
+    assert.equal(pendingBooking._saved, true);
+
+    Booking.findById = async () => paidBooking;
+    const res2 = createMockRes();
+    await recordPaymentFailure(
+      {
+        body: {
+          bookingId: paidBooking._id.toString(),
+          razorpay_order_id: 'order_paid_2',
+          description: 'Delayed failure'
+        },
+        user: { _id: guestId, role: 'guest' }
+      },
+      res2
+    );
+    assert.equal(res2.statusCode, 200);
+    assert.equal(res2.body.ignored, true);
+    assert.equal(paidBooking.payment.status, 'paid');
+
+    const failLayer = paymentRoutes.stack.find((l) => l.route && l.route.path === '/failure' && l.route.methods.post);
+    assert.ok(failLayer);
+    assert.equal(failLayer.route.stack.some((s) => s.handle === protect), true);
+  } finally {
     Booking.findById = origFindById;
   }
 });
@@ -817,6 +880,68 @@ test('handleRazorpayWebhook rejects non-INR currency mismatch on payment.capture
   } finally {
     PaymentWebhookLog.findOne = origFindOneLog;
     PaymentWebhookLog.prototype.save = origLogSave;
+    Booking.findById = origFindById;
+  }
+});
+
+test('recordPaymentFailure persists failure reason for pending booking and ignores paid bookings', async () => {
+  const guestId = new mongoose.Types.ObjectId();
+  const pendingBooking = {
+    _id: new mongoose.Types.ObjectId(),
+    guest: guestId,
+    status: 'pending',
+    payment: { status: 'pending', razorpayOrderId: 'order_fail_1' },
+    save: async function () { this._saved = true; return this; }
+  };
+  const paidBooking = {
+    _id: new mongoose.Types.ObjectId(),
+    guest: guestId,
+    status: 'confirmed',
+    payment: { status: 'paid', razorpayOrderId: 'order_paid_2' },
+    save: async () => { throw new Error('Should not overwrite paid booking'); }
+  };
+
+  const origFindById = Booking.findById;
+  try {
+    Booking.findById = async () => pendingBooking;
+    const res1 = createMockRes();
+    await recordPaymentFailure(
+      {
+        body: {
+          bookingId: pendingBooking._id.toString(),
+          razorpay_order_id: 'order_fail_1',
+          description: 'International cards are not supported. Please contact our support team for help'
+        },
+        user: { _id: guestId, role: 'guest' }
+      },
+      res1
+    );
+    assert.equal(res1.statusCode, 200);
+    assert.equal(pendingBooking.payment.status, 'failed');
+    assert.match(pendingBooking.payment.failureReason, /International cards/i);
+    assert.equal(pendingBooking._saved, true);
+
+    Booking.findById = async () => paidBooking;
+    const res2 = createMockRes();
+    await recordPaymentFailure(
+      {
+        body: {
+          bookingId: paidBooking._id.toString(),
+          razorpay_order_id: 'order_paid_2',
+          description: 'Delayed failure'
+        },
+        user: { _id: guestId, role: 'guest' }
+      },
+      res2
+    );
+    assert.equal(res2.statusCode, 200);
+    assert.equal(res2.body.ignored, true);
+    assert.equal(paidBooking.payment.status, 'paid');
+
+    const failLayer = paymentRoutes.stack.find((l) => l.route && l.route.path === '/failure' && l.route.methods.post);
+    assert.ok(failLayer);
+    assert.equal(failLayer.route.stack.some((s) => s.handle === protect), true);
+  } finally {
     Booking.findById = origFindById;
   }
 });

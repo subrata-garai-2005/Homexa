@@ -12,7 +12,7 @@ import DateRangePicker from '../../components/property/DateRangePicker';
 const PropertyMap = lazy(() => import('../../components/map/PropertyMap'));
 import SeoHead from '../../components/seo/SeoHead';
 import { buildPropertyJsonLd, formatPropertyLocation, truncateMetaDescription } from '../../utils/seo';
-import { loadRazorpayCheckout, formatRazorpayFailureMessage } from '../../utils/loadRazorpay';
+import { loadRazorpayCheckout, formatRazorpayFailureMessage, buildRazorpayPrefill } from '../../utils/loadRazorpay';
 import { toast } from '../../utils/toast';
 import {
   extractImageUrl,
@@ -421,6 +421,7 @@ const PropertyDetails = () => {
         }
 
         let paymentSucceeded = false;
+        let paymentAttemptFailed = false;
         const options = {
           key: checkoutKey,
           amount: checkoutOrder.amount,
@@ -447,18 +448,18 @@ const PropertyDetails = () => {
               setBookingLoading(false);
             }
           },
-          prefill: {
-            name: user.name,
-            email: user.email,
-            ...(user.phone && /^\d{10}$/.test(String(user.phone)) ? { contact: String(user.phone) } : {})
-          },
+          prefill: buildRazorpayPrefill(user),
           theme: { color: '#FF385C' },
           modal: {
             ondismiss: async () => {
-              if (!paymentSucceeded) {
-                await cancelPendingBooking('Payment cancelled by user');
-                toast.info('Payment was cancelled. Your booking has been released.');
+              if (paymentSucceeded) return;
+              if (paymentAttemptFailed) {
+                toast.info('Your reservation is saved for 30 minutes. Retry payment using UPI, QR, net banking, or a domestic card.');
+                navigate(`/bookings/${bookingId}`);
+                return;
               }
+              await cancelPendingBooking('Payment cancelled by user');
+              toast.info('Payment was cancelled. Your booking has been released.');
             }
           }
         };
@@ -471,9 +472,16 @@ const PropertyDetails = () => {
         }
         const rzp = new window.Razorpay(options);
 
-        // Handle payment failure without immediately nuking booking so user can retry in modal
+        // Handle payment failure without immediately nuking booking so user can retry in modal or on booking details
         rzp.on('payment.failed', (response) => {
+          paymentAttemptFailed = true;
           toast.warning(formatRazorpayFailureMessage(response.error));
+          api.post('/payments/failure', {
+            bookingId,
+            razorpay_order_id: checkoutOrder.id,
+            reason: response.error?.reason,
+            description: response.error?.description
+          }).catch(() => {});
         });
 
         razorpayHandedOff = true; // prevent finally from resetting loading

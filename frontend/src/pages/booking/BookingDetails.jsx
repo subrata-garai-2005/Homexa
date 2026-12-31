@@ -3,7 +3,12 @@ import { useParams, Link, useSearchParams } from 'react-router-dom';
 import { useDispatch, useSelector } from 'react-redux';
 import { fetchBookingById, cancelBooking, updateBookingStatus } from '../../store/slices/bookingSlice';
 import api from '../../api/axios';
-import { loadRazorpayCheckout, formatRazorpayFailureMessage } from '../../utils/loadRazorpay';
+import {
+  loadRazorpayCheckout,
+  formatRazorpayFailureMessage,
+  buildRazorpayPrefill,
+  isInternationalCardError
+} from '../../utils/loadRazorpay';
 import {
   FiMapPin,
   FiCheckCircle,
@@ -152,11 +157,7 @@ const BookingDetails = () => {
               setPaying(false);
             }
           },
-          prefill: {
-            name: user?.name || '',
-            email: user?.email || '',
-            ...(user?.phone && /^\d{10}$/.test(String(user.phone)) ? { contact: String(user.phone) } : {})
-          },
+          prefill: buildRazorpayPrefill(user),
           theme: { color: '#FF385C' },
           modal: {
             ondismiss: () => {
@@ -168,6 +169,14 @@ const BookingDetails = () => {
         const rzp = new window.Razorpay(options);
         rzp.on('payment.failed', (response) => {
           toast.warning(formatRazorpayFailureMessage(response.error));
+          api.post('/payments/failure', {
+            bookingId: booking._id,
+            razorpay_order_id: checkoutOrder.id,
+            reason: response.error?.reason,
+            description: response.error?.description
+          }).then(() => {
+            dispatch(fetchBookingById(booking._id));
+          }).catch(() => {});
         });
         razorpayHandedOff = true;
         rzp.open();
@@ -307,8 +316,13 @@ const BookingDetails = () => {
                   </div>
                 )}
                 {booking.payment?.failureReason && (
-                  <div className="p-3 rounded-lg bg-red-50 dark:bg-red-950/35 border border-red-200 dark:border-red-900/60 text-xs text-red-700 dark:text-red-300">
-                    Last payment issue: {booking.payment.failureReason}
+                  <div className="p-3 rounded-lg bg-red-50 dark:bg-red-950/35 border border-red-200 dark:border-red-900/60 text-xs text-red-700 dark:text-red-300 space-y-1">
+                    <p>Last payment issue: {booking.payment.failureReason}</p>
+                    {isInternationalCardError(booking.payment.failureReason) && (
+                      <p className="text-red-600/90 dark:text-red-300/90">
+                        International cards require International Payments enabled on the merchant Razorpay account. Please retry using UPI, QR code, net banking, or an Indian debit/credit card.
+                      </p>
+                    )}
                   </div>
                 )}
                 {booking.cancellation?.refundAmount > 0 && (
