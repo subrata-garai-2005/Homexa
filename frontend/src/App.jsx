@@ -9,7 +9,13 @@ import MobileBottomNav from './components/layout/MobileBottomNav';
 import Toaster from './components/ui/Toaster';
 import NetworkBanner from './components/ui/NetworkBanner';
 import ProtectedRoute from './components/auth/ProtectedRoute';
-import { restoreSession } from './store/slices/authSlice';
+import { logout } from './store/slices/authSlice';
+import {
+  clearLegacyAuthStorage,
+  clearAuthTokens,
+  getAccessToken,
+  sendLogoutBeacon
+} from './api/axios';
 import { useTheme } from './context/ThemeContext';
 import { EASE_EDITORIAL } from './utils/motion';
 
@@ -105,7 +111,7 @@ const AnimatedRoutes = () => {
 
 function App() {
   const dispatch = useDispatch();
-  const { user, isAuthenticated, sessionChecking, sessionExpiredReason } = useSelector(s => s.auth);
+  const { user, isAuthenticated } = useSelector(s => s.auth);
   const { setTheme } = useTheme();
   const lastSyncedThemeUserRef = useRef(null);
 
@@ -123,8 +129,10 @@ function App() {
   }, [isAuthenticated, user?._id, user?.theme, setTheme]);
 
   useEffect(() => {
-    dispatch(restoreSession());
-    // Avoid double-hitting Render during cold start on landing/catalog routes that already fetch /properties.
+    // Purge any legacy auth keys from localStorage/sessionStorage on load
+    clearLegacyAuthStorage();
+
+    // Avoid double-hitting backend during cold start on landing/catalog routes that already fetch /properties.
     const path = typeof window !== 'undefined' ? window.location.pathname : '';
     const skipWarmup = path === '/' || path.startsWith('/properties');
     const alreadyWarmed = typeof sessionStorage !== 'undefined' && sessionStorage.getItem('homexa_warmed') === '1';
@@ -135,27 +143,35 @@ function App() {
       const base = (import.meta.env.VITE_API_URL || '/api').replace(/\/+$/, '');
       fetch(`${base}/health`).catch(() => {});
     }
-  }, [dispatch]);
+  }, []);
 
-  // Automatically recover session after transient server wakeup/network failures
+  // Log out on refresh, tab close, or navigating to another website (pagehide does NOT fire when switching tabs).
+  // On pageshow with event.persisted === true (bfcache Back button), reload so a logged-in page is never restored.
   useEffect(() => {
-    const hasHint = typeof localStorage !== 'undefined' && localStorage.getItem('homely_has_session') === '1';
-    if (!hasHint || isAuthenticated || sessionChecking || sessionExpiredReason) return;
+    const handlePageHide = () => {
+      const token = getAccessToken();
+      if (token) {
+        sendLogoutBeacon(token);
+      }
+      clearAuthTokens();
+      dispatch(logout());
+    };
 
-    const retryRestore = () => {
-      if (typeof localStorage !== 'undefined' && localStorage.getItem('homely_has_session') === '1') {
-        dispatch(restoreSession());
+    const handlePageShow = (event) => {
+      if (event.persisted) {
+        clearAuthTokens();
+        dispatch(logout());
+        window.location.reload();
       }
     };
-    const timer = setTimeout(retryRestore, 4000);
-    window.addEventListener('online', retryRestore);
-    window.addEventListener('focus', retryRestore);
+
+    window.addEventListener('pagehide', handlePageHide);
+    window.addEventListener('pageshow', handlePageShow);
     return () => {
-      clearTimeout(timer);
-      window.removeEventListener('online', retryRestore);
-      window.removeEventListener('focus', retryRestore);
+      window.removeEventListener('pagehide', handlePageHide);
+      window.removeEventListener('pageshow', handlePageShow);
     };
-  }, [dispatch, isAuthenticated, sessionChecking, sessionExpiredReason]);
+  }, [dispatch]);
 
   return (
     <LazyMotion features={domMax} strict>

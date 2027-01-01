@@ -3,7 +3,7 @@ import { useParams, useNavigate } from 'react-router-dom';
 import { useDispatch, useSelector } from 'react-redux';
 import { fetchPropertyById, fetchHostProperties, invalidatePropertiesCache } from '../../store/slices/propertySlice';
 import { setUser } from '../../store/slices/authSlice';
-import api, { sanitizeCachedUser } from '../../api/axios';
+import api from '../../api/axios';
 import { toast } from '../../utils/toast';
 import {
   ALLOWED_IMAGE_ACCEPT,
@@ -271,10 +271,6 @@ const PropertyForm = () => {
         const res = await api.post('/properties', formData);
         if (res.data?.user) {
           dispatch(setUser(res.data.user));
-          if (typeof localStorage !== 'undefined' && localStorage.getItem('homely_has_session') === '1') {
-            const safeUser = sanitizeCachedUser(res.data.user);
-            if (safeUser) localStorage.setItem('homely_user', JSON.stringify(safeUser));
-          }
         }
         toast.success('Property listed');
       }

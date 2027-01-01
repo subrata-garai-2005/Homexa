@@ -1,4 +1,5 @@
 import crypto from 'crypto';
+import jwt from 'jsonwebtoken';
 import mongoose from 'mongoose';
 import User from '../models/User.js';
 import Property from '../models/Property.js';
@@ -122,172 +123,62 @@ export const login = async (req, res) => {
 };
 
 /**
- * Refresh access token using HttpOnly refresh cookie with strict token rotation & reuse detection.
+ * Persistent refresh-cookie sessions are disabled: tokens live only in browser memory.
+ * Any legacy cookies are cleared and the caller must log in again.
  */
 export const refreshSession = async (req, res) => {
-  try {
-    const rawRefresh = req.cookies?.[REFRESH_COOKIE_NAME];
-    if (!rawRefresh) {
-      return res.status(401).json({
-        success: false,
-        code: 'REFRESH_TOKEN_MISSING',
-        message: 'Session expired or missing. Please log in again.'
-      });
-    }
+  clearRefreshCookie(req, res);
+  return res.status(401).json({
+    success: false,
+    code: 'REFRESH_DISABLED',
+    message: 'Session ended. Please log in again.'
+  });
+};
 
-    const incomingHash = hashRefreshToken(rawRefresh);
-    const currentIp = getClientIp(req) || '';
-    const currentUa = String(req.headers?.['user-agent'] || '').slice(0, 250);
-
-    // Atomically claim the unrevoked refresh token so concurrent tabs cannot race
-    let storedToken = null;
-    if (typeof RefreshToken.findOneAndUpdate === 'function') {
-      storedToken = await RefreshToken.findOneAndUpdate(
-        { tokenHash: incomingHash, revokedAt: null },
-        { $set: { revokedAt: new Date(), revokedReason: 'rotating' } },
-        { new: false }
-      );
-    } else {
-      const candidate = await RefreshToken.findOne({ tokenHash: incomingHash });
-      if (candidate && !candidate.revokedAt) {
-        candidate.revokedAt = new Date();
-        candidate.revokedReason = 'rotating';
-        await candidate.save();
-        storedToken = candidate;
-      }
-    }
-
-    if (!storedToken) {
-      const existing = await RefreshToken.findOne({ tokenHash: incomingHash });
-      if (!existing) {
-        clearRefreshCookie(req, res);
-        return res.status(401).json({
-          success: false,
-          code: 'REFRESH_TOKEN_INVALID',
-          message: 'Invalid session. Please log in again.'
-        });
-      }
-
-      // Same-client short grace window prevents concurrent tabs / React StrictMode from triggering false reuse logout
-      const revokedMs = existing.revokedAt ? Date.now() - new Date(existing.revokedAt).getTime() : Infinity;
-      const isSameClient =
-        (existing.createdByIp || '') === currentIp &&
-        String(existing.userAgent || '').slice(0, 250) === currentUa;
-      if (
-        (existing.revokedReason === 'rotating' || existing.revokedReason === 'rotated') &&
-        revokedMs >= 0 &&
-        revokedMs <= 15000 &&
-        isSameClient
-      ) {
-        return res.status(409).json({
-          success: false,
-          code: 'REFRESH_IN_PROGRESS',
-          message: 'Session refresh already in progress. Please retry.'
-        });
-      }
-
-      // Reuse Detection: if a rotated/revoked token is replayed by another client or after grace window, revoke the entire family
-      await RefreshToken.updateMany(
-        { familyId: existing.familyId, revokedAt: null },
-        { $set: { revokedAt: new Date(), revokedReason: 'token_reuse_detected' } }
-      );
-      clearRefreshCookie(req, res);
-      logger.warn('Refresh token reuse detected; family revoked', {
-        userId: existing.user?.toString(),
-        familyId: existing.familyId
-      });
-      sendAlert(
-        `token_reuse_${existing.familyId}`,
-        'Refresh token reuse detected — session family revoked',
-        { userId: existing.user?.toString() },
-        'critical'
-      ).catch(() => {});
-
-      return res.status(401).json({
-        success: false,
-        code: 'REFRESH_TOKEN_REUSED',
-        message: 'Security alert: session invalidated. Please log in again.'
-      });
-    }
-
-    const rollbackClaim = async () => {
-      if (typeof RefreshToken.updateOne === 'function') {
-        await RefreshToken.updateOne(
-          { tokenHash: incomingHash, revokedReason: 'rotating' },
-          { $set: { revokedAt: null, revokedReason: null } }
-        ).catch(() => {});
-      }
-    };
-
-    if (storedToken.expiresAt <= new Date()) {
-      await RefreshToken.updateOne(
-        { tokenHash: incomingHash },
-        { $set: { revokedAt: new Date(), revokedReason: 'expired' } }
-      );
-      clearRefreshCookie(req, res);
-      return res.status(401).json({
-        success: false,
-        code: 'REFRESH_TOKEN_EXPIRED',
-        message: 'Your session has expired. Please log in again.'
-      });
-    }
-
-    const user = await User.findById(storedToken.user);
-    if (!user) {
-      await RefreshToken.updateOne(
-        { tokenHash: incomingHash },
-        { $set: { revokedAt: new Date(), revokedReason: 'user_not_found' } }
-      );
-      clearRefreshCookie(req, res);
-      return res.status(401).json({
-        success: false,
-        code: 'USER_NOT_FOUND',
-        message: 'Account no longer exists. Please register or log in.'
-      });
-    }
-
-    if (user.isBlocked) {
-      await RefreshToken.updateOne(
-        { tokenHash: incomingHash },
-        { $set: { revokedAt: new Date(), revokedReason: 'user_blocked' } }
-      );
-      clearRefreshCookie(req, res);
-      return res.status(403).json({
-        success: false,
-        code: 'ACCOUNT_BLOCKED',
-        message: 'Your account has been blocked by an administrator.'
-      });
-    }
-
-    // Rotate refresh token within the same family
-    let nextSession;
-    try {
-      nextSession = await issueSession({ user, req, res, familyId: storedToken.familyId });
-    } catch (issueErr) {
-      await rollbackClaim();
-      throw issueErr;
-    }
-
-    await RefreshToken.updateOne(
-      { tokenHash: incomingHash },
-      { $set: { revokedReason: 'rotated', replacedByHash: nextSession.tokenHash } }
-    );
-
-    return res.json({
-      success: true,
-      token: nextSession.accessToken,
-      accessToken: nextSession.accessToken,
-      expiresIn: nextSession.expiresIn,
-      user: formatUserPayload(user)
-    });
-  } catch (error) {
-    logger.error('Refresh session error', { errMessage: error.message });
-    return res.status(500).json({ success: false, message: 'Failed to refresh session' });
+const extractLogoutToken = (req) => {
+  const authHeader = req?.headers?.authorization;
+  if (typeof authHeader === 'string' && authHeader.startsWith('Bearer ')) {
+    return authHeader.slice(7).trim();
   }
+  if (req?.body && typeof req.body === 'object' && typeof req.body.token === 'string') {
+    return req.body.token.trim();
+  }
+  if (typeof req?.body === 'string' && req.body.trim().startsWith('{')) {
+    try {
+      const parsed = JSON.parse(req.body);
+      if (typeof parsed?.token === 'string') return parsed.token.trim();
+    } catch {
+      return '';
+    }
+  }
+  return '';
 };
 
 export const logout = async (req, res) => {
   try {
+    const rawToken = extractLogoutToken(req);
+    if (rawToken) {
+      try {
+        const decoded = jwt.verify(rawToken, process.env.JWT_SECRET);
+        if (decoded?.id) {
+          const tokenVer = Number(decoded.tv ?? 0);
+          const versionMatch = tokenVer === 0
+            ? { $or: [{ tokenVersion: 0 }, { tokenVersion: { $exists: false } }] }
+            : { tokenVersion: tokenVer };
+          await User.updateOne(
+            { _id: decoded.id, ...versionMatch },
+            { $inc: { tokenVersion: 1 } }
+          );
+          await RefreshToken.updateMany(
+            { user: decoded.id, revokedAt: null },
+            { $set: { revokedAt: new Date(), revokedReason: 'logout' } }
+          );
+        }
+      } catch {
+        // Ignore invalid/expired logout tokens cleanly without affecting other users
+      }
+    }
+
     const rawRefresh = req.cookies?.[REFRESH_COOKIE_NAME];
     if (rawRefresh) {
       const tokenHash = hashRefreshToken(rawRefresh);
@@ -485,9 +376,7 @@ export const changePassword = async (req, res) => {
     );
 
     const accessToken = generateAccessToken(user._id, user.tokenVersion);
-    if (typeof res.cookie === 'function') {
-      res.cookie(ACCESS_COOKIE_NAME, accessToken, getAccessCookieOptions(req));
-    }
+    clearRefreshCookie(req, res);
     res.json({
       success: true,
       message: 'Password updated successfully',

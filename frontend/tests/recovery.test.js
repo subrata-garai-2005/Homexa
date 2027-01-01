@@ -11,10 +11,19 @@ global.localStorage = {
   clear: () => memoryStorage.clear()
 };
 
+const sessionMemStorage = new Map();
+global.sessionStorage = {
+  getItem: (k) => (sessionMemStorage.has(k) ? sessionMemStorage.get(k) : null),
+  setItem: (k, v) => sessionMemStorage.set(k, String(v)),
+  removeItem: (k) => sessionMemStorage.delete(k),
+  clear: () => sessionMemStorage.clear()
+};
+
 import api, {
   attachRecoveryInterceptors,
   setAccessToken,
   getAccessToken,
+  sendLogoutBeacon,
   isJwtExpiringSoon,
   _resetRefreshStateForTest
 } from '../src/api/axios.js';
@@ -41,80 +50,67 @@ const createResponseError = (config, status, data = {}, code) => {
   return err;
 };
 
-test('Single-flight token refresh: 5 concurrent 401s trigger only ONE /auth/refresh and all retry cleanly', async () => {
+test('401 on protected route clears in-memory token immediately without calling /auth/refresh', async () => {
   _resetRefreshStateForTest();
   localStorage.clear();
-  localStorage.setItem('homely_has_session', '1');
   setAccessToken('expired-token');
 
   let refreshCalls = 0;
-  let currentToken = 'expired-token';
-  const freshToken = createFakeJwt(900);
-
   const client = axios.create({ baseURL: '/api' });
   client.defaults.adapter = async (config) => {
     if (config.url === '/auth/refresh') {
       refreshCalls++;
-      await new Promise((r) => setTimeout(r, 20));
-      currentToken = freshToken;
-      return {
-        status: 200,
-        data: { accessToken: freshToken, user: { _id: 'u1', name: 'Alice' } },
-        headers: {},
-        config
-      };
     }
-
-    const authHeader = config.headers?.Authorization || config.headers?.authorization;
-    if (authHeader !== `Bearer ${freshToken}` && currentToken !== freshToken) {
-      throw createResponseError(config, 401, { code: 'TOKEN_EXPIRED', message: 'Expired' });
-    }
-    if (authHeader !== `Bearer ${freshToken}`) {
-      throw createResponseError(config, 401, { code: 'TOKEN_EXPIRED', message: 'Expired' });
-    }
-
-    return { status: 200, data: { ok: true, url: config.url }, headers: {}, config };
+    throw createResponseError(config, 401, { code: 'TOKEN_EXPIRED', message: 'Expired' });
   };
 
   attachRecoveryInterceptors(client, { isProd: true, maxRetries: 1 });
 
-  const results = await Promise.all([
-    client.get('/bookings/my-bookings', { headers: { Authorization: 'Bearer expired-token' } }),
-    client.get('/auth/profile', { headers: { Authorization: 'Bearer expired-token' } }),
-    client.get('/auth/wishlist', { headers: { Authorization: 'Bearer expired-token' } }),
-    client.get('/properties/host/my-properties', { headers: { Authorization: 'Bearer expired-token' } }),
-    client.get('/bookings/host-bookings', { headers: { Authorization: 'Bearer expired-token' } })
-  ]);
-
-  assert.equal(refreshCalls, 1);
-  assert.equal(results.length, 5);
-  results.forEach((r) => assert.equal(r.data.ok, true));
-  assert.equal(getAccessToken(), freshToken);
+  await assert.rejects(client.get('/bookings/my-bookings', { headers: { Authorization: 'Bearer expired-token' } }));
+  assert.equal(refreshCalls, 0);
+  assert.equal(getAccessToken(), null);
 });
 
-test('Infinite refresh loop prevention: failed /auth/refresh rejects without looping and clears session', async () => {
-  _resetRefreshStateForTest();
-  localStorage.clear();
-  localStorage.setItem('homely_has_session', '1');
-  localStorage.setItem('homely_user', JSON.stringify({ _id: 'u1' }));
-  setAccessToken('expired-token');
+test('sendLogoutBeacon posts token in JSON body via navigator.sendBeacon and falls back to keepalive fetch', async () => {
+  const prevWindow = global.window;
+  const prevNav = global.navigator;
+  const prevFetch = global.fetch;
 
-  let refreshCalls = 0;
-  const client = axios.create({ baseURL: '/api' });
-  client.defaults.adapter = async (config) => {
-    if (config.url === '/auth/refresh') {
-      refreshCalls++;
-      throw createResponseError(config, 401, { code: 'REFRESH_TOKEN_EXPIRED', message: 'Expired after 1 year' });
+  const beaconCalls = [];
+  const fetchCalls = [];
+  global.window = {};
+  Object.defineProperty(global, 'navigator', {
+    configurable: true,
+    value: {
+      sendBeacon: (url, body) => {
+        beaconCalls.push({ url, body });
+        return beaconCalls.length === 1;
+      }
     }
-    throw createResponseError(config, 401, { code: 'TOKEN_EXPIRED' });
+  });
+  global.fetch = async (url, opts) => {
+    fetchCalls.push({ url, opts });
+    return { ok: true };
   };
 
-  attachRecoveryInterceptors(client, { isProd: false });
+  try {
+    assert.equal(sendLogoutBeacon('jwt_abc'), true);
+    assert.equal(beaconCalls.length, 1);
+    assert.equal(beaconCalls[0].url, '/api/auth/logout');
+    assert.deepEqual(JSON.parse(await beaconCalls[0].body.text()), { token: 'jwt_abc' });
+    assert.equal(fetchCalls.length, 0);
 
-  await assert.rejects(client.get('/auth/profile'));
-  assert.equal(refreshCalls, 1);
-  assert.equal(getAccessToken(), null);
-  assert.equal(localStorage.getItem('homely_has_session'), null);
+    // When sendBeacon returns false, fall back to keepalive fetch
+    assert.equal(sendLogoutBeacon('jwt_xyz'), true);
+    assert.equal(fetchCalls.length, 1);
+    assert.equal(fetchCalls[0].url, '/api/auth/logout');
+    assert.equal(fetchCalls[0].opts.keepalive, true);
+    assert.deepEqual(JSON.parse(fetchCalls[0].opts.body), { token: 'jwt_xyz' });
+  } finally {
+    global.window = prevWindow;
+    Object.defineProperty(global, 'navigator', { configurable: true, value: prevNav });
+    global.fetch = prevFetch;
+  }
 });
 
 test('Safe cold-start retry: retries idempotent GET on 503, never retries POST mutations', async () => {
@@ -191,99 +187,35 @@ test('JWT expiry helper accurately flags expired and soon-to-expire tokens', () 
   assert.equal(isJwtExpiringSoon(valid), false);
 });
 
-test('Browser restart & 1-year inactivity session restore behavior', async () => {
+test('Ephemeral auth: restoreSession clears legacy storage and never restores logged-in session', async () => {
   _resetRefreshStateForTest();
   localStorage.clear();
-
-  // Case 1: Browser restart with valid HttpOnly cookie restores session in memory only
+  sessionStorage.clear();
   localStorage.setItem('homely_has_session', '1');
-  localStorage.setItem('homely_token', 'legacy-stale-token'); // should be wiped
+  localStorage.setItem('homely_token', 'legacy-token');
+  localStorage.setItem('homely_user', JSON.stringify({ _id: 'u1' }));
+  sessionStorage.setItem('homely_token', 'legacy-session-token');
+  sessionStorage.setItem('homely_has_session', '1');
 
-  const origAdapter = api.defaults.adapter;
-  const freshToken = createFakeJwt(900);
-  try {
-    // Case 0: sessionChecking starts true so ProtectedRoute shows loader until /me completes
-    assert.equal(authReducer(undefined, { type: '@@INIT' }).sessionChecking, true);
+  const initial = authReducer(undefined, { type: '@@INIT' });
+  assert.equal(initial.sessionChecking, false);
+  assert.equal(initial.isAuthenticated, false);
+  assert.equal(initial.user, null);
 
-    // Case 1a: Valid httpOnly accessToken cookie restores via /auth/me without rotating refresh token or needing localStorage hint
-    localStorage.clear();
-    let refreshCalledInCase1a = false;
-    api.defaults.adapter = async (config) => {
-      if (config.url === '/auth/me') {
-        return {
-          status: 200,
-          data: { success: true, user: { _id: 'u1', name: 'Cookie User' } },
-          headers: {},
-          config
-        };
-      }
-      if (config.url === '/auth/refresh') {
-        refreshCalledInCase1a = true;
-      }
-      throw new Error('Unexpected call: ' + config.url);
-    };
-    const meAction = await restoreSession()(() => {}, () => ({}), undefined);
-    assert.equal(meAction.type, 'auth/restoreSession/fulfilled');
-    assert.equal(refreshCalledInCase1a, false);
-    const meState = authReducer(undefined, meAction);
-    assert.equal(meState.isAuthenticated, true);
-    assert.equal(meState.sessionChecking, false);
-    assert.equal(meState.user.name, 'Cookie User');
+  const action = await restoreSession()(() => {}, () => ({}), undefined);
+  assert.equal(action.type, 'auth/restoreSession/fulfilled');
+  assert.equal(action.payload.restored, false);
+  assert.equal(localStorage.getItem('homely_token'), null);
+  assert.equal(localStorage.getItem('homely_user'), null);
+  assert.equal(localStorage.getItem('homely_has_session'), null);
+  assert.equal(sessionStorage.getItem('homely_token'), null);
+  assert.equal(sessionStorage.getItem('homely_has_session'), null);
+  assert.equal(getAccessToken(), null);
 
-    // Case 1b: Expired access cookie falls back to /auth/refresh and restores session in memory only
-    localStorage.setItem('homely_has_session', '1');
-    localStorage.setItem('homely_token', 'legacy-stale-token'); // should be wiped
-    api.defaults.adapter = async (config) => {
-      if (config.url === '/auth/me') {
-        throw createResponseError(config, 401, { code: 'TOKEN_EXPIRED' });
-      }
-      if (config.url === '/auth/refresh') {
-        return {
-          status: 200,
-          data: { accessToken: freshToken, user: { _id: 'u1', name: 'Restored User' } },
-          headers: {},
-          config
-        };
-      }
-      throw new Error('Unexpected call: ' + config.url);
-    };
-
-    const action = await restoreSession()(() => {}, () => ({}), undefined);
-    assert.equal(action.type, 'auth/restoreSession/fulfilled');
-    assert.equal(localStorage.getItem('homely_token'), null);
-    assert.equal(getAccessToken(), freshToken);
-
-    const nextState = authReducer(undefined, action);
-    assert.equal(nextState.isAuthenticated, true);
-    assert.equal(nextState.user.name, 'Restored User');
-
-    // Case 2: Returning after 1 year -> both /auth/me and /auth/refresh return 401
-    api.defaults.adapter = async (config) => {
-      throw createResponseError(config, 401, {
-        code: 'REFRESH_TOKEN_EXPIRED',
-        message: 'Your session has expired. Please log in again.'
-      });
-    };
-
-    const expiredAction = await restoreSession()(() => {}, () => ({}), undefined);
-    assert.equal(expiredAction.type, 'auth/restoreSession/rejected');
-    const expiredState = authReducer(undefined, expiredAction);
-    assert.equal(expiredState.isAuthenticated, false);
-    assert.equal(expiredState.user, null);
-    assert.match(expiredState.sessionExpiredReason, /expired/i);
-
-    // Case 3: Brand-new logged-out visitor (no localStorage hint) gets no scary expiration banner
-    localStorage.clear();
-    const guestAction = await restoreSession()(() => {}, () => ({}), undefined);
-    assert.equal(guestAction.type, 'auth/restoreSession/fulfilled');
-    assert.equal(guestAction.payload.restored, false);
-    const guestState = authReducer(undefined, guestAction);
-    assert.equal(guestState.isAuthenticated, false);
-    assert.equal(guestState.sessionChecking, false);
-    assert.equal(guestState.sessionExpiredReason, null);
-  } finally {
-    api.defaults.adapter = origAdapter;
-  }
+  const nextState = authReducer(initial, action);
+  assert.equal(nextState.isAuthenticated, false);
+  assert.equal(nextState.user, null);
+  assert.equal(nextState.sessionChecking, false);
 });
 
 test('Fallback stays amenities normalize safely without TypeError (e.replace regression check)', () => {
@@ -303,27 +235,24 @@ test('Fallback stays amenities normalize safely without TypeError (e.replace reg
   }
 });
 
-test('Transient 429 on restoreSession preserves session hint without false expiration notice', async () => {
+test('auth request interceptor attaches Authorization Bearer token from memory only', async () => {
   _resetRefreshStateForTest();
-  localStorage.clear();
-  localStorage.setItem('homely_has_session', '1');
-  localStorage.setItem('homely_user', JSON.stringify({ _id: 'u1', name: 'Alice' }));
-
+  setAccessToken('mem_jwt_123');
   const origAdapter = api.defaults.adapter;
+  let seenAuth = null;
+  let seenWithCreds = null;
   try {
     api.defaults.adapter = async (config) => {
-      throw createResponseError(config, 429, { message: 'Server is busy waking up.' });
+      seenAuth = config.headers?.Authorization || config.headers?.authorization || null;
+      seenWithCreds = config.withCredentials;
+      return { status: 200, data: { success: true }, headers: {}, config };
     };
-
-    const action = await restoreSession()(() => {}, () => ({}), undefined);
-    assert.equal(action.type, 'auth/restoreSession/rejected');
-    assert.equal(action.payload, null);
-    assert.equal(localStorage.getItem('homely_has_session'), '1');
-
-    const state = authReducer(undefined, action);
-    assert.equal(state.sessionExpiredReason, null);
+    await api.get('/auth/me');
+    assert.equal(seenAuth, 'Bearer mem_jwt_123');
+    assert.equal(seenWithCreds, false);
   } finally {
     api.defaults.adapter = origAdapter;
+    setAccessToken(null);
   }
 });
 

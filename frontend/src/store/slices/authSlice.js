@@ -1,22 +1,12 @@
 import { createSlice, createAsyncThunk } from '@reduxjs/toolkit';
-import api, { setAccessToken, clearAuthTokens, sanitizeCachedUser, postRefreshWithRetry } from '../../api/axios.js';
-
-const persistSessionHint = (user) => {
-  if (typeof localStorage === 'undefined') return;
-  localStorage.removeItem('homely_token'); // Never persist tokens in localStorage
-  const safeUser = sanitizeCachedUser(user);
-  if (safeUser) {
-    localStorage.setItem('homely_user', JSON.stringify(safeUser));
-    localStorage.setItem('homely_has_session', '1');
-  }
-};
+import api, { setAccessToken, getAccessToken, clearAuthTokens, clearLegacyAuthStorage } from '../../api/axios.js';
 
 export const loginUser = createAsyncThunk('auth/login', async ({ email, password }, { rejectWithValue }) => {
   try {
     const res = await api.post('/auth/login', { email, password });
     const token = res.data.accessToken || res.data.token;
+    clearLegacyAuthStorage();
     setAccessToken(token);
-    persistSessionHint(res.data.user);
     return res.data;
   } catch (err) {
     const message = err.response?.data?.message || err.message || 'Login failed';
@@ -28,8 +18,8 @@ export const registerUser = createAsyncThunk('auth/register', async (data, { rej
   try {
     const res = await api.post('/auth/register', data);
     const token = res.data.accessToken || res.data.token;
+    clearLegacyAuthStorage();
     setAccessToken(token);
-    persistSessionHint(res.data.user);
     return res.data;
   } catch (err) {
     const message = err.response?.data?.message || err.message || 'Registration failed';
@@ -37,71 +27,25 @@ export const registerUser = createAsyncThunk('auth/register', async (data, { rej
   }
 });
 
-export const restoreSession = createAsyncThunk('auth/restoreSession', async (_, { rejectWithValue }) => {
-  const legacyToken = typeof localStorage !== 'undefined' ? Boolean(localStorage.getItem('homely_token')) : false;
-  const hadSession = typeof localStorage !== 'undefined' &&
-    (localStorage.getItem('homely_has_session') === '1' || legacyToken);
-  // Clear legacy token from localStorage if present
-  if (typeof localStorage !== 'undefined') {
-    localStorage.removeItem('homely_token');
-  }
-
-  // 1. Try restoring directly via /auth/me using the httpOnly accessToken cookie (no token rotation needed)
-  try {
-    const meRes = await api.get('/auth/me', {
-      _skipAuthRefresh: true,
-      withCredentials: true
-    });
-    if (meRes.data?.user) {
-      persistSessionHint(meRes.data.user);
-      return { restored: true, user: meRes.data.user };
-    }
-  } catch (meErr) {
-    const meStatus = meErr?.response?.status;
-    if (meStatus && meStatus !== 401 && meStatus !== 403) {
-      // Preserve session hint on transient 429/502/503/504 or network glitches during server wakeup
-      return rejectWithValue(null);
-    }
-    if (!meErr?.response) {
-      return rejectWithValue(null);
-    }
-  }
-
-  // 2. Access cookie missing/expired -> silently exchange the httpOnly refresh cookie
-  try {
-    const refreshCall = () => postRefreshWithRetry(api);
-    const res =
-      typeof navigator !== 'undefined' && typeof navigator.locks?.request === 'function'
-        ? await navigator.locks.request('homexa_auth_refresh', { mode: 'exclusive' }, refreshCall)
-        : await refreshCall();
-    const token = res.data?.accessToken || res.data?.token;
-    if (!token || !res.data?.user) {
-      throw new Error('Invalid session response');
-    }
-    setAccessToken(token);
-    persistSessionHint(res.data.user);
-    return { restored: true, user: res.data.user };
-  } catch (err) {
-    const status = err?.response?.status;
-    if (status === 401 || status === 403) {
-      clearAuthTokens();
-      if (!hadSession) {
-        return { restored: false, user: null };
-      }
-      return rejectWithValue(
-        err.response?.data?.message || 'Your session expired after inactivity. Please log in again.'
-      );
-    }
-    // Preserve session hint on transient 429/502/503/504 or network glitches during server wakeup
-    return rejectWithValue(null);
-  }
+// Ephemeral in-memory auth: never restore sessions from storage or cookies
+export const restoreSession = createAsyncThunk('auth/restoreSession', async () => {
+  clearLegacyAuthStorage();
+  return { restored: false, user: null };
 });
 
 export const logoutUser = createAsyncThunk('auth/logoutUser', async () => {
+  const token = getAccessToken();
   try {
-    await api.post('/auth/logout', {}, { _skipAuthRefresh: true, withCredentials: true });
+    await api.post(
+      '/auth/logout',
+      token ? { token } : {},
+      {
+        _skipAuthRefresh: true,
+        headers: token ? { Authorization: `Bearer ${token}` } : {}
+      }
+    );
   } catch {
-    // Always clear local session even if network fails
+    // Always clear local in-memory session even if network fails
   } finally {
     clearAuthTokens();
   }
@@ -125,7 +69,6 @@ export const updateProfile = createAsyncThunk('auth/updateProfile', async (data,
     if (res.data?.success === false || !res.data?.user) {
       return rejectWithValue({ message: res.data?.message || 'Update failed', errors: res.data?.errors || {} });
     }
-    persistSessionHint(res.data.user);
     return res.data.user;
   } catch (err) {
     return rejectWithValue({
@@ -143,7 +86,6 @@ export const uploadAvatar = createAsyncThunk('auth/uploadAvatar', async (file, {
     if (res.data?.success === false || !res.data?.user) {
       return rejectWithValue(res.data?.message || 'Avatar upload failed');
     }
-    persistSessionHint(res.data.user);
     return res.data.user;
   } catch (err) {
     return rejectWithValue(err.response?.data?.message || 'Avatar upload failed');
@@ -177,24 +119,12 @@ export const toggleWishlist = createAsyncThunk('auth/toggleWishlist', async (pro
   }
 });
 
-const getInitialUser = () => {
-  try {
-    if (typeof localStorage === 'undefined') return null;
-    const hasSession = localStorage.getItem('homely_has_session') === '1';
-    if (!hasSession) return null;
-    const stored = localStorage.getItem('homely_user');
-    return stored ? JSON.parse(stored) : null;
-  } catch {
-    return null;
-  }
-};
-
 const authSlice = createSlice({
   name: 'auth',
   initialState: {
-    user: getInitialUser(),
+    user: null,
     isAuthenticated: false,
-    sessionChecking: true,
+    sessionChecking: false,
     sessionExpiredReason: null,
     loading: false,
     error: null
@@ -249,30 +179,9 @@ const authSlice = createSlice({
       })
       .addCase(registerUser.rejected, (state, action) => { state.loading = false; state.error = action.payload; })
 
-      .addCase(restoreSession.pending, (state) => {
-        state.sessionChecking = true;
-      })
-      .addCase(restoreSession.fulfilled, (state, action) => {
+      .addCase(restoreSession.fulfilled, (state) => {
         state.sessionChecking = false;
-        if (action.payload?.restored && action.payload.user) {
-          state.user = action.payload.user;
-          state.isAuthenticated = true;
-          state.sessionExpiredReason = null;
-        } else {
-          state.user = null;
-          state.isAuthenticated = false;
-        }
-      })
-      .addCase(restoreSession.rejected, (state, action) => {
-        state.sessionChecking = false;
-        // On transient wakeup errors (payload === null), keep the cached UI hint so the user isn't kicked out
-        if (action.payload !== null) {
-          state.user = null;
-          state.sessionExpiredReason =
-            action.payload === undefined ? 'Your session expired. Please log in again.' : action.payload;
-        } else {
-          state.sessionExpiredReason = null;
-        }
+        state.user = null;
         state.isAuthenticated = false;
       })
 
@@ -286,20 +195,16 @@ const authSlice = createSlice({
       .addCase(fetchProfile.fulfilled, (state, action) => {
         state.user = action.payload;
         state.isAuthenticated = true;
-        persistSessionHint(action.payload);
       })
       .addCase(updateProfile.fulfilled, (state, action) => {
         state.user = action.payload;
-        persistSessionHint(action.payload);
       })
       .addCase(uploadAvatar.fulfilled, (state, action) => {
         state.user = action.payload;
-        persistSessionHint(action.payload);
       })
       .addCase(toggleWishlist.fulfilled, (state, action) => {
         if (state.user) {
           state.user.wishlist = action.payload;
-          persistSessionHint(state.user);
         }
       });
   }

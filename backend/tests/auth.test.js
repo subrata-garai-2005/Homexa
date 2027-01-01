@@ -119,8 +119,15 @@ const setupInMemoryAuthModels = () => {
 
   User.updateOne = async (filter, update) => {
     const target = users.get(String(filter._id));
-    if (target && update?.$inc?.tokenVersion) {
-      target.tokenVersion = Number(target.tokenVersion || 0) + Number(update.$inc.tokenVersion);
+    if (!target) return { modifiedCount: 0 };
+    const currentVer = Number(target.tokenVersion ?? 0);
+    const matchesDirect = filter.tokenVersion === undefined || currentVer === Number(filter.tokenVersion);
+    const matchesOr = !filter.$or || filter.$or.some((cond) =>
+      (cond.tokenVersion !== undefined && currentVer === Number(cond.tokenVersion)) ||
+      (cond.tokenVersion?.$exists === false && target.tokenVersion === undefined)
+    );
+    if ((filter.$or ? matchesOr : matchesDirect) && update?.$inc?.tokenVersion) {
+      target.tokenVersion = currentVer + Number(update.$inc.tokenVersion);
       return { modifiedCount: 1 };
     }
     return { modifiedCount: 0 };
@@ -186,7 +193,7 @@ const setupInMemoryAuthModels = () => {
   };
 };
 
-test('Login issues short-lived access token + HttpOnly hashed refresh cookie', async () => {
+test('Login issues short-lived access token in JSON only, sets no auth cookies, and clears legacy cookies', async () => {
   const store = setupInMemoryAuthModels();
   try {
     await User.create({ name: 'Alice', email: 'alice@example.com', password: 'password123' });
@@ -204,34 +211,24 @@ test('Login issues short-lived access token + HttpOnly hashed refresh cookie', a
     assert.equal(decoded.type, 'access');
     assert.ok(decoded.exp - decoded.iat <= 15 * 60);
 
-    const cookie = res.cookies[REFRESH_COOKIE_NAME];
-    assert.ok(cookie);
-    assert.equal(cookie.opts.httpOnly, true);
-    assert.equal(cookie.opts.sameSite, 'lax');
-    assert.equal(cookie.opts.path, '/api/auth');
-    assert.equal(cookie.opts.maxAge, 30 * 24 * 60 * 60 * 1000);
-
-    const accessCookie = res.cookies.accessToken;
-    assert.ok(accessCookie);
-    assert.equal(accessCookie.val, res.body.accessToken);
-    assert.equal(accessCookie.opts.httpOnly, true);
-    assert.equal(accessCookie.opts.sameSite, 'lax');
-    assert.equal(accessCookie.opts.path, '/api');
-    assert.equal(accessCookie.opts.maxAge, 15 * 60 * 1000);
-
-    // Stored token in DB must be SHA-256 hashed, never plaintext
-    assert.equal(store.tokens.has(cookie.val), false);
-    assert.equal(store.tokens.has(hashRefreshToken(cookie.val)), true);
+    // No auth cookies may be set; legacy cookies are explicitly cleared
+    assert.equal(Object.keys(res.cookies).length, 0);
+    assert.deepEqual(
+      res.clearedCookies.map((c) => c.name).sort(),
+      ['accessToken', REFRESH_COOKIE_NAME].sort()
+    );
+    assert.equal(store.tokens.size, 0);
   } finally {
     store.restore();
   }
 });
 
-test('protect middleware rejects expired access token with TOKEN_EXPIRED', async () => {
+test('protect middleware rejects expired access token and ignores cookie-only auth', async () => {
   const store = setupInMemoryAuthModels();
   try {
     const user = await User.create({ name: 'Bob', email: 'bob@example.com', password: 'password123' });
     const expiredToken = jwt.sign({ id: user._id, type: 'access' }, process.env.JWT_SECRET, { expiresIn: '-10s' });
+    const validToken = jwt.sign({ id: user._id, tv: 0, type: 'access' }, process.env.JWT_SECRET, { expiresIn: '15m' });
 
     const req = { headers: { authorization: `Bearer ${expiredToken}` } };
     const res = createMockRes();
@@ -244,82 +241,69 @@ test('protect middleware rejects expired access token with TOKEN_EXPIRED', async
     assert.equal(nextCalled, false);
     assert.equal(res.statusCode, 401);
     assert.equal(res.body.code, 'TOKEN_EXPIRED');
+
+    const cookieReq = { headers: {}, cookies: { accessToken: validToken } };
+    const cookieRes = createMockRes();
+    let cookieNext = false;
+    await protect(cookieReq, cookieRes, () => {
+      cookieNext = true;
+    });
+    assert.equal(cookieNext, false);
+    assert.equal(cookieRes.statusCode, 401);
+    assert.equal(cookieRes.body.code, 'NO_TOKEN');
   } finally {
     store.restore();
   }
 });
 
-test('Refresh token rotation rotates token, revokes old token, and detects reuse', async () => {
-  const store = setupInMemoryAuthModels();
-  try {
-    await User.create({ name: 'Carol', email: 'carol@example.com', password: 'password123' });
+test('refreshSession is disabled and clears any legacy auth cookies', async () => {
+  const refreshRes = createMockRes();
+  await refreshSession({ cookies: { [REFRESH_COOKIE_NAME]: 'legacy', accessToken: 'legacy' }, headers: {}, ip: '1.2.3.4' }, refreshRes);
 
-    const loginRes = createMockRes();
-    await login({ body: { email: 'carol@example.com', password: 'password123' }, headers: {}, ip: '1.2.3.4' }, loginRes);
-    const token1 = loginRes.cookies[REFRESH_COOKIE_NAME].val;
-
-    // 1. Valid refresh rotates token1 -> token2
-    const refreshRes1 = createMockRes();
-    await refreshSession({ cookies: { [REFRESH_COOKIE_NAME]: token1 }, headers: {}, ip: '1.2.3.4' }, refreshRes1);
-    assert.equal(refreshRes1.statusCode, 200);
-    assert.ok(refreshRes1.body.accessToken);
-
-    const token2 = refreshRes1.cookies[REFRESH_COOKIE_NAME].val;
-    assert.notEqual(token2, token1);
-
-    const stored1 = store.tokens.get(hashRefreshToken(token1));
-    assert.ok(stored1.revokedAt);
-    assert.equal(stored1.revokedReason, 'rotated');
-    assert.equal(stored1.replacedByHash, hashRefreshToken(token2));
-
-    // 2. Reuse Detection: replaying revoked token1 must invalidate token2 too!
-    const reuseRes = createMockRes();
-    await refreshSession({ cookies: { [REFRESH_COOKIE_NAME]: token1 }, headers: {}, ip: '9.9.9.9' }, reuseRes);
-    assert.equal(reuseRes.statusCode, 401);
-    assert.equal(reuseRes.body.code, 'REFRESH_TOKEN_REUSED');
-
-    const stored2 = store.tokens.get(hashRefreshToken(token2));
-    assert.ok(stored2.revokedAt);
-    assert.equal(stored2.revokedReason, 'token_reuse_detected');
-
-    // 3. Subsequent attempt with token2 also fails
-    const afterReuseRes = createMockRes();
-    await refreshSession({ cookies: { [REFRESH_COOKIE_NAME]: token2 }, headers: {}, ip: '1.2.3.4' }, afterReuseRes);
-    assert.equal(afterReuseRes.statusCode, 401);
-  } finally {
-    store.restore();
-  }
+  assert.equal(refreshRes.statusCode, 401);
+  assert.equal(refreshRes.body.code, 'REFRESH_DISABLED');
+  assert.equal(Object.keys(refreshRes.cookies).length, 0);
+  assert.deepEqual(
+    refreshRes.clearedCookies.map((c) => c.name).sort(),
+    ['accessToken', REFRESH_COOKIE_NAME].sort()
+  );
 });
 
-test('Long inactivity (>30 days / 1 year): expired refresh token fails cleanly and clears cookie', async () => {
+test('logout with sendBeacon token in body immediately revokes JWT and ignores forged tokens', async () => {
   const store = setupInMemoryAuthModels();
   try {
-    await User.create({ name: 'Dave', email: 'dave@example.com', password: 'password123' });
-
+    const user = await User.create({ name: 'Dave', email: 'dave@example.com', password: 'password123' });
     const loginRes = createMockRes();
     await login({ body: { email: 'dave@example.com', password: 'password123' }, headers: {}, ip: '1.2.3.4' }, loginRes);
-    const rawRefresh = loginRes.cookies[REFRESH_COOKIE_NAME].val;
+    const token = loginRes.body.accessToken;
 
-    // Simulate 1 year passing
-    const stored = store.tokens.get(hashRefreshToken(rawRefresh));
-    stored.expiresAt = new Date(Date.now() - 365 * 24 * 60 * 60 * 1000);
+    // Forged token must not bump tokenVersion
+    const forgedRes = createMockRes();
+    await logout({ body: { token: 'invalid.jwt.token' }, cookies: {}, headers: {} }, forgedRes);
+    assert.equal(forgedRes.statusCode, 200);
+    assert.equal(user.tokenVersion || 0, 0);
 
-    const refreshRes = createMockRes();
-    await refreshSession({ cookies: { [REFRESH_COOKIE_NAME]: rawRefresh }, headers: {}, ip: '1.2.3.4' }, refreshRes);
+    // Valid beacon token in body invalidates session immediately on server
+    const logoutRes = createMockRes();
+    await logout({ body: { token }, cookies: {}, headers: {} }, logoutRes);
+    assert.equal(logoutRes.statusCode, 200);
+    assert.equal(user.tokenVersion, 1);
 
-    assert.equal(refreshRes.statusCode, 401);
-    assert.equal(refreshRes.body.code, 'REFRESH_TOKEN_EXPIRED');
-    assert.deepEqual(
-      refreshRes.clearedCookies.map((c) => c.name).sort(),
-      ['accessToken', REFRESH_COOKIE_NAME].sort()
-    );
-    assert.equal(stored.revokedReason, 'expired');
+    // Replaying the revoked token must fail protect with TOKEN_REVOKED
+    const replayRes = createMockRes();
+    let replayNext = false;
+    await protect({ headers: { authorization: `Bearer ${token}` } }, replayRes, () => {
+      replayNext = true;
+    });
+    assert.equal(replayNext, false);
+    assert.equal(replayRes.statusCode, 401);
+    assert.equal(replayRes.body.code, 'TOKEN_REVOKED');
   } finally {
     store.restore();
   }
 });
 
-test('Logout and logoutAll revoke refresh tokens and clear cookie', async () => {
+test('Logout and logoutAll revoke sessions and clear legacy cookies', async () => {
   const store = setupInMemoryAuthModels();
   try {
     const regRes = createMockRes();
@@ -328,24 +312,20 @@ test('Logout and logoutAll revoke refresh tokens and clear cookie', async () => 
       regRes
     );
     assert.equal(regRes.statusCode, 201);
-    const tokenA = regRes.cookies[REFRESH_COOKIE_NAME].val;
+    assert.equal(Object.keys(regRes.cookies).length, 0);
+    const user = [...store.users.values()][0];
+    const token = regRes.body.accessToken;
 
-    const loginResB = createMockRes();
-    await login({ body: { email: 'eve@example.com', password: 'password123' }, headers: {}, ip: '1.2.3.4' }, loginResB);
-    const tokenB = loginResB.cookies[REFRESH_COOKIE_NAME].val;
-
-    // Logout session A only
-    const logoutRes = createMockRes();
-    await logout({ cookies: { [REFRESH_COOKIE_NAME]: tokenA }, headers: {} }, logoutRes);
-    assert.equal(logoutRes.statusCode, 200);
-    assert.equal(store.tokens.get(hashRefreshToken(tokenA)).revokedReason, 'logout');
-    assert.equal(store.tokens.get(hashRefreshToken(tokenB)).revokedAt, null);
-
-    // Logout all remaining sessions
     const logoutAllRes = createMockRes();
-    await logoutAll({ user: regRes.body.user, headers: {} }, logoutAllRes);
+    await logoutAll({ user, cookies: {}, headers: {} }, logoutAllRes);
     assert.equal(logoutAllRes.statusCode, 200);
-    assert.equal(store.tokens.get(hashRefreshToken(tokenB)).revokedReason, 'logout_all');
+    assert.equal(user.tokenVersion, 1);
+
+    const replayRes = createMockRes();
+    let nextCalled = false;
+    await protect({ headers: { authorization: `Bearer ${token}` } }, replayRes, () => { nextCalled = true; });
+    assert.equal(nextCalled, false);
+    assert.equal(replayRes.statusCode, 401);
   } finally {
     store.restore();
   }

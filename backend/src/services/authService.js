@@ -51,6 +51,7 @@ export const getAccessCookieOptions = (req) => ({
 });
 
 export const clearRefreshCookie = (req, res) => {
+  if (typeof res?.clearCookie !== 'function') return;
   const refreshOpts = getCookieOptions(req);
   const accessOpts = getAccessCookieOptions(req);
   res.clearCookie(REFRESH_COOKIE_NAME, {
@@ -100,28 +101,17 @@ export const formatUserPayload = (user) => ({
   createdAt: user.createdAt
 });
 
-export const issueSession = async ({ user, req, res, familyId = crypto.randomUUID() }) => {
+export const issueSession = async ({ user, req, res }) => {
   const accessToken = generateAccessToken(user._id, user.tokenVersion);
-  const rawRefresh = crypto.randomBytes(48).toString('hex');
-  const tokenHash = hashRefreshToken(rawRefresh);
-  const expiresAt = new Date(Date.now() + getRefreshTtlDays() * 24 * 60 * 60 * 1000);
-
-  await RefreshToken.create({
-    user: user._id,
-    tokenHash,
-    familyId,
-    expiresAt,
-    createdByIp: getClientIp(req) || '',
-    userAgent: String(req.headers['user-agent'] || '').slice(0, 250)
-  });
-
-  res.cookie(REFRESH_COOKIE_NAME, rawRefresh, getCookieOptions(req));
-  res.cookie(ACCESS_COOKIE_NAME, accessToken, getAccessCookieOptions(req));
+  // Clear any legacy auth cookies so sessions stay strictly in memory per tab
+  if (typeof res?.clearCookie === 'function') {
+    clearRefreshCookie(req, res);
+  }
 
   return {
     accessToken,
-    tokenHash,
-    familyId,
+    tokenHash: null,
+    familyId: null,
     expiresIn: ACCESS_TOKEN_EXPIRE()
   };
 };

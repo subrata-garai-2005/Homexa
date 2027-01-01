@@ -128,52 +128,16 @@ test('Webhook validates order.paid amount, preserves refundAmount on null & reje
   }
 });
 
-test('refreshSession allows same-client concurrent grace (409) without revoking family, while blocking different-IP replay', async () => {
-  const origFindOneAndUpdate = RefreshToken.findOneAndUpdate;
-  const origFindOne = RefreshToken.findOne;
-  const origUpdateMany = RefreshToken.updateMany;
-
-  const raw = 'same-client-raw-token';
-  const hash = hashRefreshToken(raw);
-  let familyRevoked = false;
-  const rotatedDoc = {
-    user: new mongoose.Types.ObjectId(),
-    tokenHash: hash,
-    familyId: 'fam-1',
-    createdByIp: '203.0.113.10',
-    userAgent: 'TestBrowser/1.0',
-    revokedAt: new Date(Date.now() - 1000),
-    revokedReason: 'rotated'
-  };
-
-  RefreshToken.findOneAndUpdate = async () => null;
-  RefreshToken.findOne = async () => rotatedDoc;
-  RefreshToken.updateMany = async () => { familyRevoked = true; return { modifiedCount: 1 }; };
-
-  try {
-    const sameClientRes = createMockRes();
-    await refreshSession(
-      { cookies: { [REFRESH_COOKIE_NAME]: raw }, headers: { 'user-agent': 'TestBrowser/1.0' }, ip: '203.0.113.10' },
-      sameClientRes
-    );
-    assert.equal(sameClientRes.statusCode, 409);
-    assert.equal(sameClientRes.body.code, 'REFRESH_IN_PROGRESS');
-    assert.equal(sameClientRes.clearedCookies.length, 0);
-    assert.equal(familyRevoked, false);
-
-    const attackerRes = createMockRes();
-    await refreshSession(
-      { cookies: { [REFRESH_COOKIE_NAME]: raw }, headers: { 'user-agent': 'EvilBot/9.0' }, ip: '198.51.100.99' },
-      attackerRes
-    );
-    assert.equal(attackerRes.statusCode, 401);
-    assert.equal(attackerRes.body.code, 'REFRESH_TOKEN_REUSED');
-    assert.equal(familyRevoked, true);
-  } finally {
-    RefreshToken.findOneAndUpdate = origFindOneAndUpdate;
-    RefreshToken.findOne = origFindOne;
-    RefreshToken.updateMany = origUpdateMany;
-  }
+test('refreshSession is disabled and clears legacy cookies for ephemeral in-memory auth', async () => {
+  const res = createMockRes();
+  await refreshSession(
+    { cookies: { [REFRESH_COOKIE_NAME]: 'old-token', accessToken: 'old-access' }, headers: {}, ip: '203.0.113.10' },
+    res
+  );
+  assert.equal(res.statusCode, 401);
+  assert.equal(res.body.code, 'REFRESH_DISABLED');
+  assert.equal(Object.keys(res.cookies).length, 0);
+  assert.deepEqual(res.clearedCookies.sort(), ['accessToken', REFRESH_COOKIE_NAME].sort());
 });
 
 test('AI chat rejects non-string message and filters approved properties; booking guests and property filters reject bad inputs', async () => {

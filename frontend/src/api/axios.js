@@ -3,7 +3,6 @@ import axios from 'axios';
 
 let storeInstance = null;
 let inMemoryAccessToken = null;
-let refreshPromise = null;
 
 export const injectStore = (store) => {
   storeInstance = store;
@@ -25,12 +24,23 @@ export const sanitizeCachedUser = (user) => {
   };
 };
 
-export const clearAuthTokens = () => {
-  inMemoryAccessToken = null;
+export const clearLegacyAuthStorage = () => {
   if (typeof localStorage !== 'undefined') {
     localStorage.removeItem('homely_token');
     localStorage.removeItem('homely_user');
     localStorage.removeItem('homely_has_session');
+  }
+  if (typeof sessionStorage !== 'undefined') {
+    sessionStorage.removeItem('homely_token');
+    sessionStorage.removeItem('homely_user');
+    sessionStorage.removeItem('homely_has_session');
+  }
+};
+
+export const clearAuthTokens = () => {
+  inMemoryAccessToken = null;
+  clearLegacyAuthStorage();
+  if (typeof localStorage !== 'undefined') {
     localStorage.removeItem('homexa_cached_properties_v1');
   }
 };
@@ -54,7 +64,7 @@ export const isJwtExpiringSoon = (token, bufferMs = 15000) => {
 
 const api = axios.create({
   baseURL: (typeof import.meta !== 'undefined' && import.meta.env?.VITE_API_URL) || '/api',
-  withCredentials: true,
+  withCredentials: false,
   timeout: 45000,
   headers: {
     'Content-Type': 'application/json'
@@ -74,13 +84,6 @@ const isAuthEntryRoute = (url = '') =>
 const isIdempotentMethod = (method = 'get') => {
   const m = String(method).toLowerCase();
   return m === 'get' || m === 'head' || m === 'options';
-};
-
-const runWithRefreshLock = async (fn) => {
-  if (typeof navigator !== 'undefined' && typeof navigator.locks?.request === 'function') {
-    return navigator.locks.request('homexa_auth_refresh', { mode: 'exclusive' }, fn);
-  }
-  return fn();
 };
 
 export const postRefreshWithRetry = async (httpClient = api) => {
@@ -107,70 +110,62 @@ export const postRefreshWithRetry = async (httpClient = api) => {
   throw lastErr;
 };
 
-/**
- * Single-flight refresh helper: guarantees only ONE /auth/refresh request runs at a time
- * (both within the tab and across tabs via Web Locks when available).
- */
-export const refreshAccessToken = async (httpClient = api) => {
-  if (refreshPromise) {
-    return refreshPromise;
+export const sendLogoutBeacon = (token = inMemoryAccessToken) => {
+  if (!token || typeof window === 'undefined') return false;
+  const base = String(api.defaults.baseURL || '/api').replace(/\/+$/, '');
+  const logoutUrl = `${base}/auth/logout`;
+  const payload = JSON.stringify({ token });
+
+  try {
+    if (typeof navigator !== 'undefined' && typeof navigator.sendBeacon === 'function') {
+      const blob = new Blob([payload], { type: 'application/json' });
+      if (navigator.sendBeacon(logoutUrl, blob)) {
+        return true;
+      }
+    }
+  } catch {
+    // Fall through to keepalive fetch fallback
   }
 
-  refreshPromise = runWithRefreshLock(async () => {
-    try {
-      const res = await postRefreshWithRetry(httpClient);
-      const nextToken = res.data?.accessToken || res.data?.token;
-      if (!nextToken) {
-        throw new Error('Refresh response missing access token');
-      }
-      setAccessToken(nextToken);
-      if (typeof localStorage !== 'undefined' && res.data?.user) {
-        const safeUser = sanitizeCachedUser(res.data.user);
-        if (safeUser) localStorage.setItem('homely_user', JSON.stringify(safeUser));
-        localStorage.setItem('homely_has_session', '1');
-      }
-      if (storeInstance && res.data?.user) {
-        storeInstance.dispatch({ type: 'auth/setUser', payload: res.data.user });
-      }
-      return nextToken;
-    } catch (err) {
-      const status = err?.response?.status;
-      const isAuthRejection = status === 401 || status === 403;
-      if (isAuthRejection) {
-        const hadSession = typeof localStorage !== 'undefined' && localStorage.getItem('homely_has_session') === '1';
-        clearAuthTokens();
-        if (storeInstance) {
-          storeInstance.dispatch({
-            type: 'auth/sessionExpired',
-            payload: hadSession
-              ? (err?.response?.data?.message || 'Your session expired. Please log in again.')
-              : null
-          });
-        }
-      }
-      throw err;
-    } finally {
-      refreshPromise = null;
+  try {
+    if (typeof fetch === 'function') {
+      fetch(logoutUrl, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: payload,
+        keepalive: true
+      }).catch(() => {});
+      return true;
     }
-  });
+  } catch {
+    // Ignore unload transport failures
+  }
+  return false;
+};
 
-  return refreshPromise;
+/**
+ * Ephemeral in-memory session model: no auth cookies or persistent storage.
+ * Refresh is disabled, so callers must sign in again after expiry or logout.
+ */
+export const refreshAccessToken = async () => {
+  const hadToken = Boolean(inMemoryAccessToken);
+  clearAuthTokens();
+  if (storeInstance) {
+    storeInstance.dispatch({
+      type: 'auth/sessionExpired',
+      payload: hadToken ? 'Your session expired. Please log in again.' : null
+    });
+  }
+  const err = new Error('Session expired. Please log in again.');
+  err.response = { status: 401, data: { code: 'REFRESH_DISABLED', message: err.message } };
+  throw err;
 };
 
 api.interceptors.request.use(
   async (config) => {
-    const skipRefresh = config._skipAuthRefresh || isAuthControlRoute(config.url || '');
-    const hasSessionHint = typeof localStorage !== 'undefined' && localStorage.getItem('homely_has_session') === '1';
+    const skipAuth = config._skipAuthRefresh || isAuthControlRoute(config.url || '');
 
-    if (!skipRefresh && inMemoryAccessToken && isJwtExpiringSoon(inMemoryAccessToken) && hasSessionHint) {
-      try {
-        await refreshAccessToken(api);
-      } catch {
-        // Let the request proceed unauthenticated or fail naturally if protected
-      }
-    }
-
-    if (inMemoryAccessToken && !skipRefresh) {
+    if (inMemoryAccessToken && !skipAuth) {
       config.headers.Authorization = `Bearer ${inMemoryAccessToken}`;
     }
     if (typeof FormData !== 'undefined' && config.data instanceof FormData && config.headers) {
@@ -244,7 +239,7 @@ export const attachRecoveryInterceptors = (client, options = {}) => {
         return client.request(config);
       }
 
-      // 3. Single-flight access token refresh on 401 (never on auth endpoints or already-retried requests)
+      // 3. No cookie refresh: on 401 for protected routes, clear in-memory auth immediately
       if (
         status === 401 &&
         config &&
@@ -253,14 +248,15 @@ export const attachRecoveryInterceptors = (client, options = {}) => {
         !isAuthControlRoute(config.url || '')
       ) {
         config._retry = true;
-        try {
-          const freshToken = await refreshAccessToken(client);
-          config.headers = config.headers || {};
-          config.headers.Authorization = `Bearer ${freshToken}`;
-          return client.request(config);
-        } catch (refreshErr) {
-          return Promise.reject(refreshErr);
+        const hadToken = Boolean(inMemoryAccessToken);
+        clearAuthTokens();
+        if (storeInstance) {
+          storeInstance.dispatch({
+            type: 'auth/sessionExpired',
+            payload: hadToken ? 'Your session expired. Please log in again.' : null
+          });
         }
+        return Promise.reject(error);
       }
 
       // 4. Friendly messages for 502/503/504
@@ -299,7 +295,6 @@ export const attachRecoveryInterceptors = (client, options = {}) => {
 attachRecoveryInterceptors(api);
 
 export const _resetRefreshStateForTest = () => {
-  refreshPromise = null;
   inMemoryAccessToken = null;
 };
 

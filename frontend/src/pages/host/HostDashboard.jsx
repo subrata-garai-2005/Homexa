@@ -4,7 +4,7 @@ import { useDispatch, useSelector } from 'react-redux';
 import { fetchHostProperties, deleteProperty } from '../../store/slices/propertySlice';
 import { fetchHostBookings, updateBookingStatus, respondToBooking } from '../../store/slices/bookingSlice';
 import { setUser } from '../../store/slices/authSlice';
-import api, { sanitizeCachedUser } from '../../api/axios';
+import api from '../../api/axios';
 import { toast } from '../../utils/toast';
 import { extractImageUrl, getFallbackImageByKey, getListingImageAlt, handleImageFallback } from '../../utils/media';
 import TiltCard3D from '../../components/ui/TiltCard3D';
@@ -183,10 +183,6 @@ const HostDashboard = () => {
       const res = await api.put('/auth/payout-details', payload);
       if (res.data?.user) {
         dispatch(setUser(res.data.user));
-        if (typeof localStorage !== 'undefined' && localStorage.getItem('homely_has_session') === '1') {
-          const safeUser = sanitizeCachedUser(res.data.user);
-          if (safeUser) localStorage.setItem('homely_user', JSON.stringify(safeUser));
-        }
       }
       toast.success('Payout details saved');
       setPayoutForm(prev => ({ ...prev, accountNumber: '' }));
