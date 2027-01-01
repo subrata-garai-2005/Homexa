@@ -11,6 +11,8 @@ import { generateAccessToken } from '../middleware/auth.js';
 import { getClientIp } from '../middleware/rateLimiter.js';
 import {
   REFRESH_COOKIE_NAME,
+  ACCESS_COOKIE_NAME,
+  getAccessCookieOptions,
   hashRefreshToken,
   clearRefreshCookie,
   formatUserPayload,
@@ -483,6 +485,9 @@ export const changePassword = async (req, res) => {
     );
 
     const accessToken = generateAccessToken(user._id, user.tokenVersion);
+    if (typeof res.cookie === 'function') {
+      res.cookie(ACCESS_COOKIE_NAME, accessToken, getAccessCookieOptions(req));
+    }
     res.json({
       success: true,
       message: 'Password updated successfully',

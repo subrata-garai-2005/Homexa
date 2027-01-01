@@ -209,6 +209,15 @@ test('Login issues short-lived access token + HttpOnly hashed refresh cookie', a
     assert.equal(cookie.opts.httpOnly, true);
     assert.equal(cookie.opts.sameSite, 'lax');
     assert.equal(cookie.opts.path, '/api/auth');
+    assert.equal(cookie.opts.maxAge, 30 * 24 * 60 * 60 * 1000);
+
+    const accessCookie = res.cookies.accessToken;
+    assert.ok(accessCookie);
+    assert.equal(accessCookie.val, res.body.accessToken);
+    assert.equal(accessCookie.opts.httpOnly, true);
+    assert.equal(accessCookie.opts.sameSite, 'lax');
+    assert.equal(accessCookie.opts.path, '/api');
+    assert.equal(accessCookie.opts.maxAge, 15 * 60 * 1000);
 
     // Stored token in DB must be SHA-256 hashed, never plaintext
     assert.equal(store.tokens.has(cookie.val), false);
@@ -300,7 +309,10 @@ test('Long inactivity (>30 days / 1 year): expired refresh token fails cleanly a
 
     assert.equal(refreshRes.statusCode, 401);
     assert.equal(refreshRes.body.code, 'REFRESH_TOKEN_EXPIRED');
-    assert.equal(refreshRes.clearedCookies.length, 1);
+    assert.deepEqual(
+      refreshRes.clearedCookies.map((c) => c.name).sort(),
+      ['accessToken', REFRESH_COOKIE_NAME].sort()
+    );
     assert.equal(stored.revokedReason, 'expired');
   } finally {
     store.restore();

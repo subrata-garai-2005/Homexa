@@ -38,15 +38,36 @@ export const registerUser = createAsyncThunk('auth/register', async (data, { rej
 });
 
 export const restoreSession = createAsyncThunk('auth/restoreSession', async (_, { rejectWithValue }) => {
+  const legacyToken = typeof localStorage !== 'undefined' ? Boolean(localStorage.getItem('homely_token')) : false;
   const hadSession = typeof localStorage !== 'undefined' &&
-    (localStorage.getItem('homely_has_session') === '1' || Boolean(localStorage.getItem('homely_token')));
+    (localStorage.getItem('homely_has_session') === '1' || legacyToken);
   // Clear legacy token from localStorage if present
   if (typeof localStorage !== 'undefined') {
     localStorage.removeItem('homely_token');
   }
-  if (!hadSession) {
-    return { restored: false, user: null };
+
+  // 1. Try restoring directly via /auth/me using the httpOnly accessToken cookie (no token rotation needed)
+  try {
+    const meRes = await api.get('/auth/me', {
+      _skipAuthRefresh: true,
+      withCredentials: true
+    });
+    if (meRes.data?.user) {
+      persistSessionHint(meRes.data.user);
+      return { restored: true, user: meRes.data.user };
+    }
+  } catch (meErr) {
+    const meStatus = meErr?.response?.status;
+    if (meStatus && meStatus !== 401 && meStatus !== 403) {
+      // Preserve session hint on transient 429/502/503/504 or network glitches during server wakeup
+      return rejectWithValue(null);
+    }
+    if (!meErr?.response) {
+      return rejectWithValue(null);
+    }
   }
+
+  // 2. Access cookie missing/expired -> silently exchange the httpOnly refresh cookie
   try {
     const refreshCall = () => postRefreshWithRetry(api);
     const res =
@@ -64,6 +85,9 @@ export const restoreSession = createAsyncThunk('auth/restoreSession', async (_, 
     const status = err?.response?.status;
     if (status === 401 || status === 403) {
       clearAuthTokens();
+      if (!hadSession) {
+        return { restored: false, user: null };
+      }
       return rejectWithValue(
         err.response?.data?.message || 'Your session expired after inactivity. Please log in again.'
       );
@@ -165,17 +189,12 @@ const getInitialUser = () => {
   }
 };
 
-const hasStoredSessionHint = () => {
-  if (typeof localStorage === 'undefined') return false;
-  return localStorage.getItem('homely_has_session') === '1' || Boolean(localStorage.getItem('homely_token'));
-};
-
 const authSlice = createSlice({
   name: 'auth',
   initialState: {
     user: getInitialUser(),
     isAuthenticated: false,
-    sessionChecking: hasStoredSessionHint(),
+    sessionChecking: true,
     sessionExpiredReason: null,
     loading: false,
     error: null

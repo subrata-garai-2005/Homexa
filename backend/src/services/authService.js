@@ -4,6 +4,17 @@ import { generateAccessToken, ACCESS_TOKEN_EXPIRE } from '../middleware/auth.js'
 import { getClientIp } from '../middleware/rateLimiter.js';
 
 export const REFRESH_COOKIE_NAME = 'homexa_refresh';
+export const ACCESS_COOKIE_NAME = 'accessToken';
+
+export const parseDurationToMs = (value, fallbackMs = 15 * 60 * 1000) => {
+  if (typeof value === 'number' && Number.isFinite(value) && value > 0) return value;
+  const match = String(value || '').trim().match(/^(\d+)\s*(ms|s|m|h|d)?$/i);
+  if (!match) return fallbackMs;
+  const amount = Number(match[1]);
+  const unit = (match[2] || 's').toLowerCase();
+  const multipliers = { ms: 1, s: 1000, m: 60 * 1000, h: 60 * 60 * 1000, d: 24 * 60 * 60 * 1000 };
+  return amount * (multipliers[unit] || 1000);
+};
 
 export const getRefreshTtlDays = () => {
   const days = Number(process.env.REFRESH_TOKEN_TTL_DAYS || 30);
@@ -13,29 +24,46 @@ export const getRefreshTtlDays = () => {
 export const hashRefreshToken = (rawToken) =>
   crypto.createHash('sha256').update(String(rawToken || '')).digest('hex');
 
-export const getCookieOptions = (req) => {
+const getBaseCookieOptions = (req) => {
   const isProd = process.env.NODE_ENV === 'production';
   const forwardedProto = req?.headers?.['x-forwarded-proto']?.split(',')[0]?.trim();
   const isHttps = isProd || forwardedProto === 'https' || req?.protocol === 'https';
-  const maxAge = getRefreshTtlDays() * 24 * 60 * 60 * 1000;
-  const sameSite = process.env.COOKIE_SAME_SITE || 'lax';
+  const rawSameSite = String(process.env.COOKIE_SAME_SITE || 'lax').trim().toLowerCase();
+  const sameSite = ['lax', 'strict', 'none'].includes(rawSameSite) ? rawSameSite : 'lax';
 
   return {
     httpOnly: true,
     secure: sameSite === 'none' ? true : isHttps,
-    sameSite,
-    path: '/api/auth',
-    maxAge
+    sameSite
   };
 };
 
+export const getCookieOptions = (req) => ({
+  ...getBaseCookieOptions(req),
+  path: '/api/auth',
+  maxAge: getRefreshTtlDays() * 24 * 60 * 60 * 1000
+});
+
+export const getAccessCookieOptions = (req) => ({
+  ...getBaseCookieOptions(req),
+  path: '/api',
+  maxAge: parseDurationToMs(ACCESS_TOKEN_EXPIRE(), 15 * 60 * 1000)
+});
+
 export const clearRefreshCookie = (req, res) => {
-  const opts = getCookieOptions(req);
+  const refreshOpts = getCookieOptions(req);
+  const accessOpts = getAccessCookieOptions(req);
   res.clearCookie(REFRESH_COOKIE_NAME, {
-    httpOnly: opts.httpOnly,
-    secure: opts.secure,
-    sameSite: opts.sameSite,
-    path: opts.path
+    httpOnly: refreshOpts.httpOnly,
+    secure: refreshOpts.secure,
+    sameSite: refreshOpts.sameSite,
+    path: refreshOpts.path
+  });
+  res.clearCookie(ACCESS_COOKIE_NAME, {
+    httpOnly: accessOpts.httpOnly,
+    secure: accessOpts.secure,
+    sameSite: accessOpts.sameSite,
+    path: accessOpts.path
   });
 };
 
@@ -88,6 +116,7 @@ export const issueSession = async ({ user, req, res, familyId = crypto.randomUUI
   });
 
   res.cookie(REFRESH_COOKIE_NAME, rawRefresh, getCookieOptions(req));
+  res.cookie(ACCESS_COOKIE_NAME, accessToken, getAccessCookieOptions(req));
 
   return {
     accessToken,

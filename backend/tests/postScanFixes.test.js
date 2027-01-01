@@ -306,3 +306,77 @@ test('Worker edge cache strips CORS headers before caching and never marks 404 a
     else global.caches = origCaches;
   }
 });
+
+test('Duplicate active booking returns 409 Already booked and Booking schema defines unique partial index', async () => {
+  const uniqueActiveIndex = Booking.schema.indexes().find(
+    ([fields, opts]) => fields.guest === 1 && fields.property === 1 && opts?.unique === true
+  );
+  assert.ok(uniqueActiveIndex, 'Expected unique partial index on { guest: 1, property: 1 }');
+  assert.deepEqual(uniqueActiveIndex[1].partialFilterExpression, { status: { $in: ['pending', 'confirmed'] } });
+
+  const origFindById = Property.findById;
+  const origUpdateMany = Booking.updateMany;
+  const origFindOne = Booking.findOne;
+  const origFind = Booking.find;
+  const origCreate = Booking.create;
+
+  const propertyId = new mongoose.Types.ObjectId();
+  const userId = new mongoose.Types.ObjectId();
+  const hostId = new mongoose.Types.ObjectId();
+
+  Property.findById = async () => ({
+    _id: propertyId,
+    host: hostId,
+    isAvailable: true,
+    approvalStatus: 'approved',
+    maxGuests: 4,
+    price: 2500,
+    priceUnit: 'night'
+  });
+  Booking.updateMany = async () => ({ modifiedCount: 0 });
+  Booking.find = async () => [];
+
+  try {
+    // Case 1: existing active booking detected before create -> 409 Already booked
+    Booking.findOne = async (query) => {
+      assert.equal(String(query.property), String(propertyId));
+      assert.equal(String(query.guest), String(userId));
+      assert.deepEqual(query.status, { $in: ['pending', 'confirmed'] });
+      return { _id: new mongoose.Types.ObjectId(), status: 'confirmed' };
+    };
+    const dupRes = createMockRes();
+    await createBooking(
+      {
+        body: { propertyId: propertyId.toString(), checkIn: '2028-04-10', checkOut: '2028-04-12', guests: { adults: 2 } },
+        user: { _id: userId }
+      },
+      dupRes
+    );
+    assert.equal(dupRes.statusCode, 409);
+    assert.equal(dupRes.body.message, 'Already booked');
+
+    // Case 2: race condition triggers MongoDB E11000 -> 409 Already booked
+    Booking.findOne = async () => null;
+    Booking.create = async () => {
+      const err = new Error('duplicate key');
+      err.code = 11000;
+      throw err;
+    };
+    const raceRes = createMockRes();
+    await createBooking(
+      {
+        body: { propertyId: propertyId.toString(), checkIn: '2028-04-10', checkOut: '2028-04-12', guests: { adults: 2 } },
+        user: { _id: userId }
+      },
+      raceRes
+    );
+    assert.equal(raceRes.statusCode, 409);
+    assert.equal(raceRes.body.message, 'Already booked');
+  } finally {
+    Property.findById = origFindById;
+    Booking.updateMany = origUpdateMany;
+    Booking.findOne = origFindOne;
+    Booking.find = origFind;
+    Booking.create = origCreate;
+  }
+});

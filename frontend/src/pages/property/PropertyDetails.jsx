@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useState, useMemo } from 'react';
+import { lazy, Suspense, useEffect, useState, useMemo, useRef } from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
 import { useDispatch, useSelector } from 'react-redux';
 import { m } from 'motion/react';
@@ -75,6 +75,8 @@ const PropertyDetails = () => {
   const [checkOut, setCheckOut] = useState('');
   const [guests, setGuests] = useState({ adults: 2, children: 0, infants: 0 });
   const [bookingLoading, setBookingLoading] = useState(false);
+  const [bookedState, setBookedState] = useState({ userId: null, propertyId: null, booked: false });
+  const bookingSubmittingRef = useRef(false);
   const [showLightbox, setShowLightbox] = useState(false);
   const [showCinemaTour, setShowCinemaTour] = useState(false);
   const [lightboxIndex, setLightboxIndex] = useState(0);
@@ -318,6 +320,35 @@ const PropertyDetails = () => {
     }
   }, [property?._id]);
 
+  const currentPropertyId = property?._id ? String(property._id) : null;
+  const alreadyBooked = Boolean(
+    isAuthenticated &&
+    currentUserId &&
+    currentPropertyId &&
+    bookedState.userId === currentUserId &&
+    bookedState.propertyId === currentPropertyId &&
+    bookedState.booked
+  );
+
+  // Check if the logged-in user already has an active booking for this property
+  useEffect(() => {
+    let active = true;
+    if (!isAuthenticated || !currentUserId || !currentPropertyId) {
+      return () => { active = false; };
+    }
+    api.get('/bookings/my-bookings')
+      .then(res => {
+        if (!active) return;
+        const hasActive = (res.data?.bookings || []).some((b) => {
+          const propId = String(b?.property?._id || b?.property || '');
+          return propId === currentPropertyId && (b?.status === 'pending' || b?.status === 'confirmed');
+        });
+        setBookedState({ userId: currentUserId, propertyId: currentPropertyId, booked: hasActive });
+      })
+      .catch(() => {});
+    return () => { active = false; };
+  }, [isAuthenticated, currentUserId, currentPropertyId]);
+
   const pricing = useMemo(() => {
     if (!checkIn || !checkOut || !property) return null;
     const nights = differenceInDays(new Date(checkOut), new Date(checkIn));
@@ -356,6 +387,7 @@ const PropertyDetails = () => {
   }, [checkIn, checkOut, property?._id]);
 
   const handleBooking = async () => {
+    if (bookingSubmittingRef.current || bookingLoading || alreadyBooked) return;
     if (!isAuthenticated) {
       toast.info('Please log in to reserve this stay');
       navigate('/login');
@@ -369,6 +401,7 @@ const PropertyDetails = () => {
       toast.warning('At least 1 adult guest is required');
       return;
     }
+    bookingSubmittingRef.current = true;
     setBookingLoading(true);
     // Track whether we handed off to the Razorpay modal — if so, the modal's
     // own callbacks manage loading state and the finally block must not interfere.
@@ -397,10 +430,12 @@ const PropertyDetails = () => {
           razorpay_signature: 'mock_signature',
           bookingId
         });
+        setBookedState({ userId: currentUserId, propertyId: currentPropertyId, booked: true });
         toast.success('Booking confirmed');
         navigate(`/bookings/${bookingId}?success=true`);
       } else {
         // Real Razorpay — loading is managed inside the modal callbacks
+        bookingSubmittingRef.current = false;
         setBookingLoading(false);
 
         const cancelPendingBooking = async (reason) => {
@@ -416,6 +451,7 @@ const PropertyDetails = () => {
         if (!checkoutKey || !checkoutOrder?.id || !checkoutOrder?.amount) {
           await cancelPendingBooking('Payment order configuration missing');
           toast.error('Payment gateway returned an incomplete order. Please try again.');
+          bookingSubmittingRef.current = false;
           setBookingLoading(false);
           return;
         }
@@ -431,6 +467,7 @@ const PropertyDetails = () => {
           order_id: checkoutOrder.id,
           handler: async function (response) {
             paymentSucceeded = true;
+            bookingSubmittingRef.current = true;
             setBookingLoading(true);
             try {
               await api.post('/payments/verify', {
@@ -439,12 +476,14 @@ const PropertyDetails = () => {
                 razorpay_signature: response.razorpay_signature,
                 bookingId
               });
+              setBookedState({ userId: currentUserId, propertyId: currentPropertyId, booked: true });
               toast.success('Payment verified and booking confirmed');
               navigate(`/bookings/${bookingId}?success=true`);
             } catch (err) {
               console.error('Payment verification error:', err);
               toast.error(err.response?.data?.message || 'Payment verification failed. Please contact support.');
             } finally {
+              bookingSubmittingRef.current = false;
               setBookingLoading(false);
             }
           },
@@ -454,6 +493,7 @@ const PropertyDetails = () => {
             ondismiss: async () => {
               if (paymentSucceeded) return;
               if (paymentAttemptFailed) {
+                setBookedState({ userId: currentUserId, propertyId: currentPropertyId, booked: true });
                 toast.info('Your reservation is saved for 30 minutes. Retry payment using UPI, QR, net banking, or a domestic card.');
                 navigate(`/bookings/${bookingId}`);
                 return;
@@ -467,6 +507,7 @@ const PropertyDetails = () => {
         if (!loaded || !window.Razorpay) {
           await cancelPendingBooking('Payment gateway script failed to load');
           toast.error('Payment gateway could not be loaded. Please check your internet connection.');
+          bookingSubmittingRef.current = false;
           setBookingLoading(false);
           return;
         }
@@ -489,10 +530,18 @@ const PropertyDetails = () => {
         return; // Don't run finally below since loading is managed inside callbacks
       }
     } catch (err) {
-      toast.error(err.response?.data?.message || 'Booking failed');
+      if (err.response?.status === 409) {
+        setBookedState({ userId: currentUserId, propertyId: currentPropertyId, booked: true });
+        toast.error(err.response?.data?.message || 'Already booked');
+      } else {
+        toast.error(err.response?.data?.message || 'Booking failed');
+      }
     } finally {
       // Only reset loading here when Razorpay was NOT opened; the modal manages its own state
-      if (!razorpayHandedOff) setBookingLoading(false);
+      if (!razorpayHandedOff) {
+        bookingSubmittingRef.current = false;
+        setBookingLoading(false);
+      }
     }
   };
 
@@ -1286,10 +1335,10 @@ const PropertyDetails = () => {
 
               <button
                 onClick={handleBooking}
-                disabled={bookingLoading || (availability && !availability.available)}
+                disabled={bookingLoading || alreadyBooked || (availability && !availability.available)}
                 className="w-full btn-primary mt-4 !py-3.5 !rounded-xl text-[16px] disabled:opacity-50"
               >
-                {bookingLoading ? 'Processing...' : pricing ? 'Reserve' : 'Check availability'}
+                {alreadyBooked ? 'Already Booked' : bookingLoading ? 'Processing...' : pricing ? 'Reserve' : 'Check availability'}
               </button>
 
               {pricing && (

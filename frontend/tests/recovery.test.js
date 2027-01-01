@@ -202,7 +202,41 @@ test('Browser restart & 1-year inactivity session restore behavior', async () =>
   const origAdapter = api.defaults.adapter;
   const freshToken = createFakeJwt(900);
   try {
+    // Case 0: sessionChecking starts true so ProtectedRoute shows loader until /me completes
+    assert.equal(authReducer(undefined, { type: '@@INIT' }).sessionChecking, true);
+
+    // Case 1a: Valid httpOnly accessToken cookie restores via /auth/me without rotating refresh token or needing localStorage hint
+    localStorage.clear();
+    let refreshCalledInCase1a = false;
     api.defaults.adapter = async (config) => {
+      if (config.url === '/auth/me') {
+        return {
+          status: 200,
+          data: { success: true, user: { _id: 'u1', name: 'Cookie User' } },
+          headers: {},
+          config
+        };
+      }
+      if (config.url === '/auth/refresh') {
+        refreshCalledInCase1a = true;
+      }
+      throw new Error('Unexpected call: ' + config.url);
+    };
+    const meAction = await restoreSession()(() => {}, () => ({}), undefined);
+    assert.equal(meAction.type, 'auth/restoreSession/fulfilled');
+    assert.equal(refreshCalledInCase1a, false);
+    const meState = authReducer(undefined, meAction);
+    assert.equal(meState.isAuthenticated, true);
+    assert.equal(meState.sessionChecking, false);
+    assert.equal(meState.user.name, 'Cookie User');
+
+    // Case 1b: Expired access cookie falls back to /auth/refresh and restores session in memory only
+    localStorage.setItem('homely_has_session', '1');
+    localStorage.setItem('homely_token', 'legacy-stale-token'); // should be wiped
+    api.defaults.adapter = async (config) => {
+      if (config.url === '/auth/me') {
+        throw createResponseError(config, 401, { code: 'TOKEN_EXPIRED' });
+      }
       if (config.url === '/auth/refresh') {
         return {
           status: 200,
@@ -223,7 +257,7 @@ test('Browser restart & 1-year inactivity session restore behavior', async () =>
     assert.equal(nextState.isAuthenticated, true);
     assert.equal(nextState.user.name, 'Restored User');
 
-    // Case 2: Returning after 1 year -> refresh cookie expired (401)
+    // Case 2: Returning after 1 year -> both /auth/me and /auth/refresh return 401
     api.defaults.adapter = async (config) => {
       throw createResponseError(config, 401, {
         code: 'REFRESH_TOKEN_EXPIRED',
@@ -237,6 +271,16 @@ test('Browser restart & 1-year inactivity session restore behavior', async () =>
     assert.equal(expiredState.isAuthenticated, false);
     assert.equal(expiredState.user, null);
     assert.match(expiredState.sessionExpiredReason, /expired/i);
+
+    // Case 3: Brand-new logged-out visitor (no localStorage hint) gets no scary expiration banner
+    localStorage.clear();
+    const guestAction = await restoreSession()(() => {}, () => ({}), undefined);
+    assert.equal(guestAction.type, 'auth/restoreSession/fulfilled');
+    assert.equal(guestAction.payload.restored, false);
+    const guestState = authReducer(undefined, guestAction);
+    assert.equal(guestState.isAuthenticated, false);
+    assert.equal(guestState.sessionChecking, false);
+    assert.equal(guestState.sessionExpiredReason, null);
   } finally {
     api.defaults.adapter = origAdapter;
   }

@@ -144,22 +144,21 @@ export const createBooking = async (req, res) => {
     // Clean up stale pending bookings first
     await expireStalePendingBookings(propertyId);
 
-    // Auto-cancel the current user's own unpaid pending bookings for this property so retries don't collide
-    await Booking.updateMany(
-      {
-        property: propertyId,
-        guest: req.user._id,
-        status: 'pending',
-        'payment.status': { $ne: 'paid' }
-      },
-      {
-        $set: {
-          status: 'cancelled',
-          'cancellation.cancelledAt': new Date(),
-          'cancellation.reason': 'Auto-cancelled: replaced by new booking attempt'
-        }
-      }
-    );
+    // Block duplicate active bookings by the same user for the same property
+    const existingActiveBooking = await Booking.findOne({
+      property: propertyId,
+      guest: req.user._id,
+      status: { $in: ['pending', 'confirmed'] }
+    });
+
+    if (existingActiveBooking) {
+      return res.status(409).json({
+        success: false,
+        code: 'ALREADY_BOOKED',
+        message: 'Already booked',
+        bookingId: existingActiveBooking._id
+      });
+    }
 
     // Check overlapping bookings
     const overlapping = await Booking.find({
@@ -205,6 +204,13 @@ export const createBooking = async (req, res) => {
 
     res.status(201).json({ success: true, message: 'Booking created', booking: populated, pricing });
   } catch (error) {
+    if (error?.code === 11000) {
+      return res.status(409).json({
+        success: false,
+        code: 'ALREADY_BOOKED',
+        message: 'Already booked'
+      });
+    }
     console.error('Create booking error:', error);
     res.status(500).json({
       success: false,

@@ -105,6 +105,14 @@ bookingSchema.index({ guest: 1, createdAt: -1 });
 bookingSchema.index({ host: 1, createdAt: -1 });
 bookingSchema.index({ property: 1, checkIn: 1, checkOut: 1 });
 bookingSchema.index({ status: 1 });
+bookingSchema.index(
+  { guest: 1, property: 1 },
+  {
+    unique: true,
+    partialFilterExpression: { status: { $in: ['pending', 'confirmed'] } },
+    name: 'unique_active_guest_property_booking'
+  }
+);
 
 const Booking = mongoose.model('Booking', bookingSchema);
 export default Booking;
