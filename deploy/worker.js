@@ -587,7 +587,7 @@ const buildContentSecurityPolicy = (env) => {
   ].join('; ');
 };
 
-const applyStandardSecurityHeaders = (headers, pathname, env) => {
+const applyStandardSecurityHeaders = (headers, pathname, env, status = 200) => {
   const out = new Headers(headers);
   out.set('X-Frame-Options', 'DENY');
   out.set('X-Content-Type-Options', 'nosniff');
@@ -598,11 +598,14 @@ const applyStandardSecurityHeaders = (headers, pathname, env) => {
   const isPublicEmailImage = /^\/assets\/.*\.(png|jpe?g|webp|gif|ico)$/i.test(pathname);
   out.set('Cross-Origin-Resource-Policy', isPublicEmailImage ? 'cross-origin' : 'same-origin');
   out.set('Content-Security-Policy', buildContentSecurityPolicy(env));
+  const isOk = status >= 200 && status < 300;
   if (pathname.startsWith('/fonts/')) {
-    out.set('Cache-Control', 'public, max-age=604800, stale-while-revalidate=86400');
+    out.set('Cache-Control', isOk ? 'public, max-age=604800, stale-while-revalidate=86400' : 'no-store');
   } else if (pathname.startsWith('/assets/')) {
-    // Only content-hashed Vite bundles may receive a 1-year immutable cache header
-    if (HASHED_ASSET_RE.test(pathname)) {
+    if (!isOk) {
+      out.set('Cache-Control', 'no-store');
+    } else if (HASHED_ASSET_RE.test(pathname)) {
+      // Only content-hashed Vite bundles with 2xx status may receive a 1-year immutable cache header
       out.set('Cache-Control', 'public, max-age=31536000, immutable');
     } else {
       out.set('Cache-Control', 'public, max-age=86400, must-revalidate');
@@ -1039,11 +1042,19 @@ export default {
           const baseCacheHeaders = new Headers(toCache.headers);
           baseCacheHeaders.delete('set-cookie');
           baseCacheHeaders.delete('vary');
+          baseCacheHeaders.delete('access-control-allow-origin');
+          baseCacheHeaders.delete('access-control-allow-credentials');
+          baseCacheHeaders.delete('access-control-expose-headers');
+          // bodyBytes is already decoded by Workers runtime; drop origin encoding/length metadata
+          baseCacheHeaders.delete('content-encoding');
+          baseCacheHeaders.delete('content-length');
 
           const freshHeaders = new Headers(baseCacheHeaders);
+          freshHeaders.set('Vary', 'Origin');
           freshHeaders.set('Cache-Control', `public, max-age=${cacheCfg.freshTtlSec}`);
 
           const staleHeaders = new Headers(baseCacheHeaders);
+          staleHeaders.set('Vary', 'Origin');
           staleHeaders.set('Cache-Control', `public, max-age=${cacheCfg.staleTtlSec}`);
 
           await Promise.all([
@@ -1261,7 +1272,8 @@ export default {
       const notFoundHeaders = applyStandardSecurityHeaders(
         new Headers({ 'Content-Type': 'text/plain; charset=utf-8' }),
         normalizedPath,
-        env
+        env,
+        404
       );
       notFoundHeaders.set('X-Robots-Tag', 'noindex, nofollow');
       return new Response(request.method === 'HEAD' ? null : 'Not Found', {
@@ -1290,7 +1302,7 @@ export default {
 
         const seo = resolveRouteSeo(normalizedPath, url.searchParams, url.origin, property, notFound);
         const renderedHtml = injectSeoIntoHtml(htmlTemplate, seo, env?.GOOGLE_SITE_VERIFICATION || '');
-        const headers = applyStandardSecurityHeaders(assetRes.headers, normalizedPath, env);
+        const headers = applyStandardSecurityHeaders(assetRes.headers, normalizedPath, env, seo.statusCode);
         headers.set('Content-Type', 'text/html; charset=utf-8');
         headers.set('Cache-Control', 'public, max-age=0, must-revalidate');
         headers.delete('Content-Length');
@@ -1304,7 +1316,7 @@ export default {
       }
     }
 
-    const headers = applyStandardSecurityHeaders(assetRes.headers, normalizedPath, env);
+    const headers = applyStandardSecurityHeaders(assetRes.headers, normalizedPath, env, assetRes.status);
     return new Response(request.method === 'HEAD' ? null : assetRes.body, {
       status: assetRes.status,
       statusText: assetRes.statusText,

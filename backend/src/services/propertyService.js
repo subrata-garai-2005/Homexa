@@ -58,26 +58,45 @@ export const buildPropertyQuery = ({
     }
   }
 
-  if (minPrice || maxPrice) {
+  const parseFinite = (raw) => {
+    if (raw === undefined || raw === null || raw === '') return null;
+    const n = Number(raw);
+    return Number.isFinite(n) && n >= 0 ? n : null;
+  };
+
+  const minP = parseFinite(minPrice);
+  const maxP = parseFinite(maxPrice);
+  if (minP !== null || maxP !== null) {
     query.price = {};
-    if (minPrice) query.price.$gte = Number(minPrice);
-    if (maxPrice) query.price.$lte = Number(maxPrice);
+    if (minP !== null) query.price.$gte = minP;
+    if (maxP !== null) query.price.$lte = maxP;
   }
 
-  if (bedrooms) query.bedrooms = { $gte: Number(bedrooms) };
-  if (bathrooms) query.bathrooms = { $gte: Number(bathrooms) };
-  if (maxGuests) query.maxGuests = { $gte: Number(maxGuests) };
+  const minBed = parseFinite(bedrooms);
+  const minBath = parseFinite(bathrooms);
+  const minGuests = parseFinite(maxGuests);
+  if (minBed !== null) query.bedrooms = { $gte: minBed };
+  if (minBath !== null) query.bathrooms = { $gte: minBath };
+  if (minGuests !== null) query.maxGuests = { $gte: minGuests };
 
   const amenityList = parseAmenitiesParam(amenities);
   if (amenityList.length > 0) {
     query.amenities = { $all: amenityList };
   }
 
-  if (lat && lng) {
-    const parsedLat = parseFloat(lat);
-    const parsedLng = parseFloat(lng);
-    if (!isNaN(parsedLat) && !isNaN(parsedLng)) {
-      const radiusInKm = parseFloat(radius) || 50;
+  if (lat !== undefined && lat !== '' && lng !== undefined && lng !== '') {
+    const parsedLat = Number(lat);
+    const parsedLng = Number(lng);
+    if (
+      Number.isFinite(parsedLat) &&
+      Number.isFinite(parsedLng) &&
+      parsedLat >= -90 &&
+      parsedLat <= 90 &&
+      parsedLng >= -180 &&
+      parsedLng <= 180
+    ) {
+      const rawRadius = Number(radius);
+      const radiusInKm = Number.isFinite(rawRadius) && rawRadius > 0 ? Math.min(rawRadius, 500) : 50;
       const radiusInRadians = radiusInKm / 6378.1;
       query['location.geo'] = {
         $geoWithin: {

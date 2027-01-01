@@ -8,6 +8,7 @@ import { uploadToImageKit, deleteFromImageKit } from '../config/imagekit.js';
 import { logger } from '../utils/logger.js';
 import { sendAlert } from '../utils/monitor.js';
 import { generateAccessToken } from '../middleware/auth.js';
+import { getClientIp } from '../middleware/rateLimiter.js';
 import {
   REFRESH_COOKIE_NAME,
   hashRefreshToken,
@@ -133,32 +134,70 @@ export const refreshSession = async (req, res) => {
     }
 
     const incomingHash = hashRefreshToken(rawRefresh);
-    const storedToken = await RefreshToken.findOne({ tokenHash: incomingHash });
+    const currentIp = getClientIp(req) || '';
+    const currentUa = String(req.headers?.['user-agent'] || '').slice(0, 250);
 
-    if (!storedToken) {
-      clearRefreshCookie(req, res);
-      return res.status(401).json({
-        success: false,
-        code: 'REFRESH_TOKEN_INVALID',
-        message: 'Invalid session. Please log in again.'
-      });
+    // Atomically claim the unrevoked refresh token so concurrent tabs cannot race
+    let storedToken = null;
+    if (typeof RefreshToken.findOneAndUpdate === 'function') {
+      storedToken = await RefreshToken.findOneAndUpdate(
+        { tokenHash: incomingHash, revokedAt: null },
+        { $set: { revokedAt: new Date(), revokedReason: 'rotating' } },
+        { new: false }
+      );
+    } else {
+      const candidate = await RefreshToken.findOne({ tokenHash: incomingHash });
+      if (candidate && !candidate.revokedAt) {
+        candidate.revokedAt = new Date();
+        candidate.revokedReason = 'rotating';
+        await candidate.save();
+        storedToken = candidate;
+      }
     }
 
-    // Reuse Detection: if a rotated/revoked token is presented again, revoke the entire token family
-    if (storedToken.revokedAt) {
+    if (!storedToken) {
+      const existing = await RefreshToken.findOne({ tokenHash: incomingHash });
+      if (!existing) {
+        clearRefreshCookie(req, res);
+        return res.status(401).json({
+          success: false,
+          code: 'REFRESH_TOKEN_INVALID',
+          message: 'Invalid session. Please log in again.'
+        });
+      }
+
+      // Same-client short grace window prevents concurrent tabs / React StrictMode from triggering false reuse logout
+      const revokedMs = existing.revokedAt ? Date.now() - new Date(existing.revokedAt).getTime() : Infinity;
+      const isSameClient =
+        (existing.createdByIp || '') === currentIp &&
+        String(existing.userAgent || '').slice(0, 250) === currentUa;
+      if (
+        (existing.revokedReason === 'rotating' || existing.revokedReason === 'rotated') &&
+        revokedMs >= 0 &&
+        revokedMs <= 15000 &&
+        isSameClient
+      ) {
+        return res.status(409).json({
+          success: false,
+          code: 'REFRESH_IN_PROGRESS',
+          message: 'Session refresh already in progress. Please retry.'
+        });
+      }
+
+      // Reuse Detection: if a rotated/revoked token is replayed by another client or after grace window, revoke the entire family
       await RefreshToken.updateMany(
-        { familyId: storedToken.familyId, revokedAt: null },
+        { familyId: existing.familyId, revokedAt: null },
         { $set: { revokedAt: new Date(), revokedReason: 'token_reuse_detected' } }
       );
       clearRefreshCookie(req, res);
       logger.warn('Refresh token reuse detected; family revoked', {
-        userId: storedToken.user?.toString(),
-        familyId: storedToken.familyId
+        userId: existing.user?.toString(),
+        familyId: existing.familyId
       });
       sendAlert(
-        `token_reuse_${storedToken.familyId}`,
+        `token_reuse_${existing.familyId}`,
         'Refresh token reuse detected — session family revoked',
-        { userId: storedToken.user?.toString() },
+        { userId: existing.user?.toString() },
         'critical'
       ).catch(() => {});
 
@@ -169,10 +208,20 @@ export const refreshSession = async (req, res) => {
       });
     }
 
+    const rollbackClaim = async () => {
+      if (typeof RefreshToken.updateOne === 'function') {
+        await RefreshToken.updateOne(
+          { tokenHash: incomingHash, revokedReason: 'rotating' },
+          { $set: { revokedAt: null, revokedReason: null } }
+        ).catch(() => {});
+      }
+    };
+
     if (storedToken.expiresAt <= new Date()) {
-      storedToken.revokedAt = new Date();
-      storedToken.revokedReason = 'expired';
-      await storedToken.save();
+      await RefreshToken.updateOne(
+        { tokenHash: incomingHash },
+        { $set: { revokedAt: new Date(), revokedReason: 'expired' } }
+      );
       clearRefreshCookie(req, res);
       return res.status(401).json({
         success: false,
@@ -183,9 +232,10 @@ export const refreshSession = async (req, res) => {
 
     const user = await User.findById(storedToken.user);
     if (!user) {
-      storedToken.revokedAt = new Date();
-      storedToken.revokedReason = 'user_not_found';
-      await storedToken.save();
+      await RefreshToken.updateOne(
+        { tokenHash: incomingHash },
+        { $set: { revokedAt: new Date(), revokedReason: 'user_not_found' } }
+      );
       clearRefreshCookie(req, res);
       return res.status(401).json({
         success: false,
@@ -195,9 +245,10 @@ export const refreshSession = async (req, res) => {
     }
 
     if (user.isBlocked) {
-      storedToken.revokedAt = new Date();
-      storedToken.revokedReason = 'user_blocked';
-      await storedToken.save();
+      await RefreshToken.updateOne(
+        { tokenHash: incomingHash },
+        { $set: { revokedAt: new Date(), revokedReason: 'user_blocked' } }
+      );
       clearRefreshCookie(req, res);
       return res.status(403).json({
         success: false,
@@ -207,11 +258,18 @@ export const refreshSession = async (req, res) => {
     }
 
     // Rotate refresh token within the same family
-    const nextSession = await issueSession({ user, req, res, familyId: storedToken.familyId });
-    storedToken.revokedAt = new Date();
-    storedToken.revokedReason = 'rotated';
-    storedToken.replacedByHash = nextSession.tokenHash;
-    await storedToken.save();
+    let nextSession;
+    try {
+      nextSession = await issueSession({ user, req, res, familyId: storedToken.familyId });
+    } catch (issueErr) {
+      await rollbackClaim();
+      throw issueErr;
+    }
+
+    await RefreshToken.updateOne(
+      { tokenHash: incomingHash },
+      { $set: { revokedReason: 'rotated', replacedByHash: nextSession.tokenHash } }
+    );
 
     return res.json({
       success: true,

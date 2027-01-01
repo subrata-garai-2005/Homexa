@@ -11,7 +11,7 @@ import {
 } from '../src/utils/seo.js';
 
 test('Frontend SEO helpers generate valid Organization/WebSite and Property JSON-LD without fake ratings', () => {
-  assert.equal(toAbsoluteUrl('/about'), 'https://homexa-bqs.pages.dev/about');
+  assert.equal(toAbsoluteUrl('/about'), 'https://homexa.subratadev.workers.dev/about');
   assert.equal(toAbsoluteUrl('https://cdn.example.com/a.webp'), 'https://cdn.example.com/a.webp');
 
   assert.equal(formatPropertyLocation('Goa', 'Goa'), 'Goa');

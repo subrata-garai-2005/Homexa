@@ -64,7 +64,7 @@ const isPublicCatalogRead = (req) => {
     path === '/ready' ||
     path === '/api/ready' ||
     path === '/properties' ||
-    path.startsWith('/properties/') ||
+    /^\/properties\/[a-f0-9]{24}$/i.test(path) ||
     path.startsWith('/bookings/booked-dates/') ||
     path === '/bookings/availability'
   );

@@ -10,7 +10,8 @@ import { FiCrosshair, FiLoader, FiMapPin } from 'react-icons/fi';
 import { extractImageUrl, getFallbackImageByKey, getListingImageAlt, handleImageFallback } from '../../utils/media';
 import 'leaflet/dist/leaflet.css';
 
-// Use locally bundled Leaflet marker icons (no external cdnjs dependency needed in CSP)
+// Use locally bundled Leaflet marker icons and local 1x1 blank PNG placeholder (no data: URI needed in strict CSP)
+L.Util.emptyImageUrl = '/assets/blank.png';
 delete L.Icon.Default.prototype._getIconUrl;
 L.Icon.Default.mergeOptions({
   iconRetinaUrl: markerIcon2x,

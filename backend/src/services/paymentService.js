@@ -102,6 +102,23 @@ export const initiateRazorpayRefund = async (booking, { amount, reason = 'Bookin
     return { status: 'no_refund', refundId: null, refundAmount: 0 };
   }
 
+  if (booking.payment.refundId) {
+    if (booking.payment.status === 'refunded') {
+      return {
+        status: 'refunded',
+        refundId: booking.payment.refundId,
+        refundAmount: booking.payment.refundAmount || refundInr,
+        alreadyRefunded: true
+      };
+    }
+    return {
+      status: 'refund_pending',
+      refundId: booking.payment.refundId,
+      refundAmount: booking.payment.refundAmount || refundInr,
+      alreadyInitiated: true
+    };
+  }
+
   booking.payment.refundAmount = refundInr;
   booking.payment.payoutStatus = 'not_applicable';
 
@@ -264,15 +281,21 @@ export const confirmBookingPayment = async (
         return txResult.doc;
       }
       if (txResult?.outcome === 'terminal') {
-        await finalizeRefundAndThrow(txResult.doc, {
-          reason: `Payment captured after booking was ${txResult.priorStatus}`,
-          message: `This booking was already ${txResult.priorStatus}. Your payment has been queued for an automatic refund.`
+        await withPropertyLock(propertyId, async () => {
+          const latest = (await Booking.findById(txResult.doc._id)) || txResult.doc;
+          await finalizeRefundAndThrow(latest, {
+            reason: `Payment captured after booking was ${txResult.priorStatus}`,
+            message: `This booking was already ${txResult.priorStatus}. Your payment has been queued for an automatic refund.`
+          });
         });
       }
       if (txResult?.outcome === 'conflict') {
-        await finalizeRefundAndThrow(txResult.doc, {
-          reason: 'Concurrent date conflict auto-refund',
-          message: 'Selected dates are no longer available. This reservation has been cancelled and your refund has been initiated.'
+        await withPropertyLock(propertyId, async () => {
+          const latest = (await Booking.findById(txResult.doc._id)) || txResult.doc;
+          await finalizeRefundAndThrow(latest, {
+            reason: 'Concurrent date conflict auto-refund',
+            message: 'Selected dates are no longer available. This reservation has been cancelled and your refund has been initiated.'
+          });
         });
       }
       confirmedDoc = txResult.doc;
@@ -287,16 +310,22 @@ export const confirmBookingPayment = async (
 
   if (!usedTransaction) {
     confirmedDoc = await withPropertyLock(propertyId, async () => {
-      if (booking.payment.status === 'paid' && ['confirmed', 'completed'].includes(booking.status)) {
-        return booking;
+      const target =
+        mongoose.connection.readyState === 1 && typeof booking.$session === 'function'
+          ? (await Booking.findById(booking._id)) || booking
+          : booking;
+      if (!target.payment) target.payment = {};
+
+      if (target.payment.status === 'paid' && ['confirmed', 'completed'].includes(target.status)) {
+        return target;
       }
 
       // Never resurrect a cancelled, rejected, or unpaid completed booking when a late capture arrives
-      if (['cancelled', 'rejected', 'completed'].includes(booking.status)) {
-        const priorStatus = booking.status;
-        applyPaymentMetadata(booking, paymentMeta);
-        booking.payment.payoutStatus = 'not_applicable';
-        await finalizeRefundAndThrow(booking, {
+      if (['cancelled', 'rejected', 'completed'].includes(target.status)) {
+        const priorStatus = target.status;
+        applyPaymentMetadata(target, paymentMeta);
+        target.payment.payoutStatus = 'not_applicable';
+        await finalizeRefundAndThrow(target, {
           reason: `Payment captured after booking was ${priorStatus}`,
           message: `This booking was already ${priorStatus}. Your payment has been queued for an automatic refund.`
         });
@@ -305,36 +334,36 @@ export const confirmBookingPayment = async (
       const conflict = await Booking.findOne({
         property: propertyId,
         status: 'confirmed',
-        _id: { $ne: booking._id },
-        checkIn: { $lt: booking.checkOut },
-        checkOut: { $gt: booking.checkIn }
+        _id: { $ne: target._id },
+        checkIn: { $lt: target.checkOut },
+        checkOut: { $gt: target.checkIn }
       });
 
       if (conflict) {
-        booking.status = 'cancelled';
-        booking.cancellation = {
+        target.status = 'cancelled';
+        target.cancellation = {
           cancelledAt: new Date(),
           reason: 'Dates were confirmed by another guest concurrently; automatic refund required',
-          refundAmount: booking.pricing?.totalAmount || 0
+          refundAmount: target.pricing?.totalAmount || 0
         };
-        applyPaymentMetadata(booking, paymentMeta);
-        booking.payment.payoutStatus = 'not_applicable';
-        await finalizeRefundAndThrow(booking, {
+        applyPaymentMetadata(target, paymentMeta);
+        target.payment.payoutStatus = 'not_applicable';
+        await finalizeRefundAndThrow(target, {
           reason: 'Concurrent date conflict auto-refund',
           message: 'Selected dates are no longer available. This reservation has been cancelled and your refund has been initiated.'
         });
       }
 
-      booking.payment.status = 'paid';
-      applyPaymentMetadata(booking, paymentMeta);
-      booking.payment.paidAt = new Date();
-      booking.payment.failureReason = '';
-      if (!booking.payment.payoutStatus || booking.payment.payoutStatus === 'not_applicable') {
-        booking.payment.payoutStatus = 'pending';
+      target.payment.status = 'paid';
+      applyPaymentMetadata(target, paymentMeta);
+      target.payment.paidAt = new Date();
+      target.payment.failureReason = '';
+      if (!target.payment.payoutStatus || target.payment.payoutStatus === 'not_applicable') {
+        target.payment.payoutStatus = 'pending';
       }
-      booking.status = 'confirmed';
-      await booking.save();
-      return booking;
+      target.status = 'confirmed';
+      await target.save();
+      return target;
     });
   }
 

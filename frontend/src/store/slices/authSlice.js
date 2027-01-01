@@ -1,5 +1,5 @@
 import { createSlice, createAsyncThunk } from '@reduxjs/toolkit';
-import api, { setAccessToken, clearAuthTokens, sanitizeCachedUser } from '../../api/axios.js';
+import api, { setAccessToken, clearAuthTokens, sanitizeCachedUser, postRefreshWithRetry } from '../../api/axios.js';
 
 const persistSessionHint = (user) => {
   if (typeof localStorage === 'undefined') return;
@@ -48,7 +48,11 @@ export const restoreSession = createAsyncThunk('auth/restoreSession', async (_, 
     return { restored: false, user: null };
   }
   try {
-    const res = await api.post('/auth/refresh', {}, { _skipAuthRefresh: true, withCredentials: true });
+    const refreshCall = () => postRefreshWithRetry(api);
+    const res =
+      typeof navigator !== 'undefined' && typeof navigator.locks?.request === 'function'
+        ? await navigator.locks.request('homexa_auth_refresh', { mode: 'exclusive' }, refreshCall)
+        : await refreshCall();
     const token = res.data?.accessToken || res.data?.token;
     if (!token || !res.data?.user) {
       throw new Error('Invalid session response');
@@ -242,10 +246,15 @@ const authSlice = createSlice({
       })
       .addCase(restoreSession.rejected, (state, action) => {
         state.sessionChecking = false;
-        state.user = null;
+        // On transient wakeup errors (payload === null), keep the cached UI hint so the user isn't kicked out
+        if (action.payload !== null) {
+          state.user = null;
+          state.sessionExpiredReason =
+            action.payload === undefined ? 'Your session expired. Please log in again.' : action.payload;
+        } else {
+          state.sessionExpiredReason = null;
+        }
         state.isAuthenticated = false;
-        state.sessionExpiredReason =
-          action.payload === undefined ? 'Your session expired. Please log in again.' : action.payload;
       })
 
       .addCase(logoutUser.fulfilled, (state) => {

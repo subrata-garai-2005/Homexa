@@ -115,13 +115,13 @@ test('Express /robots.txt and /sitemap.xml emit valid SEO directives and live pr
       const forwardedSitemapRes = await invokeExpress(app, {
         url: '/sitemap.xml',
         headers: {
-          'x-forwarded-host': 'homexa-bqs.pages.dev',
+          'x-forwarded-host': 'homexa.subratadev.workers.dev',
           'x-forwarded-proto': 'https',
           'x-homexa-proxy-secret': 'test-seo-worker-secret'
         }
       });
       assert.equal(forwardedSitemapRes.status, 200);
-      assert.match(forwardedSitemapRes.text, /<loc>https:\/\/homexa-bqs\.pages\.dev\/<\/loc>/);
+      assert.match(forwardedSitemapRes.text, /<loc>https:\/\/homexa\.subratadev\.workers\.dev\/<\/loc>/);
       assert.equal(forwardedSitemapRes.text.includes('https://homexa.pages.dev/'), false);
     } finally {
       if (prevProxySecret === undefined) delete process.env.PROXY_SECRET;

@@ -139,7 +139,7 @@ export const generateTripPlan = async (req, res) => {
   try {
     const { destination, days, travelers, interests, budget, startDate } = req.body;
 
-    if (!destination) {
+    if (typeof destination !== 'string' || !destination.trim()) {
       return res.status(400).json({ success: false, message: 'Destination is required' });
     }
 
@@ -182,8 +182,8 @@ export const getPropertySuggestions = async (req, res) => {
 
 export const chatWithNexis = async (req, res) => {
   try {
-    const { message, history } = req.body;
-    if (!message || !message.trim()) {
+    const { message, history } = req.body || {};
+    if (typeof message !== 'string' || !message.trim()) {
       return res.status(400).json({ success: false, message: 'Message is required' });
     }
 
@@ -201,7 +201,10 @@ export const chatWithNexis = async (req, res) => {
     // Try finding properties in database if city or stay type is mentioned
     if (matchedCity || lowerMsg.includes('property') || lowerMsg.includes('villa') || lowerMsg.includes('stay') || lowerMsg.includes('hotel') || lowerMsg.includes('room') || lowerMsg.includes('apartment') || lowerMsg.includes('beach')) {
       try {
-        const query = { isAvailable: true };
+        const query = {
+          isAvailable: true,
+          $or: [{ approvalStatus: 'approved' }, { approvalStatus: { $exists: false } }]
+        };
         if (matchedCity) {
           query['location.city'] = new RegExp(matchedCity, 'i');
         }
@@ -240,7 +243,7 @@ export const chatWithNexis = async (req, res) => {
         reply += `\n\nYou can explore beachfront retreats, luxury private villas, and cozy homestays in ${cityName}. Would you like me to generate a complete daily itinerary or help you filter by budget?`;
       }
       quickReplies = [`💰 Budget stays in ${cityName}`, `🗺️ Plan ${cityName} itinerary`, `🏖️ Best beachfront villas`];
-      action = { label: `Explore all ${cityName} stays`, link: `/properties?city=${cityName}` };
+      action = { label: `Explore all ${cityName} stays`, link: `/properties?city=${encodeURIComponent(cityName)}` };
     } else if (lowerMsg.includes('trip') || lowerMsg.includes('itinerary') || lowerMsg.includes('plan')) {
       const targetDest = matchedCity 
         ? (matchedCity.charAt(0).toUpperCase() + matchedCity.slice(1))

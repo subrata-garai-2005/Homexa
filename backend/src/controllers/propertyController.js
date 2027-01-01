@@ -153,8 +153,20 @@ export const createProperty = async (req, res) => {
       images = [{ url: '/assets/stays/bangalore-garden-home.jpg' }];
     }
 
-    const parsedLat = parseFloat(lat) || 20.5937;
-    const parsedLng = parseFloat(lng) || 78.9629;
+    const hasLat = lat !== undefined && lat !== null && String(lat).trim() !== '';
+    const hasLng = lng !== undefined && lng !== null && String(lng).trim() !== '';
+    const parsedLat = hasLat ? Number(lat) : 20.5937;
+    const parsedLng = hasLng ? Number(lng) : 78.9629;
+    if (
+      !Number.isFinite(parsedLat) ||
+      !Number.isFinite(parsedLng) ||
+      parsedLat < -90 ||
+      parsedLat > 90 ||
+      parsedLng < -180 ||
+      parsedLng > 180
+    ) {
+      return res.status(400).json({ success: false, message: 'Invalid latitude or longitude coordinates' });
+    }
     const approvalStatus = req.user.role === 'admin' ? 'approved' : 'pending';
 
     let property;
@@ -249,13 +261,21 @@ export const updateProperty = async (req, res) => {
     if (req.body.country) property.location.country = req.body.country;
     if (req.body.zipCode) property.location.zipCode = req.body.zipCode;
 
-    if (req.body.lat !== undefined && req.body.lng !== undefined) {
-      const pLat = parseFloat(req.body.lat);
-      const pLng = parseFloat(req.body.lng);
-      if (!isNaN(pLat) && !isNaN(pLng)) {
-        property.location.coordinates = { lat: pLat, lng: pLng };
-        property.location.geo = { type: 'Point', coordinates: [pLng, pLat] };
+    if (req.body.lat !== undefined && req.body.lng !== undefined && String(req.body.lat).trim() !== '' && String(req.body.lng).trim() !== '') {
+      const pLat = Number(req.body.lat);
+      const pLng = Number(req.body.lng);
+      if (
+        !Number.isFinite(pLat) ||
+        !Number.isFinite(pLng) ||
+        pLat < -90 ||
+        pLat > 90 ||
+        pLng < -180 ||
+        pLng > 180
+      ) {
+        return res.status(400).json({ success: false, message: 'Invalid latitude or longitude coordinates' });
       }
+      property.location.coordinates = { lat: pLat, lng: pLng };
+      property.location.geo = { type: 'Point', coordinates: [pLng, pLat] };
     }
 
     // Determine retained existing images and orphaned ImageKit files to clean up after save

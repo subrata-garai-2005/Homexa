@@ -140,14 +140,22 @@ app.use('/api', (req, res, next) => {
 
   const origSend = res.send.bind(res);
   res.send = (body) => {
-    if (res.headersSent || res.getHeader('Content-Encoding')) {
+    if (
+      res.headersSent ||
+      res.destroyed ||
+      req.fresh ||
+      res.statusCode === 204 ||
+      res.statusCode === 304 ||
+      res.getHeader('Content-Encoding')
+    ) {
       return origSend(body);
     }
     const contentType = String(res.getHeader('Content-Type') || '');
+    const isTextLike = /json|text|xml|javascript/i.test(contentType);
     const isCompressible =
+      isTextLike ||
       typeof body === 'string' ||
-      Buffer.isBuffer(body) ||
-      /json|text|xml|javascript/i.test(contentType);
+      (body && typeof body === 'object' && !Buffer.isBuffer(body));
     if (!isCompressible) return origSend(body);
 
     const buf = Buffer.isBuffer(body) ? body : Buffer.from(String(body));
@@ -155,12 +163,12 @@ app.use('/api', (req, res, next) => {
 
     const compress = useBrotli ? zlib.brotliCompress : zlib.gzip;
     compress(buf, (err, compressed) => {
-      if (res.headersSent) return;
+      if (res.headersSent || res.destroyed) return;
       if (err || !compressed) {
         return origSend(body);
       }
       res.setHeader('Content-Encoding', useBrotli ? 'br' : 'gzip');
-      res.setHeader('Vary', 'Accept-Encoding');
+      res.append('Vary', 'Accept-Encoding');
       res.removeHeader('Content-Length');
       return origSend(compressed);
     });

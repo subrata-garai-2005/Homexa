@@ -280,7 +280,7 @@ test('getSiteUrl only trusts allowlisted X-Forwarded-Host from authenticated Wor
   try {
     // Untrusted proxy (missing secret) cannot override host
     assert.equal(
-      getSiteUrl(makeReq({ 'x-forwarded-host': 'homexa-bqs.pages.dev', 'x-forwarded-proto': 'https' })),
+      getSiteUrl(makeReq({ 'x-forwarded-host': 'homexa.subratadev.workers.dev', 'x-forwarded-proto': 'https' })),
       'https://homexa.pages.dev'
     );
 

@@ -342,24 +342,57 @@ export const handleRazorpayWebhook = async (req, res) => {
     // Razorpay standard header provides x-razorpay-event-id
     const eventId = req.headers['x-razorpay-event-id'] || event.id || `evt_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
 
-    // 2. Idempotency Check: Prevent duplicate event processing
-    const existingLog = await PaymentWebhookLog.findOne({ eventId });
-    if (existingLog && existingLog.status === 'processed') {
-      return res.status(200).json({
-        success: true,
-        duplicate: true,
-        message: 'Event already processed'
+    // 2. Idempotency Check: Atomically claim webhook event to prevent duplicate processing
+    let log = null;
+    if (mongoose.connection.readyState === 1 && typeof PaymentWebhookLog.findOneAndUpdate === 'function') {
+      try {
+        log = await PaymentWebhookLog.findOneAndUpdate(
+          { eventId, status: { $ne: 'processed' } },
+          {
+            $setOnInsert: {
+              eventId,
+              event: eventType,
+              signatureVerified: true,
+              payload: event,
+              status: 'received'
+            }
+          },
+          { new: true, upsert: true }
+        );
+      } catch (claimErr) {
+        if (claimErr?.code === 11000) {
+          return res.status(200).json({
+            success: true,
+            duplicate: true,
+            message: 'Event already processed'
+          });
+        }
+        throw claimErr;
+      }
+      if (!log || log.status === 'processed') {
+        return res.status(200).json({
+          success: true,
+          duplicate: true,
+          message: 'Event already processed'
+        });
+      }
+    } else {
+      const existingLog = await PaymentWebhookLog.findOne({ eventId });
+      if (existingLog && existingLog.status === 'processed') {
+        return res.status(200).json({
+          success: true,
+          duplicate: true,
+          message: 'Event already processed'
+        });
+      }
+      log = existingLog || new PaymentWebhookLog({
+        eventId,
+        event: eventType,
+        signatureVerified: true,
+        payload: event,
+        status: 'received'
       });
     }
-
-    // Create or update log entry
-    const log = existingLog || new PaymentWebhookLog({
-      eventId,
-      event: eventType,
-      signatureVerified: true,
-      payload: event,
-      status: 'received'
-    });
 
     // 3. Process event according to Razorpay specification
     const paymentEntity = event.payload?.payment?.entity || {};
@@ -393,18 +426,25 @@ export const handleRazorpayWebhook = async (req, res) => {
       case 'order.paid': {
         if (booking) {
           const expectedCurrency = 'INR';
-          if (paymentEntity.currency && String(paymentEntity.currency).toUpperCase() !== expectedCurrency) {
-            console.warn(`Webhook currency mismatch for booking ${booking._id}: expected ${expectedCurrency}, received ${paymentEntity.currency}`);
-            log.error = `Currency mismatch: expected ${expectedCurrency}, received ${paymentEntity.currency}`;
+          const entityCurrency = paymentEntity.currency || orderEntity.currency;
+          if (entityCurrency && String(entityCurrency).toUpperCase() !== expectedCurrency) {
+            console.warn(`Webhook currency mismatch for booking ${booking._id}: expected ${expectedCurrency}, received ${entityCurrency}`);
+            log.error = `Currency mismatch: expected ${expectedCurrency}, received ${entityCurrency}`;
             log.status = 'failed';
             await log.save();
             return res.status(400).json({ success: false, message: 'Payment currency mismatch' });
           }
 
           const expectedAmount = Math.round(Number(booking.pricing?.totalAmount || 0) * 100);
-          if (paymentEntity.amount && paymentEntity.amount < expectedAmount) {
-            console.warn(`Webhook amount mismatch for booking ${booking._id}: expected ${expectedAmount}, received ${paymentEntity.amount}`);
-            log.error = `Amount mismatch: expected ${expectedAmount}, received ${paymentEntity.amount}`;
+          const rawEntityAmount = paymentEntity.amount ?? orderEntity.amount_paid ?? orderEntity.amount;
+          const hasAmount = rawEntityAmount !== undefined && rawEntityAmount !== null && rawEntityAmount !== '';
+          const numericEntityAmount = Number(rawEntityAmount);
+          if (
+            (hasAmount && (!Number.isFinite(numericEntityAmount) || numericEntityAmount < expectedAmount)) ||
+            (!hasAmount && eventType === 'order.paid' && expectedAmount > 0)
+          ) {
+            console.warn(`Webhook amount mismatch for booking ${booking._id}: expected ${expectedAmount}, received ${rawEntityAmount}`);
+            log.error = `Amount mismatch: expected ${expectedAmount}, received ${rawEntityAmount}`;
             log.status = 'failed';
             await log.save();
             return res.status(400).json({ success: false, message: 'Payment amount mismatch' });
@@ -461,12 +501,19 @@ export const handleRazorpayWebhook = async (req, res) => {
         if (booking) {
           booking.payment.status = 'refunded';
           booking.payment.refundId = refundEntity.id || paymentEntity.refund_id || booking.payment.refundId;
-          if (Number.isFinite(Number(refundEntity.amount))) {
+          if (
+            refundEntity.amount !== null &&
+            refundEntity.amount !== undefined &&
+            refundEntity.amount !== '' &&
+            Number.isFinite(Number(refundEntity.amount))
+          ) {
             booking.payment.refundAmount = Math.round(Number(refundEntity.amount) / 100);
           }
           booking.payment.refundedAt = new Date();
           booking.payment.payoutStatus = 'not_applicable';
-          booking.status = 'cancelled';
+          if (booking.status !== 'rejected') {
+            booking.status = 'cancelled';
+          }
           await booking.save();
         }
         break;
@@ -478,7 +525,12 @@ export const handleRazorpayWebhook = async (req, res) => {
             booking.payment.status = 'refund_pending';
           }
           booking.payment.refundId = refundEntity.id || paymentEntity.refund_id || booking.payment.refundId;
-          if (Number.isFinite(Number(refundEntity.amount))) {
+          if (
+            refundEntity.amount !== null &&
+            refundEntity.amount !== undefined &&
+            refundEntity.amount !== '' &&
+            Number.isFinite(Number(refundEntity.amount))
+          ) {
             booking.payment.refundAmount = Math.round(Number(refundEntity.amount) / 100);
           }
           booking.payment.payoutStatus = 'not_applicable';
@@ -502,6 +554,9 @@ export const handleRazorpayWebhook = async (req, res) => {
       bookingId: booking?._id
     });
   } catch (error) {
+    if (error?.code === 11000) {
+      return res.status(200).json({ success: true, duplicate: true, message: 'Event already processed' });
+    }
     console.error('Razorpay Webhook Error:', error);
     res.status(500).json({ success: false, message: 'Internal webhook processing error' });
   }
@@ -705,7 +760,12 @@ export const getPaymentStatus = async (req, res) => {
     if (!isGuest && !isHost && req.user.role !== 'admin') {
       return res.status(403).json({ success: false, message: 'Not authorized' });
     }
-    res.json({ success: true, payment: booking.payment, status: booking.status });
+    const rawPayment = booking.payment?.toObject ? booking.payment.toObject() : { ...(booking.payment || {}) };
+    if (req.user.role !== 'admin') {
+      delete rawPayment.razorpaySignature;
+      delete rawPayment.idempotencyKey;
+    }
+    res.json({ success: true, payment: rawPayment, status: booking.status });
   } catch (error) {
     res.status(500).json({ success: false, message: 'Failed to get payment status' });
   }

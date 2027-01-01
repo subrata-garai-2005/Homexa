@@ -65,7 +65,8 @@ const isAuthControlRoute = (url = '') =>
   url.includes('/auth/login') ||
   url.includes('/auth/register') ||
   url.includes('/auth/refresh') ||
-  url.includes('/auth/logout');
+  url.includes('/auth/logout') ||
+  url.includes('/auth/password');
 
 const isAuthEntryRoute = (url = '') =>
   url.includes('/auth/login');
@@ -75,21 +76,49 @@ const isIdempotentMethod = (method = 'get') => {
   return m === 'get' || m === 'head' || m === 'options';
 };
 
+const runWithRefreshLock = async (fn) => {
+  if (typeof navigator !== 'undefined' && typeof navigator.locks?.request === 'function') {
+    return navigator.locks.request('homexa_auth_refresh', { mode: 'exclusive' }, fn);
+  }
+  return fn();
+};
+
+export const postRefreshWithRetry = async (httpClient = api) => {
+  const maxAttempts = 3;
+  let lastErr;
+  for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+    try {
+      return await httpClient.post('/auth/refresh', {}, {
+        _skipAuthRefresh: true,
+        withCredentials: true
+      });
+    } catch (err) {
+      lastErr = err;
+      const status = err?.response?.status;
+      const isRefreshRace = status === 409;
+      const isTransientWake = !err?.response || status === 502 || status === 503 || status === 504;
+      if ((!isRefreshRace && !isTransientWake) || attempt === maxAttempts) {
+        throw err;
+      }
+      const delayMs = isRefreshRace ? 400 * attempt : 1000 * attempt;
+      await new Promise((resolve) => setTimeout(resolve, delayMs));
+    }
+  }
+  throw lastErr;
+};
+
 /**
- * Single-flight refresh helper: guarantees only ONE /auth/refresh request runs at a time,
- * even when multiple concurrent requests fail with 401 simultaneously.
+ * Single-flight refresh helper: guarantees only ONE /auth/refresh request runs at a time
+ * (both within the tab and across tabs via Web Locks when available).
  */
 export const refreshAccessToken = async (httpClient = api) => {
   if (refreshPromise) {
     return refreshPromise;
   }
 
-  refreshPromise = (async () => {
+  refreshPromise = runWithRefreshLock(async () => {
     try {
-      const res = await httpClient.post('/auth/refresh', {}, {
-        _skipAuthRefresh: true,
-        withCredentials: true
-      });
+      const res = await postRefreshWithRetry(httpClient);
       const nextToken = res.data?.accessToken || res.data?.token;
       if (!nextToken) {
         throw new Error('Refresh response missing access token');
@@ -123,7 +152,7 @@ export const refreshAccessToken = async (httpClient = api) => {
     } finally {
       refreshPromise = null;
     }
-  })();
+  });
 
   return refreshPromise;
 };

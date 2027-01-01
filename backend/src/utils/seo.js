@@ -1,7 +1,7 @@
 import { SITE_CONTACT_INFO } from './siteSeoConfig.js';
 import { isTrustedWorkerProxy } from '../middleware/rateLimiter.js';
 
-export const DEFAULT_SITE_URL = 'https://homexa-bqs.pages.dev';
+export const DEFAULT_SITE_URL = 'https://homexa.subratadev.workers.dev';
 export const DEFAULT_HOME_TITLE = 'Homexa - Vacation Rentals and Verified Stays in India';
 
 export const PERMANENT_REDIRECTS = new Map([

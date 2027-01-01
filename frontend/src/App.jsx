@@ -105,7 +105,7 @@ const AnimatedRoutes = () => {
 
 function App() {
   const dispatch = useDispatch();
-  const { user, isAuthenticated } = useSelector(s => s.auth);
+  const { user, isAuthenticated, sessionChecking, sessionExpiredReason } = useSelector(s => s.auth);
   const { setTheme } = useTheme();
   const lastSyncedThemeUserRef = useRef(null);
 
@@ -136,6 +136,26 @@ function App() {
       fetch(`${base}/health`).catch(() => {});
     }
   }, [dispatch]);
+
+  // Automatically recover session after transient server wakeup/network failures
+  useEffect(() => {
+    const hasHint = typeof localStorage !== 'undefined' && localStorage.getItem('homely_has_session') === '1';
+    if (!hasHint || isAuthenticated || sessionChecking || sessionExpiredReason) return;
+
+    const retryRestore = () => {
+      if (typeof localStorage !== 'undefined' && localStorage.getItem('homely_has_session') === '1') {
+        dispatch(restoreSession());
+      }
+    };
+    const timer = setTimeout(retryRestore, 4000);
+    window.addEventListener('online', retryRestore);
+    window.addEventListener('focus', retryRestore);
+    return () => {
+      clearTimeout(timer);
+      window.removeEventListener('online', retryRestore);
+      window.removeEventListener('focus', retryRestore);
+    };
+  }, [dispatch, isAuthenticated, sessionChecking, sessionExpiredReason]);
 
   return (
     <LazyMotion features={domMax} strict>

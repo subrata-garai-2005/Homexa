@@ -117,6 +117,30 @@ export const createBooking = async (req, res) => {
       return res.status(400).json({ success: false, message: 'Property is not currently approved for booking' });
     }
 
+    const parseCount = (val, fallback, min, max, label) => {
+      if (val === undefined || val === null || val === '') return { ok: true, value: fallback };
+      if (typeof val !== 'number' || !Number.isInteger(val) || val < min || val > max) {
+        return { ok: false, message: `${label} must be a whole number between ${min} and ${max}` };
+      }
+      return { ok: true, value: val };
+    };
+
+    if (guests !== undefined && (guests === null || typeof guests !== 'object' || Array.isArray(guests))) {
+      return res.status(400).json({ success: false, message: 'Invalid guests payload' });
+    }
+    const adultsParsed = parseCount(guests?.adults, 1, 1, 20, 'Adults');
+    const childrenParsed = parseCount(guests?.children, 0, 0, 20, 'Children');
+    const infantsParsed = parseCount(guests?.infants, 0, 0, 10, 'Infants');
+    const petsParsed = parseCount(guests?.pets, 0, 0, 5, 'Pets');
+    for (const p of [adultsParsed, childrenParsed, infantsParsed, petsParsed]) {
+      if (!p.ok) return res.status(400).json({ success: false, message: p.message });
+    }
+
+    const totalGuests = adultsParsed.value + childrenParsed.value;
+    if (totalGuests > property.maxGuests) {
+      return res.status(400).json({ success: false, message: `Maximum ${property.maxGuests} guests allowed` });
+    }
+
     // Clean up stale pending bookings first
     await expireStalePendingBookings(propertyId);
 
@@ -150,11 +174,6 @@ export const createBooking = async (req, res) => {
       return res.status(400).json({ success: false, message: 'Property not available for selected dates' });
     }
 
-    const totalGuests = (guests?.adults || 1) + (guests?.children || 0);
-    if (totalGuests > property.maxGuests) {
-      return res.status(400).json({ success: false, message: `Maximum ${property.maxGuests} guests allowed` });
-    }
-
     const pricing = calculatePricing(property.price, start, end, property.priceUnit);
 
     const booking = await Booking.create({
@@ -164,10 +183,10 @@ export const createBooking = async (req, res) => {
       checkIn: start,
       checkOut: end,
       guests: {
-        adults: guests?.adults || 1,
-        children: guests?.children || 0,
-        infants: guests?.infants || 0,
-        pets: guests?.pets || 0
+        adults: adultsParsed.value,
+        children: childrenParsed.value,
+        infants: infantsParsed.value,
+        pets: petsParsed.value
       },
       totalGuests,
       pricing: {
